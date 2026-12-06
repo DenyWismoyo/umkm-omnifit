@@ -41,7 +41,12 @@ import {
   IncomingOrder,
   OrderStatus,
   IncomingOrderItem,
+  PurchaseOrder,
+  SalonService,
+  Stylist,
+  LaundryOrder,
 } from "@/types";
+import { getPlanDetails } from "@/data/subscriptionPlans";
 
 /* -------------------------------------------------------------
  * HELPER: SANITIZE OBJECT TO STRIP UNDEFINED VALUES
@@ -111,10 +116,11 @@ export async function createCategory(
   data: Omit<Category, "id">
 ): Promise<Category> {
   const colRef = collection(db, "users", uid, "categories");
-  const res = await addDoc(colRef, {
+  const payload = sanitizeForFirestore({
     ...data,
     createdAt: new Date().toISOString(),
   });
+  const res = await addDoc(colRef, payload);
   return { id: res.id, ...data };
 }
 
@@ -122,21 +128,39 @@ export async function deleteCategory(uid: string, id: string): Promise<void> {
   await deleteDoc(doc(db, "users", uid, "categories", id));
 }
 
+// Guard in-flight agar pemanggilan paralel (signInWithGoogle + onAuthStateChanged) tidak menduplikasi kategori default
+const seedingCategoriesInFlight = new Map<string, Promise<void>>();
+
 export async function seedDefaultCategoriesIfEmpty(uid: string): Promise<void> {
-  const categories = await getCategories(uid);
-  if (categories.length === 0) {
-    const defaultCats = [
-      { name: "Makanan", color: "amber" },
-      { name: "Minuman", color: "blue" },
-      { name: "Snack & Cemilan", color: "orange" },
-      { name: "Sembako", color: "emerald" },
-      { name: "Jasa / Layanan", color: "purple" },
-      { name: "Lain-lain", color: "slate" },
-    ];
-    for (const cat of defaultCats) {
-      await createCategory(uid, cat);
+  if (!uid) return;
+  const existingPromise = seedingCategoriesInFlight.get(uid);
+  if (existingPromise) return existingPromise;
+
+  const task = (async () => {
+    const categories = await getCategories(uid);
+    if (categories.length === 0) {
+      const now = new Date().toISOString();
+      const defaultCats = [
+        { id: "default_makanan", name: "Makanan", color: "amber" },
+        { id: "default_minuman", name: "Minuman", color: "blue" },
+        { id: "default_snack", name: "Snack & Cemilan", color: "orange" },
+        { id: "default_sembako", name: "Sembako", color: "emerald" },
+        { id: "default_jasa", name: "Jasa / Layanan", color: "purple" },
+        { id: "default_lain", name: "Lain-lain", color: "slate" },
+      ];
+      const batch = writeBatch(db);
+      for (const cat of defaultCats) {
+        const ref = doc(db, "users", uid, "categories", cat.id);
+        batch.set(ref, { name: cat.name, color: cat.color, createdAt: now }, { merge: true });
+      }
+      await batch.commit();
     }
-  }
+  })().finally(() => {
+    seedingCategoriesInFlight.delete(uid);
+  });
+
+  seedingCategoriesInFlight.set(uid, task);
+  return task;
 }
 
 /* -------------------------------------------------------------
@@ -154,18 +178,21 @@ export async function createProduct(
   uid: string,
   data: Omit<Product, "id">
 ): Promise<Product> {
+  if (!uid) throw new Error("Sesi toko tidak valid (UID kosong).");
   const colRef = collection(db, "users", uid, "products");
   const now = new Date().toISOString();
-  const res = await addDoc(colRef, {
+  const payload = sanitizeForFirestore({
     ...data,
     stock: Number(data.stock) || 0,
     costPrice: Number(data.costPrice) || 0,
     sellingPrice: Number(data.sellingPrice) || 0,
     minStockAlert: Number(data.minStockAlert) || 5,
+    isAvailable: data.isAvailable !== false,
     createdAt: now,
     updatedAt: now,
   });
-  return { id: res.id, ...data };
+  const res = await addDoc(colRef, payload);
+  return { id: res.id, ...payload } as Product;
 }
 
 export async function updateProduct(
@@ -173,16 +200,18 @@ export async function updateProduct(
   id: string,
   data: Partial<Product>
 ): Promise<void> {
+  if (!uid || !id) throw new Error("ID toko atau produk tidak valid.");
   const docRef = doc(db, "users", uid, "products", id);
-  const updatePayload: Record<string, any> = {
+  const rawPayload: Record<string, any> = {
     ...data,
     updatedAt: new Date().toISOString(),
   };
-  if (data.stock !== undefined) updatePayload.stock = Number(data.stock);
-  if (data.costPrice !== undefined) updatePayload.costPrice = Number(data.costPrice);
-  if (data.sellingPrice !== undefined) updatePayload.sellingPrice = Number(data.sellingPrice);
-  if (data.minStockAlert !== undefined) updatePayload.minStockAlert = Number(data.minStockAlert);
+  if (data.stock !== undefined) rawPayload.stock = Number(data.stock);
+  if (data.costPrice !== undefined) rawPayload.costPrice = Number(data.costPrice);
+  if (data.sellingPrice !== undefined) rawPayload.sellingPrice = Number(data.sellingPrice);
+  if (data.minStockAlert !== undefined) rawPayload.minStockAlert = Number(data.minStockAlert);
 
+  const updatePayload = sanitizeForFirestore(rawPayload);
   await updateDoc(docRef, updatePayload);
 }
 
@@ -205,6 +234,7 @@ export async function createTransaction(
     ...trx,
     id: trxRef.id,
     date: trx.date || now,
+    stockDeductedByClient: true, // Cegah double deduction oleh Cloud Function
     createdAt: now,
   };
 
@@ -213,10 +243,19 @@ export async function createTransaction(
   // 1. Simpan Transaksi
   batch.set(trxRef, sanitizedTrx);
 
-  // 2. Kurangi stok produk secara atomik
-  for (const item of trx.items) {
-    if (item.productId) {
-      const prodRef = doc(db, "users", uid, "products", item.productId);
+  // 2. Kurangi stok produk secara atomik (hanya untuk produk yang memang eksis di Firestore)
+  const productChecks = await Promise.all(
+    trx.items
+      .filter((it) => Boolean(it.productId))
+      .map(async (item) => {
+        const prodRef = doc(db, "users", uid, "products", item.productId);
+        const snap = await getDoc(prodRef);
+        return { item, prodRef, exists: snap.exists() };
+      })
+  );
+
+  for (const { item, prodRef, exists } of productChecks) {
+    if (exists) {
       batch.update(prodRef, {
         stock: increment(-Number(item.quantity)),
         updatedAt: now,
@@ -225,17 +264,21 @@ export async function createTransaction(
   }
 
   // 3. Jika metode kasbon/debt dan ada pelanggan, update piutang pelanggan
-  if (trx.paymentMethod === "debt" && trx.customerId) {
+  if (trx.customerId) {
     const custRef = doc(db, "users", uid, "customers", trx.customerId);
-    batch.update(custRef, {
-      totalDebt: increment(trx.totalAmount),
-      totalSpent: increment(trx.totalAmount),
-    });
-  } else if (trx.customerId) {
-    const custRef = doc(db, "users", uid, "customers", trx.customerId);
-    batch.update(custRef, {
-      totalSpent: increment(trx.totalAmount),
-    });
+    const custSnap = await getDoc(custRef);
+    if (custSnap.exists()) {
+      if (trx.paymentMethod === "debt") {
+        batch.update(custRef, {
+          totalDebt: increment(trx.totalAmount),
+          totalSpent: increment(trx.totalAmount),
+        });
+      } else {
+        batch.update(custRef, {
+          totalSpent: increment(trx.totalAmount),
+        });
+      }
+    }
   }
 
   await batch.commit();
@@ -270,12 +313,26 @@ export async function createExpense(
 ): Promise<Expense> {
   const colRef = collection(db, "users", uid, "expenses");
   const now = new Date().toISOString();
-  const res = await addDoc(colRef, {
+  const payload = sanitizeForFirestore({
     ...data,
     amount: Number(data.amount) || 0,
     createdAt: now,
   });
-  return { id: res.id, ...data };
+  const res = await addDoc(colRef, payload);
+  return { id: res.id, ...payload } as Expense;
+}
+
+export async function updateExpense(
+  uid: string,
+  id: string,
+  data: Partial<Expense>
+): Promise<void> {
+  const docRef = doc(db, "users", uid, "expenses", id);
+  const payload = sanitizeForFirestore({
+    ...data,
+    ...(data.amount !== undefined ? { amount: Number(data.amount) || 0 } : {}),
+  });
+  await updateDoc(docRef, payload);
 }
 
 export async function deleteExpense(uid: string, id: string): Promise<void> {
@@ -298,13 +355,14 @@ export async function createCustomer(
   data: Omit<Customer, "id">
 ): Promise<Customer> {
   const colRef = collection(db, "users", uid, "customers");
-  const res = await addDoc(colRef, {
+  const payload = sanitizeForFirestore({
     ...data,
     totalDebt: Number(data.totalDebt) || 0,
     totalSpent: Number(data.totalSpent) || 0,
     createdAt: new Date().toISOString(),
   });
-  return { id: res.id, ...data };
+  const res = await addDoc(colRef, payload);
+  return { id: res.id, ...payload } as Customer;
 }
 
 export async function settleCustomerDebt(
@@ -454,21 +512,19 @@ export async function saveHppRecipe(
 
   if (existingId) {
     const docRef = doc(db, "users", uid, "hpp_recipes", existingId);
-    await setDoc(
-      docRef,
-      {
-        ...recipeData,
-        updatedAt: now,
-      },
-      { merge: true }
-    );
+    const payload = sanitizeForFirestore({
+      ...recipeData,
+      updatedAt: now,
+    });
+    await setDoc(docRef, payload, { merge: true });
     return { id: existingId, ...recipeData, updatedAt: now };
   } else {
-    const res = await addDoc(colRef, {
+    const payload = sanitizeForFirestore({
       ...recipeData,
       createdAt: now,
       updatedAt: now,
     });
+    const res = await addDoc(colRef, payload);
     return { id: res.id, ...recipeData, createdAt: now, updatedAt: now };
   }
 }
@@ -484,44 +540,67 @@ export async function applyHppToProduct(
   sellingPrice: number,
   categoryName?: string,
   unit?: string,
-  existingProductId?: string
+  existingProductId?: string,
+  explicitCategoryId?: string
 ): Promise<Product> {
   const now = new Date().toISOString();
+  let resolvedCategoryId = explicitCategoryId;
+  let resolvedCategoryName = categoryName || "Umum";
+
+  // Cocokkan categoryId yang valid dari daftar kategori toko agar produk terpetakan di filter POS & Edit Produk
+  if (!resolvedCategoryId) {
+    try {
+      const cats = await getCategories(uid);
+      if (cats.length > 0) {
+        const lowerTarget = (categoryName || "").toLowerCase();
+        const matched =
+          cats.find((c) => c.name.toLowerCase() === lowerTarget) ||
+          cats.find((c) => lowerTarget.includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(lowerTarget)) ||
+          cats[0];
+        if (matched) {
+          resolvedCategoryId = matched.id;
+          resolvedCategoryName = matched.name;
+        }
+      }
+    } catch {
+      // ignore fallback
+    }
+  }
+
   if (existingProductId) {
     const docRef = doc(db, "users", uid, "products", existingProductId);
-    await updateDoc(docRef, {
+    const updatePayload = sanitizeForFirestore({
       name,
       costPrice: Number(costPrice),
       sellingPrice: Number(sellingPrice),
-      categoryName: categoryName || "Umum",
+      categoryId: resolvedCategoryId,
+      categoryName: resolvedCategoryName,
       unit: unit || "Pcs",
       updatedAt: now,
     });
+    await updateDoc(docRef, updatePayload);
     const snap = await getDoc(docRef);
     return { id: existingProductId, ...snap.data() } as Product;
   } else {
     const colRef = collection(db, "users", uid, "products");
-    const res = await addDoc(colRef, {
+    const newPayload = sanitizeForFirestore({
       name,
       costPrice: Number(costPrice),
       sellingPrice: Number(sellingPrice),
-      categoryName: categoryName || "Umum",
+      categoryId: resolvedCategoryId,
+      categoryName: resolvedCategoryName,
       unit: unit || "Pcs",
       stock: 50,
       minStockAlert: 10,
+      isAvailable: true,
       createdAt: now,
       updatedAt: now,
     });
+    const res = await addDoc(colRef, newPayload);
     return {
       id: res.id,
-      name,
-      costPrice,
-      sellingPrice,
-      categoryName,
-      unit: unit || "Pcs",
-      stock: 50,
-      minStockAlert: 10,
-    };
+      ...newPayload,
+    } as Product;
   }
 }
 
@@ -542,13 +621,14 @@ export async function createCashier(
 ): Promise<Cashier> {
   const colRef = collection(db, "users", uid, "cashiers");
   const now = new Date().toISOString();
-  const res = await addDoc(colRef, {
+  const payload = sanitizeForFirestore({
     ...data,
     isActive: data.isActive !== undefined ? data.isActive : true,
     createdAt: now,
     updatedAt: now,
   });
-  return { id: res.id, ...data, isActive: data.isActive !== undefined ? data.isActive : true };
+  const res = await addDoc(colRef, payload);
+  return { id: res.id, ...payload } as Cashier;
 }
 
 export async function updateCashier(
@@ -557,30 +637,52 @@ export async function updateCashier(
   data: Partial<Cashier>
 ): Promise<void> {
   const docRef = doc(db, "users", uid, "cashiers", id);
-  await updateDoc(docRef, {
+  const payload = sanitizeForFirestore({
     ...data,
     updatedAt: new Date().toISOString(),
   });
+  await updateDoc(docRef, payload);
 }
 
 export async function deleteCashier(uid: string, id: string): Promise<void> {
   await deleteDoc(doc(db, "users", uid, "cashiers", id));
 }
 
+const seedingCashierInFlight = new Map<string, Promise<void>>();
+
 export async function seedDefaultCashierIfEmpty(
   uid: string,
   ownerName?: string
 ): Promise<void> {
-  const cashiers = await getCashiers(uid);
-  if (cashiers.length === 0) {
-    await createCashier(uid, {
-      name: ownerName ? `Kasir ${ownerName}` : "Kasir Utama",
-      pin: "1234",
-      role: "cashier",
-      isActive: true,
-      notes: "Akun kasir bawaan",
-    });
-  }
+  if (!uid) return;
+  const existingPromise = seedingCashierInFlight.get(uid);
+  if (existingPromise) return existingPromise;
+
+  const task = (async () => {
+    const cashiers = await getCashiers(uid);
+    if (cashiers.length === 0) {
+      const now = new Date().toISOString();
+      const defaultRef = doc(db, "users", uid, "cashiers", "default_cashier");
+      await setDoc(
+        defaultRef,
+        {
+          name: ownerName ? `Kasir ${ownerName}` : "Kasir Utama",
+          pin: "1234",
+          role: "cashier",
+          isActive: true,
+          notes: "Akun kasir bawaan",
+          createdAt: now,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+    }
+  })().finally(() => {
+    seedingCashierInFlight.delete(uid);
+  });
+
+  seedingCashierInFlight.set(uid, task);
+  return task;
 }
 
 /* -------------------------------------------------------------
@@ -784,6 +886,7 @@ export async function getUserSubscription(uid: string): Promise<UserSubscription
 export async function initTrialSubscription(uid: string, fixedStartDate?: string): Promise<UserSubscription> {
   const startDate = fixedStartDate ? new Date(fixedStartDate) : new Date();
   const trialEnd = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 Days Free Trial from fixed start date
+  const nowIso = new Date().toISOString();
 
   const trialSub: UserSubscription = {
     status: "trial",
@@ -791,13 +894,16 @@ export async function initTrialSubscription(uid: string, fixedStartDate?: string
     planName: "Trial Gratis (30 Hari) + Akses HPP",
     industry: "" as any,
     tier: "pro",
+    isTrial: true,
     trialStartedAt: startDate.toISOString(),
     trialEndsAt: trialEnd.toISOString(),
-    updatedAt: new Date().toISOString(),
+    currentPeriodStart: startDate.toISOString(),
+    currentPeriodEnd: trialEnd.toISOString(),
+    updatedAt: nowIso,
   };
 
   const docRef = doc(db, "users", uid, "subscription", "current");
-  await setDoc(docRef, trialSub, { merge: true });
+  await setDoc(docRef, sanitizeForFirestore(trialSub), { merge: true });
   return trialSub;
 }
 
@@ -808,37 +914,50 @@ export async function activateProSubscription(
   amount?: number
 ): Promise<UserSubscription> {
   const now = new Date();
-  let days = 30;
-  let isLifetime = false;
-  let planName = "Paket Bulanan PRO";
+  const planDetails = getPlanDetails(planId);
+  let days = planDetails?.durationDays || 30;
+  let isLifetime = planId === "lifetime" || planId === "enterprise-lifetime";
+  let planName = planDetails?.name || "Paket Bulanan PRO";
+  const resolvedTier = planDetails?.tier || (planId.includes("basic") ? "basic" : planId.includes("enterprise") ? "enterprise" : "pro");
 
-  if (planId === "yearly") {
-    days = 365;
-    planName = "Paket Tahunan PRO";
-  } else if (planId === "lifetime") {
-    days = 3650;
-    isLifetime = true;
-    planName = "Paket Lifetime PRO";
+  if (!planDetails) {
+    if (planId.includes("yearly") || planId === "yearly") {
+      days = 365;
+      planName = "Paket Tahunan PRO";
+    } else if (isLifetime) {
+      days = 3650;
+      planName = "Paket Lifetime PRO";
+    }
   }
 
   const validUntil = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  const nowIso = now.toISOString();
+  const validUntilIso = validUntil.toISOString();
 
-  const activeSub: UserSubscription = {
-    status: "active",
+  const docRef = doc(db, "users", uid, "subscription", "current");
+  const existingSnap = await getDoc(docRef);
+  const existingData = existingSnap.exists() ? (existingSnap.data() as Partial<UserSubscription>) : {};
+
+  const activeSub = sanitizeForFirestore({
+    status: "active" as const,
     planId,
     planName,
-    trialStartedAt: now.toISOString(),
-    trialEndsAt: now.toISOString(),
-    validUntil: validUntil.toISOString(),
+    tier: resolvedTier,
+    ...(planDetails?.industry ? { industry: planDetails.industry } : {}),
+    isTrial: false,
+    trialStartedAt: existingData.trialStartedAt || nowIso,
+    trialEndsAt: existingData.trialEndsAt || nowIso,
+    currentPeriodStart: nowIso,
+    currentPeriodEnd: validUntilIso,
+    validUntil: validUntilIso,
     isLifetime,
     lastPaymentId: txId,
     lastPaymentAmount: amount,
-    updatedAt: now.toISOString(),
-  };
+    updatedAt: nowIso,
+  });
 
-  const docRef = doc(db, "users", uid, "subscription", "current");
   await setDoc(docRef, activeSub, { merge: true });
-  return activeSub;
+  return { ...existingData, ...activeSub } as UserSubscription;
 }
 
 export async function updateUserIndustry(uid: string, industry: string): Promise<void> {
@@ -847,19 +966,18 @@ export async function updateUserIndustry(uid: string, industry: string): Promise
   const snap = await getDoc(docRef);
 
   if (!snap.exists()) {
-    // If no subscription record exists yet, initialize trial first so dates are created properly
     const sub = await initTrialSubscription(uid);
-    await setDoc(docRef, { ...sub, industry, updatedAt: new Date().toISOString() }, { merge: true });
+    await setDoc(docRef, sanitizeForFirestore({ ...sub, industry, updatedAt: new Date().toISOString() }), { merge: true });
   } else {
     // PRESERVE existing trialStartedAt and trialEndsAt!
-    await setDoc(docRef, { industry, updatedAt: new Date().toISOString() }, { merge: true });
+    await setDoc(docRef, sanitizeForFirestore({ industry, updatedAt: new Date().toISOString() }), { merge: true });
   }
 }
 
 
 export async function createPaymentTransaction(tx: PaymentTransaction): Promise<void> {
   const docRef = doc(db, "payment_transactions", tx.id);
-  await setDoc(docRef, tx);
+  await setDoc(docRef, sanitizeForFirestore(tx));
 }
 
 export async function getPaymentTransaction(txId: string): Promise<PaymentTransaction | null> {
@@ -875,10 +993,13 @@ export async function updatePaymentTransaction(
   updates: Partial<PaymentTransaction>
 ): Promise<void> {
   const docRef = doc(db, "payment_transactions", txId);
-  await updateDoc(docRef, {
-    ...updates,
-    updatedAt: new Date().toISOString(),
-  });
+  await updateDoc(
+    docRef,
+    sanitizeForFirestore({
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    })
+  );
 }
 
 /* -------------------------------------------------------------
@@ -1319,6 +1440,22 @@ export async function updateLaundryStatus(
   });
 }
 
+export async function createLaundryOrder(
+  ownerUid: string,
+  data: Omit<LaundryOrder, "id" | "createdAt" | "updatedAt">
+): Promise<string> {
+  if (!ownerUid) throw new Error("UID toko tidak valid.");
+  const now = new Date().toISOString();
+  const colRef = collection(db, "users", ownerUid, "laundry_orders");
+  const payload = sanitizeForFirestore({
+    ...data,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const res = await addDoc(colRef, payload);
+  return res.id;
+}
+
 // ----------------------------------------------------------------------
 // SALON FUNCTIONS
 // ----------------------------------------------------------------------
@@ -1363,6 +1500,59 @@ export function subscribeStylists(
   );
 }
 
+export async function createStylist(
+  ownerUid: string,
+  data: Omit<Stylist, "id" | "createdAt">
+): Promise<string> {
+  if (!ownerUid) throw new Error("UID toko tidak valid.");
+  const colRef = collection(db, "users", ownerUid, "salon_stylists");
+  const payload = sanitizeForFirestore({
+    ...data,
+    commissionRate: Number(data.commissionRate) || 0,
+    isActive: data.isActive !== false,
+    createdAt: new Date().toISOString(),
+  });
+  const res = await addDoc(colRef, payload);
+  return res.id;
+}
+
+export function subscribeSalonServices(
+  ownerUid: string,
+  callback: (services: SalonService[]) => void
+) {
+  if (!ownerUid) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(collection(db, "users", ownerUid, "salon_services"));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as SalonService));
+      callback(data);
+    },
+    (err) => console.error("Failed to fetch salon services", err)
+  );
+}
+
+export async function createSalonService(
+  ownerUid: string,
+  data: Omit<SalonService, "id">
+): Promise<string> {
+  if (!ownerUid) throw new Error("UID toko tidak valid.");
+  const colRef = collection(db, "users", ownerUid, "salon_services");
+  const payload = sanitizeForFirestore({
+    ...data,
+    price: Number(data.price) || 0,
+    durationMinutes: Number(data.durationMinutes) || 30,
+    commissionValue: Number(data.commissionValue) || 0,
+    isActive: data.isActive !== false,
+    createdAt: new Date().toISOString(),
+  });
+  const res = await addDoc(colRef, payload);
+  return res.id;
+}
+
 // ----------------------------------------------------------------------
 // RETAIL FUNCTIONS
 // ----------------------------------------------------------------------
@@ -1386,6 +1576,22 @@ export function subscribePurchaseOrders(
     },
     (err) => console.error("Failed to fetch POs", err)
   );
+}
+
+export async function createPurchaseOrder(
+  ownerUid: string,
+  data: Omit<PurchaseOrder, "id" | "createdAt" | "updatedAt">
+): Promise<string> {
+  if (!ownerUid) throw new Error("UID toko tidak valid.");
+  const now = new Date().toISOString();
+  const colRef = collection(db, "users", ownerUid, "retail_pos");
+  const payload = sanitizeForFirestore({
+    ...data,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const res = await addDoc(colRef, payload);
+  return res.id;
 }
 
 export async function receivePurchaseOrder(
@@ -1436,10 +1642,13 @@ export function subscribeTables(
 export async function addTable(ownerUid: string, tableData: any) {
   if (!ownerUid) return;
   const colRef = collection(db, "users", ownerUid, "fnb_tables");
-  await addDoc(colRef, {
-    ...tableData,
-    createdAt: new Date().toISOString(),
-  });
+  await addDoc(
+    colRef,
+    sanitizeForFirestore({
+      ...tableData,
+      createdAt: new Date().toISOString(),
+    })
+  );
 }
 
 export async function updateTableStatus(
@@ -1449,7 +1658,7 @@ export async function updateTableStatus(
 ) {
   if (!ownerUid || !tableId) return;
   const ref = doc(db, "users", ownerUid, "fnb_tables", tableId);
-  await updateDoc(ref, updates);
+  await updateDoc(ref, sanitizeForFirestore(updates));
 }
 
 // ----------------------------------------------------------------------
@@ -1472,11 +1681,14 @@ export function subscribePickupDeliveries(
 export async function addPickupDelivery(ownerUid: string, data: any) {
   if (!ownerUid) return;
   const colRef = collection(db, "users", ownerUid, "laundry_deliveries");
-  await addDoc(colRef, {
-    ...data,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  });
+  await addDoc(
+    colRef,
+    sanitizeForFirestore({
+      ...data,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+  );
 }
 
 export async function updatePickupDeliveryStatus(

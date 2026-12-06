@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { FeatureGate } from "@/components/common/FeatureGate";
 import { useAuth } from "@/context/AuthContext";
 import {
   getHppRecipes,
@@ -73,7 +74,8 @@ import { toast } from "sonner";
 import confetti from "canvas-confetti";
 
 export default function HppEducationPage() {
-  const { user, isTrialActive, trialDaysLeft } = useAuth();
+  const { user, storeOwnerUid, isTrialActive, trialDaysLeft } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid;
   const [activeTab, setActiveTab] = useState<string>("calculator");
   const [savedRecipes, setSavedRecipes] = useState<HppRecipe[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -124,13 +126,13 @@ export default function HppEducationPage() {
   const [selectedExistingProductId, setSelectedExistingProductId] = useState<string>("");
 
   const loadSavedData = async () => {
-    if (!user) return;
+    if (!activeUid) return;
     try {
       setLoading(true);
       const [recipes, prods, cats] = await Promise.all([
-        getHppRecipes(user.uid),
-        getProducts(user.uid),
-        getCategories(user.uid),
+        getHppRecipes(activeUid),
+        getProducts(activeUid),
+        getCategories(activeUid),
       ]);
       setSavedRecipes(recipes);
       setProducts(prods);
@@ -144,7 +146,7 @@ export default function HppEducationPage() {
 
   useEffect(() => {
     loadSavedData();
-  }, [user]);
+  }, [activeUid]);
 
   // Handle Load Preset
   const handleLoadPreset = (preset: PresetRecipeItem) => {
@@ -335,7 +337,7 @@ export default function HppEducationPage() {
 
   // Save Recipe to Firestore
   const handleSaveRecipe = async () => {
-    if (!user) return;
+    if (!activeUid) return;
     if (!recipeName.trim()) {
       toast.error("Nama resep produk tidak boleh kosong!");
       return;
@@ -362,7 +364,7 @@ export default function HppEducationPage() {
         bepRevenue: bepRevenueMonth,
       };
 
-      await saveHppRecipe(user.uid, payload);
+      await saveHppRecipe(activeUid, payload);
       toast.success(`Resep HPP "${recipeName}" berhasil disimpan ke sistem!`);
       await loadSavedData();
     } catch (err: any) {
@@ -372,7 +374,7 @@ export default function HppEducationPage() {
 
   // Apply to POS Product Catalog
   const handleApplyToPOS = async () => {
-    if (!user) return;
+    if (!activeUid) return;
     if (activeSellingPrice <= 0) {
       toast.error("Harga jual harus lebih besar dari 0!");
       return;
@@ -381,7 +383,7 @@ export default function HppEducationPage() {
     try {
       setIsApplyingToPOS(true);
       await applyHppToProduct(
-        user.uid,
+        activeUid,
         recipeName,
         hppPerUnit,
         activeSellingPrice,
@@ -412,14 +414,14 @@ export default function HppEducationPage() {
 
   // Record Raw Materials / Packaging as Store Expense
   const handleRecordHppExpense = async () => {
-    if (!user) return;
+    if (!activeUid) return;
     if (totalBatchCost <= 0) {
       toast.error("Total biaya bahan/produksi masih Rp 0!");
       return;
     }
 
     try {
-      await createExpense(user.uid, {
+      await createExpense(activeUid, {
         description: `Belanja Bahan & Kemasan Resep: ${recipeName} (${validYield} Unit)`,
         amount: totalBatchCost,
         category: "Bahan Baku / Kulakan",
@@ -436,10 +438,10 @@ export default function HppEducationPage() {
 
   // Delete Recipe
   const handleDeleteRecipe = async (id: string, name: string) => {
-    if (!user) return;
+    if (!activeUid) return;
     if (confirm(`Hapus resep HPP "${name}"?`)) {
       try {
-        await deleteHppRecipe(user.uid, id);
+        await deleteHppRecipe(activeUid, id);
         toast.success(`Resep "${name}" dihapus.`);
         await loadSavedData();
       } catch (err) {
@@ -470,7 +472,13 @@ export default function HppEducationPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <FeatureGate
+        requiredTier="pro"
+        requiredIndustry={["fnb", "coffeeshop", "salon", "laundry", "universal"]}
+        featureName="Kalkulator HPP & Smart Pricing"
+        description="Hitung modal bahan baku, kemasan, biaya tenaga kerja, overhead, dan tentukan harga jual ideal dengan 111+ template resep UMKM."
+      >
+        <div className="space-y-6">
         {/* Compact, Ultra-Modern Hero Banner */}
         <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-4 sm:p-6 text-white relative overflow-hidden shadow-sm border border-emerald-900/60">
           <div className="absolute top-0 right-0 -mt-6 -mr-6 h-36 w-36 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
@@ -1651,6 +1659,7 @@ export default function HppEducationPage() {
           </div>
         </DialogContent>
       </Dialog>
+      </FeatureGate>
     </DashboardLayout>
   );
 }

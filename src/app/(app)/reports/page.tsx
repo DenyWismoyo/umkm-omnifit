@@ -38,7 +38,8 @@ import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { toast } from "sonner";
 
 export default function ReportsPage() {
-  const { user, shopProfile } = useAuth();
+  const { user, storeOwnerUid, shopProfile } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,12 +56,12 @@ export default function ReportsPage() {
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
   const loadReportData = async () => {
-    if (!user) return;
+    if (!activeUid) return;
     try {
       setLoading(true);
       const [trxList, expList] = await Promise.all([
-        getTransactions(user.uid, 1000),
-        getExpenses(user.uid),
+        getTransactions(activeUid, 1000),
+        getExpenses(activeUid),
       ]);
       setTransactions(trxList);
       setExpenses(expList);
@@ -74,7 +75,7 @@ export default function ReportsPage() {
 
   useEffect(() => {
     loadReportData();
-  }, [user]);
+  }, [activeUid]);
 
   const handlePresetChange = (preset: string) => {
     setPresetFilter(preset);

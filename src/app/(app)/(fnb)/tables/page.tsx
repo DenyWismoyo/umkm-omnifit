@@ -7,9 +7,18 @@ import { RestaurantTable } from "@/types";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { Button } from "@/components/ui/button";
-import { Plus, LayoutDashboard, Users, Clock, ReceiptText } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Plus, LayoutDashboard, Users, ReceiptText, Loader2 } from "lucide-react";
 import { subscribeTables, addTable, updateTableStatus } from "@/services/firestore";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function TableManagementPage() {
   const { user, storeOwnerUid } = useAuth();
@@ -17,6 +26,10 @@ export default function TableManagementPage() {
 
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [tableNumber, setTableNumber] = useState("");
+  const [capacity, setCapacity] = useState("4");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!activeUid) return;
@@ -27,16 +40,30 @@ export default function TableManagementPage() {
     return () => unsub();
   }, [activeUid]);
 
-  const handleAddTable = async () => {
+  const handleAddTable = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!activeUid) return;
-    const tableNumber = prompt("Masukkan Nomor/Nama Meja:");
-    if (!tableNumber) return;
-    
-    await addTable(activeUid, {
-      tableNumber,
-      capacity: 4,
-      status: "available",
-    });
+    if (!tableNumber.trim()) {
+      toast.error("Nomor/nama meja wajib diisi.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await addTable(activeUid, {
+        tableNumber: tableNumber.trim(),
+        capacity: Math.max(1, Number(capacity) || 4),
+        status: "available",
+      });
+      toast.success(`Meja "${tableNumber.trim()}" berhasil ditambahkan.`);
+      setTableNumber("");
+      setCapacity("4");
+      setIsAddOpen(false);
+    } catch (err: any) {
+      toast.error("Gagal menambah meja: " + (err?.message || "Error"));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -62,7 +89,7 @@ export default function TableManagementPage() {
               title="Denah Meja"
               description="Kelola status meja dan integrasi pesanan dine-in."
             />
-            <Button onClick={handleAddTable} className="bg-emerald-600 hover:bg-emerald-700 font-bold text-white shadow-lg shadow-emerald-500/20 rounded-xl">
+            <Button onClick={() => setIsAddOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 font-bold text-white shadow-lg shadow-emerald-500/20 rounded-xl">
               <Plus className="w-4 h-4 mr-2" /> Tambah Meja
             </Button>
           </div>
@@ -77,7 +104,7 @@ export default function TableManagementPage() {
                 <LayoutDashboard className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <h3 className="font-bold text-slate-700">Belum Ada Meja</h3>
                 <p className="text-sm text-slate-500 mb-4">Mulai dengan menambahkan meja pertama Anda.</p>
-                <Button onClick={handleAddTable} variant="outline" className="rounded-xl font-bold">
+                <Button onClick={() => setIsAddOpen(true)} variant="outline" className="rounded-xl font-bold">
                   Buat Meja
                 </Button>
               </div>
@@ -98,7 +125,7 @@ export default function TableManagementPage() {
                     <div>
                       <h3 className="font-black text-xl">{table.tableNumber}</h3>
                       <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">
-                        {table.status}
+                        {table.status} · {table.capacity || 4} Kursi
                       </p>
                     </div>
                     <div className="w-8 h-8 rounded-full bg-white/50 flex items-center justify-center">
@@ -119,6 +146,41 @@ export default function TableManagementPage() {
             )}
           </div>
         </div>
+
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogContent className="sm:max-w-md bg-white">
+            <DialogHeader>
+              <DialogTitle>Tambah Meja Baru</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleAddTable} className="space-y-4 py-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Nomor / Nama Meja *</label>
+                <Input
+                  value={tableNumber}
+                  onChange={(e) => setTableNumber(e.target.value)}
+                  placeholder="Contoh: Meja 01 atau VIP-A"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Kapasitas (Kursi)</label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                />
+              </div>
+              <DialogFooter className="pt-2">
+                <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Batal</Button>
+                <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Simpan Meja
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </FeatureGate>
     </DashboardLayout>
   );

@@ -298,24 +298,26 @@ export default function ProductsPage() {
   // Save product
   // Zod Save product
   const handleZodSaveProduct = async (data: ProductFormValues) => {
-    if (!activeUid) return;
+    if (!activeUid) {
+      throw new Error("Sesi akun toko belum siap. Silakan muat ulang halaman.");
+    }
 
     const selectedCat = categories.find((c) => c.id === data.categoryId);
 
-    const payload = {
+    const payload: Omit<Product, "id"> = {
       name: data.name.trim(),
-      sku: data.sku?.trim() || undefined,
-      barcode: data.barcode?.trim() || undefined,
-      categoryId: data.categoryId || undefined,
       categoryName: selectedCat ? selectedCat.name : "Umum",
-      costPrice: data.costPrice || 0,
-      sellingPrice: data.sellingPrice || 0,
-      stock: data.stock || 0,
-      minStockAlert: data.minStockAlert || 5,
+      costPrice: Number(data.costPrice) || 0,
+      sellingPrice: Number(data.sellingPrice) || 0,
+      stock: Number(data.stock) || 0,
+      minStockAlert: Number(data.minStockAlert) || 5,
       unit: data.unit.trim() || "Pcs",
-      description: data.description?.trim() || undefined,
-      imageUrl: data.imageUrl?.trim() || undefined,
       isAvailable: data.isAvailable !== false,
+      ...(data.sku?.trim() ? { sku: data.sku.trim() } : {}),
+      ...(data.barcode?.trim() ? { barcode: data.barcode.trim() } : {}),
+      ...(data.categoryId ? { categoryId: data.categoryId } : {}),
+      ...(data.description?.trim() ? { description: data.description.trim() } : {}),
+      ...(data.imageUrl?.trim() ? { imageUrl: data.imageUrl.trim() } : {}),
     };
 
     if (editingProduct) {
@@ -698,6 +700,7 @@ export default function ProductsPage() {
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => handleOpenRestock(p)} className="h-7 px-2 text-[11px]">Restok</Button>
                           <Button variant="ghost" size="iconSm" onClick={() => handleOpenEditProduct(p)} className="h-7 w-7"><Edit2 className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="iconSm" onClick={() => handleDeleteProduct(p.id, p.name)} className="h-7 w-7 text-slate-400 hover:text-rose-600"><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       </div>
                     </div>
@@ -816,8 +819,18 @@ export default function ProductsPage() {
                                 size="iconSm"
                                 onClick={() => handleOpenEditProduct(p)}
                                 className="h-7 w-7"
+                                title="Edit Produk"
                               >
                                 <Edit2 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="iconSm"
+                                onClick={() => handleDeleteProduct(p.id, p.name)}
+                                className="h-7 w-7 text-slate-400 hover:text-rose-600"
+                                title="Hapus Produk"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </div>
                           </td>

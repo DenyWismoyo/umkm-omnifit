@@ -25,18 +25,17 @@ export function FeatureGate({
   children,
   fallbackMode = "card",
 }: FeatureGateProps) {
-  const { activeTier, activeIndustry, isTrialActive, openUpgradeModal } = useAuth();
+  const { activeTier, activeIndustry, isTrialActive, subscription } = useAuth();
 
-  // Active trial or enterprise has access to all
+  // Active trial or enterprise bypasses tier gate (R5: trial gets full PRO features)
   const hasTierAccess =
     isTrialActive ||
     activeTier === "enterprise" ||
     (requiredTier === "basic" && ["basic", "pro", "enterprise"].includes(activeTier)) ||
     (requiredTier === "pro" && ["pro", "enterprise"].includes(activeTier));
 
-  // Check industry requirement
+  // R5: Industry gate TETAP berlaku saat trial (hanya enterprise yang bisa lintas industri)
   const hasIndustryAccess =
-    isTrialActive ||
     activeTier === "enterprise" ||
     !requiredIndustry ||
     (Array.isArray(requiredIndustry)
@@ -54,6 +53,11 @@ export function FeatureGate({
   }
 
   const currentMeta = INDUSTRY_METADATA[activeIndustry] || INDUSTRY_METADATA.fnb;
+  const isIndustryMismatch = hasTierAccess && !hasIndustryAccess;
+  const isTrialExpired = subscription?.status === "expired";
+  const upgradeHref = `/upgrade?feature=${encodeURIComponent(featureName)}&reason=${
+    isIndustryMismatch ? "industry_mismatch" : isTrialExpired ? "trial_expired" : "upgrade_required"
+  }`;
 
   if (fallbackMode === "banner") {
     return (
@@ -66,23 +70,26 @@ export function FeatureGate({
             <div className="flex items-center gap-2">
               <h4 className="font-bold text-slate-900 text-sm">{featureName} (Terkunci)</h4>
               <span className="text-[10px] font-black uppercase bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
-                Tier {requiredTier.toUpperCase()}
+                {isIndustryMismatch ? "Khusus Industri Lain" : `Tier ${requiredTier.toUpperCase()}`}
               </span>
             </div>
             <p className="text-xs text-slate-600 mt-0.5">
-              {description || "Fitur ini memerlukan paket langganan PRO atau paket industri khusus."}
+              {isIndustryMismatch
+                ? `Fitur ini khusus untuk industri lain, bukan paket ${currentMeta.shortName} Anda.`
+                : description || "Fitur ini memerlukan paket langganan PRO atau paket industri khusus."}
             </p>
           </div>
         </div>
 
-        <Button
-          onClick={openUpgradeModal}
-          size="sm"
-          className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5 shrink-0 shadow-sm"
-        >
-          <Crown className="h-3.5 w-3.5" />
-          <span>Buka Akses</span>
-        </Button>
+        <Link href={upgradeHref} className="shrink-0">
+          <Button
+            size="sm"
+            className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5 shadow-sm"
+          >
+            <Crown className="h-3.5 w-3.5" />
+            <span>Buka Akses</span>
+          </Button>
+        </Link>
       </div>
     );
   }
@@ -100,23 +107,30 @@ export function FeatureGate({
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black uppercase tracking-wider mb-2">
         <Sparkles className="h-3 w-3 text-amber-600" />
-        <span>Fitur Eksklusif {requiredTier.toUpperCase()}</span>
+        <span>
+          {isIndustryMismatch
+            ? "Modul Industri Lain"
+            : isTrialExpired
+            ? "Masa Trial 30 Hari Berakhir"
+            : `Fitur Eksklusif ${requiredTier.toUpperCase()}`}
+        </span>
       </div>
 
       <h3 className="text-xl font-black text-slate-900 tracking-tight mb-2">{featureName}</h3>
       <p className="text-xs text-slate-600 max-w-md leading-relaxed mb-6">
-        {description ||
-          `Tingkatkan performa usaha Anda dengan membuka akses ${featureName}. Dilengkapi otomatisasi cerdas khusus paket ${currentMeta.shortName}.`}
+        {isIndustryMismatch
+          ? `Modul ini tidak termasuk dalam paket industri ${currentMeta.shortName} Anda. Ubah industri di Pengaturan atau upgrade ke Enterprise untuk akses seluruh industri.`
+          : description ||
+            `Tingkatkan performa usaha Anda dengan membuka akses ${featureName}. Dilengkapi otomatisasi cerdas khusus paket ${currentMeta.shortName}.`}
       </p>
 
       <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full max-w-xs">
-        <Button
-          onClick={openUpgradeModal}
-          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs h-10 gap-2 shadow-md shadow-emerald-600/20"
-        >
-          <Crown className="h-4 w-4" />
-          <span>Upgrade Akses Sekarang</span>
-        </Button>
+        <Link href={isIndustryMismatch ? "/onboarding?edit=true" : upgradeHref} className="w-full">
+          <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs h-10 gap-2 shadow-md shadow-emerald-600/20">
+            <Crown className="h-4 w-4" />
+            <span>{isIndustryMismatch ? "Ubah Jenis Industri" : "Upgrade Akses Sekarang"}</span>
+          </Button>
+        </Link>
         <Link href="/pricing" className="w-full">
           <Button variant="outline" className="w-full border-slate-300 text-xs font-bold h-10">
             <span>Lihat Semua Paket</span>

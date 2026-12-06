@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { checkRouteAccess } from "@/lib/routePermissions";
 import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
 import { INDUSTRY_NAV_CONFIG, NAV_ITEM_REGISTRY } from "@/lib/industryConfig";
+import { TrialCountdownBanner } from "@/components/common/TrialCountdownBanner";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -26,8 +27,11 @@ export function AppSidebar() {
     activeIndustry,
     activeTier,
     isTrialActive,
+    trialDaysLeft,
+    subscription,
+    isAnonymousCashier,
     switchRoleToOwner,
-    openUpgradeModal,
+    signOut,
   } = useAuth();
 
   const isCashier = activeRole === "cashier";
@@ -152,7 +156,7 @@ export function AppSidebar() {
         </div>
       </div>
 
-      {/* Footer Mode & Status Kasir / Upgrade Promo */}
+      {/* Footer Mode & Status Kasir / Trial Countdown / Upgrade Promo */}
       {isCashier ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs space-y-2.5">
           <div className="flex items-center gap-2 font-bold text-amber-950">
@@ -162,21 +166,50 @@ export function AppSidebar() {
           <p className="text-[11px] text-amber-800 leading-tight">
             Menu laporan keuangan dan HPP dibatasi demi keamanan toko.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              switchRoleToOwner();
-              toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
-            }}
-            className="w-full h-8 text-[11px] font-bold border-amber-300 bg-white hover:bg-amber-100 text-amber-950 gap-1.5"
-          >
-            <Unlock className="h-3 w-3 text-amber-600" />
-            <span>Masuk Mode Owner</span>
-          </Button>
+          {!isAnonymousCashier ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (confirm("Kembali ke Mode Pemilik Toko (Full Access)?")) {
+                  switchRoleToOwner();
+                  toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                }
+              }}
+              className="w-full h-8 text-[11px] font-bold border-amber-300 bg-white hover:bg-amber-100 text-amber-950 gap-1.5"
+            >
+              <Unlock className="h-3 w-3 text-amber-600" />
+              <span>Masuk Mode Owner</span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                await signOut();
+                toast.info("Berhasil keluar dari sesi kasir.");
+              }}
+              className="w-full h-8 text-[11px] font-bold border-rose-300 bg-white hover:bg-rose-50 text-rose-700 gap-1.5"
+            >
+              <Lock className="h-3 w-3 text-rose-500" />
+              <span>Akhiri Shift Kasir</span>
+            </Button>
+          )}
         </div>
-      ) : activeTier === "basic" && !isTrialActive ? (
+      ) : isTrialActive ? (
+        <TrialCountdownBanner
+          daysLeft={trialDaysLeft}
+          industryName={currentIndustry.shortName}
+        />
+      ) : subscription?.status === "expired" ? (
+        <TrialCountdownBanner
+          daysLeft={0}
+          isExpired
+          industryName={currentIndustry.shortName}
+        />
+      ) : activeTier === "basic" ? (
         <div className="rounded-2xl border border-amber-300/80 bg-gradient-to-br from-amber-500/10 to-orange-500/10 p-3.5 text-xs space-y-2">
           <div className="flex items-center gap-1.5 font-black text-amber-950 text-[11px]">
             <Crown className="h-3.5 w-3.5 text-amber-600" />
@@ -198,10 +231,10 @@ export function AppSidebar() {
         <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 p-4 text-xs">
           <div className="flex items-center gap-2 font-bold text-emerald-900 mb-1">
             <Sparkles className="h-4 w-4 text-emerald-600" />
-            <span>Mode Pemilik (Owner)</span>
+            <span>Mode Pemilik ({activeTier.toUpperCase()})</span>
           </div>
           <p className="text-slate-600 leading-relaxed text-[11px]">
-            Akses penuh ke seluruh modul, kalkulator HPP, pengeluaran, dan manajemen kasir.
+            Akses penuh ke seluruh modul {currentIndustry.shortName}, kalkulator HPP, pengeluaran, dan manajemen kasir.
           </p>
         </div>
       )}

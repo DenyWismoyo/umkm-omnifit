@@ -53,6 +53,7 @@ export function MobileDrawer({
     activeCashier,
     activeIndustry,
     activeTier,
+    isAnonymousCashier,
     switchRoleToOwner,
     signOut,
     isTrialActive,
@@ -250,8 +251,8 @@ export function MobileDrawer({
             );
           })}
 
-          {/* Switch to Owner mode button for cashier */}
-          {isCashier && (
+          {/* Switch to Owner mode button ONLY for non-anonymous owner device */}
+          {isCashier && !isAnonymousCashier && (
             <div className="p-3 rounded-2xl border border-amber-200 bg-amber-50/70 text-xs space-y-2">
               <span className="font-extrabold text-amber-950 block text-[11px]">
                 Akses Dibatasi (Shift Kasir)
@@ -261,9 +262,11 @@ export function MobileDrawer({
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  switchRoleToOwner();
-                  onClose();
-                  toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                  if (confirm("Kembali ke Mode Pemilik Toko (Full Access)?")) {
+                    switchRoleToOwner();
+                    onClose();
+                    toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                  }
                 }}
                 className="touch-press w-full h-8 text-[11px] font-bold border-amber-300 bg-white text-amber-950 gap-1.5"
               >

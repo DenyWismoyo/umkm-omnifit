@@ -19,6 +19,14 @@ export const onTransactionCreated = onDocumentCreated(
       return;
     }
 
+    // Hindari pemotongan stok & penambahan kasbon 2x jika client writeBatch sudah melakukannya
+    if (trxData.stockDeductedByClient === true) {
+      logger.info(
+        `Skipping v2 stock & debt deduction for trx ${transactionId} — already applied atomically by client.`
+      );
+      return;
+    }
+
     logger.info(
       `Processing v2 atomic stock & customer debt for trx ${transactionId} (User: ${userId})`
     );

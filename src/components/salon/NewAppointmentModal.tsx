@@ -12,6 +12,7 @@ export function NewAppointmentModal({ isOpen, onClose, stylists, services }: { i
 
   const [customerName, setCustomerName] = useState("");
   const [stylistId, setStylistId] = useState("");
+  const [selectedServiceId, setSelectedServiceId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,14 +23,15 @@ export function NewAppointmentModal({ isOpen, onClose, stylists, services }: { i
 
     setLoading(true);
     try {
+      const selectedService = services.find((s) => s.id === selectedServiceId);
       const scheduledAt = new Date(`${date}T${time}`).toISOString();
       const scheduledTimeMs = new Date(scheduledAt).getTime();
-      const durationMinutes = 60; // default 1 hour for now
+      const durationMinutes = Number(selectedService?.durationMinutes) || 60;
 
       // Double Booking Detection
       const q = query(collection(db, "users", activeUid, "salon_appointments"));
       const snapshot = await getDocs(q);
-      const appointments = snapshot.docs.map(d => d.data());
+      const appointments = snapshot.docs.map((d) => d.data());
 
       let isConflict = false;
       for (const apt of appointments) {
@@ -52,19 +54,25 @@ export function NewAppointmentModal({ isOpen, onClose, stylists, services }: { i
         return;
       }
 
-      const stylistName = stylists.find(s => s.id === stylistId)?.name || "Unknown";
+      const stylistName = stylists.find((s) => s.id === stylistId)?.name || "Unknown";
 
       await addDoc(collection(db, "users", activeUid, "salon_appointments"), {
-        customerName,
+        customerName: customerName.trim(),
         stylistId,
         stylistName,
+        serviceIds: selectedService ? [selectedService.id] : [],
+        serviceNames: selectedService ? [selectedService.name] : [],
+        totalPrice: Number(selectedService?.price) || 0,
         scheduledAt,
         durationMinutes,
         status: "scheduled",
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       });
 
       toast.success("Reservasi berhasil ditambahkan!");
+      setCustomerName("");
+      setStylistId("");
+      setSelectedServiceId("");
       onClose();
     } catch (err) {
       console.error(err);
@@ -83,15 +91,28 @@ export function NewAppointmentModal({ isOpen, onClose, stylists, services }: { i
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div>
             <label className="text-xs font-bold text-slate-500">Nama Pelanggan</label>
-            <input required type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm" placeholder="Nama Pelanggan" />
+            <input required type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm" placeholder="Nama Pelanggan" />
           </div>
           <div>
             <label className="text-xs font-bold text-slate-500">Pilih Kapster</label>
-            <select required value={stylistId} onChange={e => setStylistId(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm">
+            <select required value={stylistId} onChange={(e) => setStylistId(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm">
               <option value="">-- Pilih Kapster --</option>
-              {stylists.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {stylists.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
+          {services.length > 0 && (
+            <div>
+              <label className="text-xs font-bold text-slate-500">Pilih Layanan / Treatment</label>
+              <select value={selectedServiceId} onChange={(e) => setSelectedServiceId(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm">
+                <option value="">-- Pilih Layanan (Opsional) --</option>
+                {services.map((srv) => (
+                  <option key={srv.id} value={srv.id}>
+                    {srv.name} ({srv.durationMinutes} mnt)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-bold text-slate-500">Tanggal</label>

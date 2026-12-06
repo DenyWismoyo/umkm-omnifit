@@ -11,6 +11,7 @@ export async function POST(request: Request) {
       industry = "",
       isTrial = false,
       isActive = true,
+      trialEndsAt = 0,
       storeCode = "",
     } = body;
 
@@ -21,25 +22,27 @@ export async function POST(request: Request) {
       industry: industry || "",
       isTrial: Boolean(isTrial),
       isActive: Boolean(isActive),
+      trialEndsAt: Number(trialEndsAt) || 0,
       storeCode: storeCode || "",
       updatedAt: Date.now(),
     };
 
-    const encodedPlan = encodeURIComponent(JSON.stringify(planPayload));
+    // Next.js cookies.set otomatis melakukan encoding aman — JANGAN encodeURIComponent dua kali!
+    const serializedPlan = JSON.stringify(planPayload);
 
     const response = NextResponse.json({ success: true, plan: planPayload });
 
-    // Set __session cookie
+    // Set __session cookie (httpOnly untuk keamanan token)
     response.cookies.set("__session", idToken || "active-session", {
-      httpOnly: false, // Accessible to client & server
+      httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 60 * 60 * 24 * 30, // 30 days
       path: "/",
     });
 
-    // Set __plan cookie for fast edge / proxy.ts evaluation
-    response.cookies.set("__plan", encodedPlan, {
+    // Set __plan cookie for fast edge / middleware evaluation
+    response.cookies.set("__plan", serializedPlan, {
       httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

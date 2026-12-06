@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -36,11 +36,13 @@ export default function OrdersManagementPage() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTableFilter, setSelectedTableFilter] = useState("all");
-  const [knownOrderIds, setKnownOrderIds] = useState<Set<string>>(new Set());
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
+  const soundEnabledRef = useRef(true);
+  soundEnabledRef.current = soundEnabled;
 
   // Web Audio Chime Sound
   const playOrderChime = () => {
-    if (!soundEnabled) return;
+    if (!soundEnabledRef.current) return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
@@ -72,19 +74,19 @@ export default function OrdersManagementPage() {
       const pendingList = orderList.filter((o) => o.status === "PENDING");
       let hasNew = false;
       pendingList.forEach((o) => {
-        if (!knownOrderIds.has(o.id)) hasNew = true;
+        if (!knownOrderIdsRef.current.has(o.id)) hasNew = true;
       });
 
-      if (hasNew && knownOrderIds.size > 0) {
+      if (hasNew && knownOrderIdsRef.current.size > 0) {
         playOrderChime();
         toast.info("🔔 Pesanan Baru Masuk dari Meja Pelanggan!", { duration: 5000 });
       }
 
-      setKnownOrderIds(new Set(orderList.map((o) => o.id)));
+      knownOrderIdsRef.current = new Set(orderList.map((o) => o.id));
     });
 
     return () => unsub();
-  }, [activeUid, knownOrderIds, soundEnabled]);
+  }, [activeUid]);
 
   const handleUpdateStatus = async (orderId: string, status: OrderStatus) => {
     if (!activeUid) return;

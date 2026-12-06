@@ -3,13 +3,22 @@
 import React, { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
-import { subscribeStylists } from "@/services/firestore";
+import { subscribeStylists, createStylist } from "@/services/firestore";
 import { Stylist } from "@/types";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { StylistCard } from "@/components/salon/StylistCard";
 import { Button } from "@/components/ui/button";
-import { Plus, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Plus, Search, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export default function StylistsPage() {
   const { user, storeOwnerUid } = useAuth();
@@ -18,6 +27,11 @@ export default function StylistsPage() {
   const [stylists, setStylists] = useState<Stylist[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [commissionRate, setCommissionRate] = useState("30");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!activeUid) return;
@@ -28,7 +42,36 @@ export default function StylistsPage() {
     return () => unsub();
   }, [activeUid]);
 
-  const filtered = stylists.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()));
+  const handleAddStylist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeUid) return;
+    if (!name.trim()) {
+      toast.error("Nama kapster wajib diisi.");
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      await createStylist(activeUid, {
+        name: name.trim(),
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        commissionRate: Number(commissionRate) || 0,
+        isActive: true,
+      });
+      toast.success(`Kapster "${name.trim()}" berhasil ditambahkan!`);
+      setName("");
+      setPhone("");
+      setCommissionRate("30");
+      setIsAddOpen(false);
+    } catch (err: any) {
+      toast.error("Gagal menambah kapster: " + (err?.message || "Error"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const filtered = stylists.filter((s) =>
+    s.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <DashboardLayout>
@@ -43,7 +86,11 @@ export default function StylistsPage() {
             title="Daftar Kapster (Stylist)"
             description="Manajemen staf salon, jadwal kerja, dan persentase komisi layanan."
             actions={
-              <Button className="bg-rose-600 hover:bg-rose-700 text-white">
+              <Button
+                type="button"
+                onClick={() => setIsAddOpen(true)}
+                className="bg-rose-600 hover:bg-rose-700 text-white"
+              >
                 <Plus className="mr-2 h-4 w-4" /> Kapster Baru
               </Button>
             }
@@ -63,7 +110,9 @@ export default function StylistsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {filtered.map(s => <StylistCard key={s.id} stylist={s} />)}
+            {filtered.map((s) => (
+              <StylistCard key={s.id} stylist={s} />
+            ))}
             {!loading && filtered.length === 0 && (
               <div className="col-span-full py-12 text-center text-slate-500">
                 Belum ada data kapster.
@@ -71,6 +120,35 @@ export default function StylistsPage() {
             )}
           </div>
         </div>
+
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogContent className="sm:max-w-md bg-white">
+            <DialogHeader>
+              <DialogTitle>Tambah Kapster / Stylist Baru</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleAddStylist} className="space-y-4 py-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Nama Kapster *</label>
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Raka Pratama" required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">No. HP / WhatsApp (Opsional)</label>
+                <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0812xxxxxxxx" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Persentase Komisi (%)</label>
+                <Input type="number" min="0" max="100" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} />
+              </div>
+              <DialogFooter className="pt-2">
+                <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Batal</Button>
+                <Button type="submit" disabled={isSubmitting} className="bg-rose-600 hover:bg-rose-700 text-white font-bold">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Simpan Kapster
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </FeatureGate>
     </DashboardLayout>
   );

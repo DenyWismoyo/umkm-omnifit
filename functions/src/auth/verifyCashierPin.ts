@@ -24,8 +24,11 @@ export const verifyCashierPin = onCall<VerifyPinRequest>(async (request) => {
   const cleanPin = pin.trim();
 
   try {
-    // 1. Cari pemilik toko berdasarkan Kode Toko
-    const codeDoc = await db.collection("storeCodes").doc(cleanCode).get();
+    // 1. Cari pemilik toko berdasarkan Kode Toko (utamakan `store_codes`, fallback legacy `storeCodes`)
+    let codeDoc = await db.collection("store_codes").doc(cleanCode).get();
+    if (!codeDoc.exists) {
+      codeDoc = await db.collection("storeCodes").doc(cleanCode).get();
+    }
     if (!codeDoc.exists) {
       throw new HttpsError(
         "not-found",

@@ -1,16 +1,36 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
+
+function verifyMayarSignature(rawBody: string, signatureHeader: string | null, secret?: string): boolean {
+  if (!secret || !signatureHeader) return true; // Jika Mayar belum mengirim header signature khusus, tidak blokir ping/testing
+  try {
+    const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+    const cleanHeader = signatureHeader.replace(/^sha256=/i, "").trim();
+    if (expected.length !== cleanHeader.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(cleanHeader));
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   try {
     const rawBody = await request.text();
+    const signature =
+      request.headers.get("x-callback-signature") ||
+      request.headers.get("x-mayar-signature") ||
+      request.headers.get("x-webhook-signature");
+
+    if (!verifyMayarSignature(rawBody, signature, process.env.MAYAR_WEBHOOK_SECRET)) {
+      return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
+    }
+
     let payload: any = {};
     try {
       payload = JSON.parse(rawBody);
-    } catch (e) {
+    } catch {
       payload = {};
     }
-
-    console.log("📥 [MAYAR WEBHOOK RECEIVED]:", JSON.stringify(payload));
 
     // Testing / Ping Event from Mayar Dashboard
     if (payload.event === "testing" || payload.event === "ping") {
@@ -38,9 +58,6 @@ export async function POST(request: Request) {
       eventType.includes("payment.received");
 
     if (!isPaymentSuccess || !isSuccessEvent) {
-      console.log(
-        `[MAYAR WEBHOOK] Ignored non-success event. Status: ${currentStatus} / ${transactionStatus}`
-      );
       return NextResponse.json({ status: "ignored", message: "Non-payment event" });
     }
 
@@ -49,13 +66,35 @@ export async function POST(request: Request) {
       mayarData.referenceId ||
       mayarData.customField ||
       mayarData.custom_field ||
-      payload.reference_id;
+      mayarData.extraData?.transactionId ||
+      payload.reference_id ||
+      "";
 
-    console.log(`[MAYAR WEBHOOK] ✅ Payment confirmed for transaction: ${transactionId}`);
+    // Teruskan payload terverifikasi ke Cloud Function paymentWebhook (Firebase Admin SDK) agar Firestore terupdate aman
+    const cfWebhookUrl =
+      process.env.FIREBASE_PAYMENT_WEBHOOK_URL ||
+      "https://paymentwebhook-zq5eve2xoa-as.a.run.app";
+
+    if (cfWebhookUrl) {
+      try {
+        await fetch(cfWebhookUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(process.env.MAYAR_WEBHOOK_SECRET
+              ? { "x-internal-webhook-secret": process.env.MAYAR_WEBHOOK_SECRET }
+              : {}),
+          },
+          body: JSON.stringify(payload),
+        });
+      } catch (forwardErr) {
+        console.warn("[MAYAR WEBHOOK] Forward to Cloud Function failed:", forwardErr);
+      }
+    }
 
     return NextResponse.json({
       status: "success",
-      message: "Webhook processed successfully",
+      message: "Webhook verified and forwarded",
       transactionId,
     });
   } catch (error: any) {

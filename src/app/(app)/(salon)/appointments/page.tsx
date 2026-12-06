@@ -3,8 +3,12 @@
 import React, { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
-import { subscribeAppointments, subscribeStylists } from "@/services/firestore";
-import { Appointment, Stylist } from "@/types";
+import {
+  subscribeAppointments,
+  subscribeStylists,
+  subscribeSalonServices,
+} from "@/services/firestore";
+import { Appointment, Stylist, SalonService } from "@/types";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { AppointmentCard } from "@/components/salon/AppointmentCard";
@@ -18,8 +22,10 @@ export default function AppointmentsPage() {
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [stylists, setStylists] = useState<Stylist[]>([]);
+  const [services, setServices] = useState<SalonService[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
@@ -31,17 +37,24 @@ export default function AppointmentsPage() {
     const unsubStylists = subscribeStylists(activeUid, (list) => {
       setStylists(list as Stylist[]);
     });
+    const unsubServices = subscribeSalonServices(activeUid, (list) => {
+      setServices(list);
+    });
     
     return () => {
       unsubAppt();
       unsubStylists();
+      unsubServices();
     };
   }, [activeUid]);
 
-  const filtered = appointments.filter(a => 
-    a.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    a.stylistName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filtered = appointments.filter((a) => {
+    const matchSearch =
+      a.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      a.stylistName.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchDate = !selectedDate || (a.scheduledAt || "").startsWith(selectedDate);
+    return matchSearch && matchDate;
+  });
 
   return (
     <DashboardLayout>
@@ -73,13 +86,26 @@ export default function AppointmentsPage() {
                 className="w-full pl-9.5 pr-4 h-9 rounded-xl border border-slate-200 bg-slate-50/80 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
               />
             </div>
-            <Button variant="outline" className="h-9 border-slate-200 text-slate-600 font-bold text-xs">
-              <Calendar className="mr-2 h-4 w-4" /> Mode Kalender
-            </Button>
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-slate-400" />
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700"
+              />
+              {selectedDate && (
+                <Button variant="ghost" size="sm" onClick={() => setSelectedDate("")} className="h-9 text-xs">
+                  Reset
+                </Button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map(a => <AppointmentCard key={a.id} appointment={a} />)}
+            {filtered.map((a) => (
+              <AppointmentCard key={a.id} appointment={a} />
+            ))}
             {!loading && filtered.length === 0 && (
               <div className="col-span-full py-12 text-center text-slate-500">
                 Belum ada reservasi aktif.
@@ -92,7 +118,7 @@ export default function AppointmentsPage() {
           isOpen={isModalOpen} 
           onClose={() => setIsModalOpen(false)} 
           stylists={stylists} 
-          services={[]} 
+          services={services} 
         />
       </FeatureGate>
     </DashboardLayout>

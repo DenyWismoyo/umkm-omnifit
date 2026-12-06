@@ -1,63 +1,1027 @@
 rules_version = '2';
+
+// ===============================================================
+// POS UMKM Pro — Firestore Security Rules (Production Hardened)
+// ===============================================================
+//
+// Assumed Data Model:
+//
+// 1. Collection: store_codes/{code} (and legacy storeCodes/{code})
+//    Document ID: uppercase store code (e.g., "TK-123456")
+//    Fields:
+//      - code: string (required, 2..32, == doc ID, immutable)
+//      - ownerUid: string (required, 1..128, == auth.uid, immutable)
+//      - shopName: string (required, 1..150)
+//      - ownerName: string (optional, 0..150)
+//      - isActive: bool (required)
+//      - createdAt: string (optional, 0..64)
+//      - updatedAt: string (optional, 0..64)
+//
+// 2. Collection: payment_transactions/{txId}
+//    Document ID: transaction ID (e.g., "TX-..." or "QRIS-...")
+//    Fields:
+//      - id: string (required, == txId)
+//      - userId: string (required, == auth.uid)
+//      - userEmail: string (optional, 0..200)
+//      - userName: string (optional, 0..150)
+//      - planId: string (required, 1..64)
+//      - planName: string (optional, 0..150)
+//      - amount: number (required, > 0)
+//      - status: string (required, must be 'PENDING' on client create; updated only by Admin SDK webhook)
+//      - mayarTransactionId, paymentLink, qrCodeUrl, paidAt (server only), createdAt, updatedAt
+//
+// 3. Collection: users/{userId}
+//    Document ID: Owner's Firebase Auth UID
+//    Fields: ShopProfile (userId, industry, shopName, ownerName, email, phoneNumber, address,
+//            receiptFooter, taxPercentage, currency, paperSize, logoUrl, bannerUrl, tagline,
+//            instagram, tiktok, brandThemePreset, brandColorPrimary, brandColorSecondary,
+//            hideWatermark, qrisImageUrl, qrisNmid, qrisMerchantName, bankName,
+//            bankAccountNumber, bankAccountName, storeCode, ownerPin, trialWelcomeSeen,
+//            createdAt, updatedAt)
+//    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
+//
+// 4. Subcollections under users/{userId}/:
+//    - cashiers/{cashierId}: staff accounts & PINs (owner/cashier read; owner write; never public)
+//    - subscription/{docId}: trial & pro plan state (anti self-upgrade, anti trial extension)
+//    - products/{productId}: public read (QR menu); owner full write; anon cashier stock-only update
+//    - categories/{categoryId}: public read (QR menu); owner write
+//    - transactions/{transactionId}: owner/cashier read & create; owner update/delete
+//    - customers/{customerId}: owner/cashier read/create/update; owner delete
+//    - debt_payments/{paymentId}: owner/cashier read/create/update; owner delete
+//    - loyalty_cards/{cardId}: owner/cashier read/create/update; owner delete
+//    - laundry_orders/{orderId}: owner/cashier read/create/update; owner delete
+//    - fnb_tables/{tableId}: owner/cashier read/create/update; owner delete
+//    - salon_appointments/{appointmentId}: owner/cashier read/create/update; owner delete
+//    - incoming_orders/{orderId}: public read & PENDING create (QR menu / TV display);
+//      owner/cashier update; owner delete
+//    - expenses/{expenseId}: owner-only read & write
+//    - hpp_recipes/{recipeId}: owner-only read & write
+//    - raw_materials/{materialId}: owner/cashier read; owner write; anon cashier stock-only update
+//    - retail_pos/{poId}: owner/cashier read; owner write
+//    - salon_stylists/{stylistId}: owner/cashier read; owner write
+//    - salon_services/{serviceId}: owner/cashier read; owner write
+//    - laundry_deliveries/{deliveryId}: owner/cashier read; owner write
+//    - paymentTransactions/{paymentId}: owner read; server/Admin SDK write only
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Pemetaan Kode Akses Toko Publik untuk Login Kasir Anonim
-    match /store_codes/{code} {
-      allow read: if true;
-      allow write: if request.auth != null;
+
+    // ===============================================================
+    // Helper Functions — Auth & Tenant Isolation
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    // Ruang Data Toko Multi-Tenant (Users & Sub-koleksi)
+    function isNonAnonAuth() {
+      return isAuthenticated() &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Store Owner authenticated via Google / non-anonymous provider
+    function isOwner(userId) {
+      return isNonAnonAuth() && request.auth.uid == userId;
+    }
+
+    // Cashier authenticated via Firebase Anonymous Auth (Store Code + PIN flow)
+    function isAnonCashier() {
+      return isAuthenticated() &&
+        request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // Allows the tenant's own Owner OR an active Anonymous Cashier session.
+    // Explicitly blocks other Google/non-anonymous tenants (request.auth.uid != userId).
+    function isOwnerOrCashier(userId) {
+      return isOwner(userId) || isAnonCashier();
+    }
+
+    // ===============================================================
+    // Helper Functions — Type, Bounds & Schema Validation
+    // ===============================================================
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function createdAtUnchanged() {
+      return !('createdAt' in resource.data) ||
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function isString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string &&
+          data[field].size() >= minLen &&
+          data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is number &&
+          data[field] >= minVal &&
+          data[field] <= maxVal);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is bool;
+    }
+
+    // Supports https://, http://, and compressed data:image/* base64 fallback with DoS length cap
+    function isOptionalUrlOrDataUri(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] == '' ||
+        (data[field] is string &&
+          data[field].size() <= maxLen &&
+          (data[field].matches('^https://.*') ||
+           data[field].matches('^http://.*') ||
+           data[field].matches('^data:image/.*')));
+    }
+
+    function isValidIndustryValue(val) {
+      return val in ['', 'fnb', 'retail', 'salon', 'laundry', 'universal', 'coffeeshop'];
+    }
+
+    // ===============================================================
+    // Domain Validators (Invoked in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidStoreCode(data, code) {
+      return hasOnlyAllowedFields(data, [
+          'code', 'ownerUid', 'shopName', 'ownerName', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['code', 'ownerUid', 'shopName', 'isActive']) &&
+        isString(data.code, 2, 32) &&
+        data.code == code &&
+        isString(data.ownerUid, 1, 128) &&
+        isString(data.shopName, 1, 150) &&
+        isOptionalString(data, 'ownerName', 0, 150) &&
+        data.isActive is bool &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidPaymentTransactionCreate(data, txId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'userId', 'userEmail', 'userName', 'planId', 'planName', 'amount',
+          'status', 'mayarTransactionId', 'paymentLink', 'qrCodeUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['id', 'userId', 'planId', 'amount', 'status', 'createdAt', 'updatedAt']) &&
+        isString(data.id, 1, 128) &&
+        data.id == txId &&
+        isString(data.userId, 1, 128) &&
+        isOptionalString(data, 'userEmail', 0, 200) &&
+        isOptionalString(data, 'userName', 0, 150) &&
+        isString(data.planId, 1, 64) &&
+        isOptionalString(data, 'planName', 0, 150) &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+        data.status == 'PENDING' &&
+        isOptionalString(data, 'mayarTransactionId', 0, 200) &&
+        isOptionalUrlOrDataUri(data, 'paymentLink', 2000) &&
+        isOptionalUrlOrDataUri(data, 'qrCodeUrl', 100000) &&
+        isString(data.createdAt, 1, 64) &&
+        isString(data.updatedAt, 1, 64);
+    }
+
+    function isValidShopProfile(data, userId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'userId', 'industry', 'shopName', 'ownerName', 'email', 'phoneNumber',
+          'address', 'receiptFooter', 'taxPercentage', 'currency', 'paperSize',
+          'logoUrl', 'bannerUrl', 'tagline', 'instagram', 'tiktok',
+          'brandThemePreset', 'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
+          'qrisImageUrl', 'qrisNmid', 'qrisMerchantName',
+          'bankName', 'bankAccountNumber', 'bankAccountName',
+          'storeCode', 'ownerPin', 'trialWelcomeSeen', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['userId']) &&
+        data.userId == userId &&
+        isOptionalString(data, 'id', 0, 128) &&
+        (!('industry' in data) || data.industry == null || isValidIndustryValue(data.industry)) &&
+        isOptionalString(data, 'shopName', 0, 150) &&
+        isOptionalString(data, 'ownerName', 0, 150) &&
+        isOptionalString(data, 'email', 0, 200) &&
+        isOptionalString(data, 'phoneNumber', 0, 40) &&
+        isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'receiptFooter', 0, 500) &&
+        isOptionalNumber(data, 'taxPercentage', 0, 100) &&
+        isOptionalString(data, 'currency', 0, 10) &&
+        (!('paperSize' in data) || data.paperSize == null || data.paperSize in ['58mm', '80mm']) &&
+        isOptionalUrlOrDataUri(data, 'logoUrl', 350000) &&
+        isOptionalUrlOrDataUri(data, 'bannerUrl', 350000) &&
+        isOptionalString(data, 'tagline', 0, 200) &&
+        isOptionalString(data, 'instagram', 0, 100) &&
+        isOptionalString(data, 'tiktok', 0, 100) &&
+        isOptionalString(data, 'brandThemePreset', 0, 32) &&
+        isOptionalString(data, 'brandColorPrimary', 0, 32) &&
+        isOptionalString(data, 'brandColorSecondary', 0, 32) &&
+        isOptionalBool(data, 'hideWatermark') &&
+        isOptionalUrlOrDataUri(data, 'qrisImageUrl', 350000) &&
+        isOptionalString(data, 'qrisNmid', 0, 100) &&
+        isOptionalString(data, 'qrisMerchantName', 0, 150) &&
+        isOptionalString(data, 'bankName', 0, 100) &&
+        isOptionalString(data, 'bankAccountNumber', 0, 64) &&
+        isOptionalString(data, 'bankAccountName', 0, 150) &&
+        isOptionalString(data, 'storeCode', 0, 32) &&
+        isOptionalString(data, 'ownerPin', 0, 16) &&
+        isOptionalBool(data, 'trialWelcomeSeen') &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidCashier(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'pin', 'role', 'isActive', 'notes', 'createdAt', 'updatedAt', 'lastActiveAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'pin', 'role', 'isActive']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 100) &&
+        isString(data.pin, 4, 10) &&
+        data.role in ['owner', 'cashier', 'supervisor'] &&
+        data.isActive is bool &&
+        isOptionalString(data, 'notes', 0, 300) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64) &&
+        isOptionalString(data, 'lastActiveAt', 0, 64);
+    }
+
+    function isValidSubscriptionDoc(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'userId', 'status', 'planId', 'planName', 'industry', 'tier',
+          'trialStartedAt', 'trialStartsAt', 'trialEndsAt', 'currentPeriodStart', 'currentPeriodEnd',
+          'validUntil', 'isTrial', 'isLifetime', 'lastPaymentId', 'lastPaymentAmount',
+          'cancelAtPeriodEnd', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['status', 'planId']) &&
+        isOptionalString(data, 'id', 0, 64) &&
+        isOptionalString(data, 'userId', 0, 128) &&
+        data.status in ['trial', 'active', 'expired'] &&
+        isString(data.planId, 1, 64) &&
+        isOptionalString(data, 'planName', 0, 150) &&
+        (!('industry' in data) || data.industry == null || isValidIndustryValue(data.industry)) &&
+        (!('tier' in data) || data.tier == null || data.tier in ['basic', 'pro', 'enterprise']) &&
+        isOptionalString(data, 'trialStartedAt', 0, 64) &&
+        isOptionalString(data, 'trialStartsAt', 0, 64) &&
+        isOptionalString(data, 'trialEndsAt', 0, 64) &&
+        isOptionalString(data, 'currentPeriodStart', 0, 64) &&
+        isOptionalString(data, 'currentPeriodEnd', 0, 64) &&
+        isOptionalString(data, 'validUntil', 0, 64) &&
+        isOptionalBool(data, 'isTrial') &&
+        isOptionalBool(data, 'isLifetime') &&
+        isOptionalBool(data, 'cancelAtPeriodEnd') &&
+        isOptionalString(data, 'lastPaymentId', 0, 128) &&
+        isOptionalNumber(data, 'lastPaymentAmount', 0, 1000000000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'sku', 'barcode', 'categoryId', 'categoryName',
+          'costPrice', 'sellingPrice', 'stock', 'minStockAlert', 'unit',
+          'imageUrl', 'description', 'isAvailable', 'recipeId',
+          'rawMaterialDeductions', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'costPrice', 'sellingPrice', 'stock', 'unit']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isOptionalString(data, 'sku', 0, 64) &&
+        isOptionalString(data, 'barcode', 0, 64) &&
+        isOptionalString(data, 'categoryId', 0, 128) &&
+        isOptionalString(data, 'categoryName', 0, 100) &&
+        data.costPrice is number && data.costPrice >= 0 && data.costPrice <= 1000000000 &&
+        data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 1000000000 &&
+        data.stock is number && data.stock >= -1000000 && data.stock <= 100000000 &&
+        isOptionalNumber(data, 'minStockAlert', 0, 100000000) &&
+        isString(data.unit, 1, 32) &&
+        isOptionalUrlOrDataUri(data, 'imageUrl', 350000) &&
+        isOptionalString(data, 'description', 0, 1000) &&
+        isOptionalBool(data, 'isAvailable') &&
+        isOptionalString(data, 'recipeId', 0, 128) &&
+        (!('rawMaterialDeductions' in data) ||
+          data.rawMaterialDeductions == null ||
+          (data.rawMaterialDeductions is list && data.rawMaterialDeductions.size() <= 50)) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidCategory(data) {
+      return hasOnlyAllowedFields(data, ['id', 'name', 'color', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(data, ['name']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 100) &&
+        isOptionalString(data, 'color', 0, 32) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidTransaction(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'invoiceNumber', 'date', 'items', 'itemCount', 'subtotal',
+          'discount', 'taxRate', 'taxAmount', 'totalAmount', 'totalCost',
+          'grossProfit', 'paymentMethod', 'amountPaid', 'changeAmount',
+          'customerId', 'customerName', 'notes', 'status', 'stockDeductedByClient',
+          'cashierId', 'cashierName', 'orderId', 'tableNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'invoiceNumber', 'date', 'items', 'itemCount', 'subtotal',
+          'totalAmount', 'paymentMethod', 'status'
+        ]) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.invoiceNumber, 1, 64) &&
+        isString(data.date, 1, 64) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 200 &&
+        data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 100000 &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 10000000000 &&
+        isOptionalNumber(data, 'discount', 0, 10000000000) &&
+        isOptionalNumber(data, 'taxRate', 0, 100) &&
+        isOptionalNumber(data, 'taxAmount', 0, 10000000000) &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 10000000000 &&
+        isOptionalNumber(data, 'totalCost', 0, 10000000000) &&
+        isOptionalNumber(data, 'grossProfit', -10000000000, 10000000000) &&
+        data.paymentMethod in ['cash', 'qris', 'transfer', 'debt'] &&
+        isOptionalNumber(data, 'amountPaid', 0, 10000000000) &&
+        isOptionalNumber(data, 'changeAmount', 0, 10000000000) &&
+        isOptionalString(data, 'customerId', 0, 128) &&
+        isOptionalString(data, 'customerName', 0, 150) &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        data.status in ['completed', 'cancelled', 'debt'] &&
+        isOptionalBool(data, 'stockDeductedByClient') &&
+        isOptionalString(data, 'cashierId', 0, 128) &&
+        isOptionalString(data, 'cashierName', 0, 150) &&
+        isOptionalString(data, 'orderId', 0, 128) &&
+        isOptionalString(data, 'tableNumber', 0, 64) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidCustomer(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'phone', 'address', 'totalDebt', 'totalSpent', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'totalDebt', 'totalSpent']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isOptionalString(data, 'phone', 0, 40) &&
+        isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'notes', 0, 500) &&
+        data.totalDebt is number && data.totalDebt >= -1000000000 && data.totalDebt <= 100000000000 &&
+        data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 100000000000 &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidDebtPayment(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'customerId', 'customerName', 'amount', 'date', 'paymentMethod',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['customerId', 'customerName', 'amount', 'date', 'paymentMethod']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.customerId, 1, 128) &&
+        isString(data.customerName, 1, 150) &&
+        data.amount is number && data.amount > 0 && data.amount <= 10000000000 &&
+        isString(data.date, 1, 64) &&
+        data.paymentMethod in ['cash', 'transfer', 'qris'] &&
+        isOptionalString(data, 'notes', 0, 500) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidLoyaltyCard(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'customerName', 'customerPhone', 'stampsTotal', 'stampsCurrentCard',
+          'lastVisit', 'redeemedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['customerName', 'stampsTotal', 'stampsCurrentCard']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.customerName, 1, 150) &&
+        isOptionalString(data, 'customerPhone', 0, 40) &&
+        data.stampsTotal is number && data.stampsTotal >= 0 && data.stampsTotal <= 1000000 &&
+        data.stampsCurrentCard is number && data.stampsCurrentCard >= 0 && data.stampsCurrentCard <= 10000 &&
+        isOptionalString(data, 'lastVisit', 0, 64) &&
+        (!('redeemedAt' in data) ||
+          data.redeemedAt == null ||
+          (data.redeemedAt is list && data.redeemedAt.size() <= 500)) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidLaundryOrder(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orderNumber', 'customerName', 'customerPhone', 'serviceType',
+          'weightKg', 'totalItems', 'pricePerKgOrItem', 'totalAmount', 'status',
+          'notes', 'estimatedDoneAt', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['orderNumber', 'customerName', 'serviceType', 'totalAmount', 'status']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.orderNumber, 1, 64) &&
+        isString(data.customerName, 1, 150) &&
+        isOptionalString(data, 'customerPhone', 0, 40) &&
+        data.serviceType in ['kiloan', 'satuan', 'sepatu', 'karpet'] &&
+        isOptionalNumber(data, 'weightKg', 0, 100000) &&
+        isOptionalNumber(data, 'totalItems', 0, 100000) &&
+        isOptionalNumber(data, 'pricePerKgOrItem', 0, 100000000) &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000 &&
+        data.status in ['pending', 'washing', 'ironing', 'ready', 'completed'] &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'estimatedDoneAt', 0, 64) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidFnbTable(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'tableNumber', 'capacity', 'status', 'currentOrderId',
+          'customerName', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['tableNumber', 'capacity', 'status']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.tableNumber, 1, 64) &&
+        data.capacity is number && data.capacity >= 1 && data.capacity <= 500 &&
+        data.status in ['available', 'occupied', 'reserved'] &&
+        isOptionalString(data, 'currentOrderId', 0, 128) &&
+        isOptionalString(data, 'customerName', 0, 150) &&
+        isOptionalString(data, 'notes', 0, 500) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidSalonAppointment(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'customerName', 'customerPhone', 'stylistId', 'stylistName',
+          'serviceIds', 'serviceNames', 'totalPrice', 'scheduledAt',
+          'durationMinutes', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['customerName', 'stylistId', 'scheduledAt', 'durationMinutes', 'status']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.customerName, 1, 150) &&
+        isOptionalString(data, 'customerPhone', 0, 40) &&
+        isString(data.stylistId, 1, 128) &&
+        isOptionalString(data, 'stylistName', 0, 150) &&
+        (!('serviceIds' in data) ||
+          data.serviceIds == null ||
+          (data.serviceIds is list && data.serviceIds.size() <= 50)) &&
+        (!('serviceNames' in data) ||
+          data.serviceNames == null ||
+          (data.serviceNames is list && data.serviceNames.size() <= 50)) &&
+        isOptionalNumber(data, 'totalPrice', 0, 1000000000) &&
+        isString(data.scheduledAt, 1, 64) &&
+        data.durationMinutes is number && data.durationMinutes > 0 && data.durationMinutes <= 1440 &&
+        data.status in ['scheduled', 'in-progress', 'completed', 'cancelled'] &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidIncomingOrder(data, userId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orderNumber', 'storeCode', 'ownerUid', 'customerName', 'orderType',
+          'tableNumber', 'items', 'totalAmount', 'totalQty', 'generalNotes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'orderNumber', 'storeCode', 'ownerUid', 'customerName', 'orderType',
+          'tableNumber', 'items', 'totalAmount', 'totalQty', 'status'
+        ]) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.orderNumber, 1, 64) &&
+        isString(data.storeCode, 1, 32) &&
+        data.ownerUid == userId &&
+        isString(data.customerName, 1, 150) &&
+        data.orderType in ['dine-in', 'takeaway'] &&
+        isString(data.tableNumber, 1, 64) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000 &&
+        data.totalQty is number && data.totalQty >= 1 && data.totalQty <= 10000 &&
+        isOptionalString(data, 'generalNotes', 0, 500) &&
+        data.status in ['PENDING', 'ACCEPTED', 'COOKING', 'READY', 'COMPLETED', 'CANCELLED'] &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidExpense(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'date', 'category', 'amount', 'description',
+          'paymentMethod', 'receiptUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['date', 'category', 'amount', 'description']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.date, 1, 64) &&
+        isString(data.category, 1, 100) &&
+        data.amount is number && data.amount >= 0 && data.amount <= 100000000000 &&
+        isString(data.description, 0, 1000) &&
+        isOptionalString(data, 'paymentMethod', 0, 64) &&
+        isOptionalUrlOrDataUri(data, 'receiptUrl', 350000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidHppRecipe(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'category', 'batchYield', 'ingredients', 'packagings',
+          'directLaborCost', 'overheadCost', 'totalIngredientsCost', 'totalPackagingCost',
+          'totalProductionCost', 'hppPerUnit', 'targetMarginPct', 'targetSellingPrice',
+          'profitPerUnit', 'monthlyFixedCost', 'bepUnits', 'bepRevenue',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'batchYield', 'ingredients', 'packagings']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isOptionalString(data, 'category', 0, 100) &&
+        data.batchYield is number && data.batchYield > 0 && data.batchYield <= 1000000 &&
+        data.ingredients is list && data.ingredients.size() <= 100 &&
+        data.packagings is list && data.packagings.size() <= 100 &&
+        isOptionalNumber(data, 'directLaborCost', 0, 10000000000) &&
+        isOptionalNumber(data, 'overheadCost', 0, 10000000000) &&
+        isOptionalNumber(data, 'totalIngredientsCost', 0, 10000000000) &&
+        isOptionalNumber(data, 'totalPackagingCost', 0, 10000000000) &&
+        isOptionalNumber(data, 'totalProductionCost', 0, 10000000000) &&
+        isOptionalNumber(data, 'hppPerUnit', 0, 10000000000) &&
+        isOptionalNumber(data, 'targetMarginPct', -1000, 10000) &&
+        isOptionalNumber(data, 'targetSellingPrice', 0, 10000000000) &&
+        isOptionalNumber(data, 'profitPerUnit', -10000000000, 10000000000) &&
+        isOptionalNumber(data, 'monthlyFixedCost', 0, 100000000000) &&
+        isOptionalNumber(data, 'bepUnits', 0, 1000000000) &&
+        isOptionalNumber(data, 'bepRevenue', 0, 100000000000) &&
+        isOptionalString(data, 'notes', 0, 2000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidRawMaterial(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'category', 'stock', 'unit', 'costPerUnit',
+          'minStockAlert', 'sku', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'stock', 'unit']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isOptionalString(data, 'category', 0, 64) &&
+        data.stock is number && data.stock >= 0 && data.stock <= 1000000000 &&
+        isString(data.unit, 1, 32) &&
+        isOptionalNumber(data, 'costPerUnit', 0, 1000000000) &&
+        isOptionalNumber(data, 'minStockAlert', 0, 1000000000) &&
+        isOptionalString(data, 'sku', 0, 64) &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidPurchaseOrder(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'poNumber', 'supplierName', 'items', 'status', 'totalCost',
+          'orderedAt', 'receivedAt', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['poNumber', 'supplierName', 'items', 'status', 'totalCost']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.poNumber, 1, 64) &&
+        isString(data.supplierName, 1, 150) &&
+        data.items is list && data.items.size() <= 200 &&
+        data.status in ['draft', 'ordered', 'received', 'cancelled'] &&
+        data.totalCost is number && data.totalCost >= 0 && data.totalCost <= 100000000000 &&
+        isOptionalString(data, 'orderedAt', 0, 64) &&
+        isOptionalString(data, 'receivedAt', 0, 64) &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidSalonStylist(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'phone', 'commissionRate', 'isActive', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'commissionRate', 'isActive']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isOptionalString(data, 'phone', 0, 40) &&
+        data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 100 &&
+        data.isActive is bool &&
+        isOptionalString(data, 'notes', 0, 500) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidSalonService(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'category', 'price', 'durationMinutes',
+          'commissionType', 'commissionValue', 'isActive', 'description',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'name', 'category', 'price', 'durationMinutes',
+          'commissionType', 'commissionValue', 'isActive'
+        ]) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        data.category in ['Hair', 'Beauty', 'Nail', 'Body'] &&
+        data.price is number && data.price >= 0 && data.price <= 1000000000 &&
+        data.durationMinutes is number && data.durationMinutes > 0 && data.durationMinutes <= 1440 &&
+        data.commissionType in ['percentage', 'fixed'] &&
+        data.commissionValue is number && data.commissionValue >= 0 && data.commissionValue <= 1000000000 &&
+        data.isActive is bool &&
+        isOptionalString(data, 'description', 0, 1000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidLaundryDelivery(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orderId', 'customerName', 'customerPhone', 'address',
+          'pickupTime', 'deliveryTime', 'status', 'driverName', 'driverPhone',
+          'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['customerName', 'customerPhone', 'address', 'pickupTime', 'status']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isOptionalString(data, 'orderId', 0, 128) &&
+        isString(data.customerName, 1, 150) &&
+        isString(data.customerPhone, 1, 40) &&
+        isString(data.address, 1, 500) &&
+        isString(data.pickupTime, 1, 64) &&
+        isOptionalString(data, 'deliveryTime', 0, 64) &&
+        data.status in ['pending', 'picking_up', 'at_laundry', 'delivering', 'completed'] &&
+        isOptionalString(data, 'driverName', 0, 150) &&
+        isOptionalString(data, 'driverPhone', 0, 40) &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    // ===============================================================
+    // Root Collection: Store Codes (Primary & Legacy)
+    // Public `get` by code for /menu/[storeCode], /display/[storeCode], cashier login.
+    // Public `list` blocked to prevent enumerating all tenants.
+    // ===============================================================
+
+    match /store_codes/{code} {
+      allow get: if true;
+      allow list: if isNonAnonAuth() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isNonAnonAuth() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidStoreCode(request.resource.data, code);
+      allow update: if isNonAnonAuth() &&
+        resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        areImmutableFieldsUnchanged(['ownerUid', 'code']) &&
+        isValidStoreCode(request.resource.data, code);
+      allow delete: if isNonAnonAuth() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /storeCodes/{code} {
+      allow get: if true;
+      allow list: if isNonAnonAuth() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isNonAnonAuth() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidStoreCode(request.resource.data, code);
+      allow update: if isNonAnonAuth() &&
+        resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        areImmutableFieldsUnchanged(['ownerUid', 'code']) &&
+        isValidStoreCode(request.resource.data, code);
+      allow delete: if isNonAnonAuth() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Root Collection: Payment Transactions (Mayar / QRIS)
+    // Client may only create PENDING records for themselves.
+    // Only Cloud Functions (Admin SDK webhook) may update to PAID.
+    // ===============================================================
+
+    match /payment_transactions/{txId} {
+      allow read: if isNonAnonAuth() && resource.data.userId == request.auth.uid;
+      allow create: if isNonAnonAuth() &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidPaymentTransactionCreate(request.resource.data, txId);
+      allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Multi-Tenant Store Namespace: users/{userId}
+    // ===============================================================
+
     match /users/{userId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      // Single-document lookup allowed for /menu/[storeCode] and /display/[storeCode] storefront branding;
+      // collection-wide `list` is strictly denied to prevent user enumeration.
+      allow get: if true;
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidShopProfile(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        isValidShopProfile(request.resource.data, userId) &&
+        areImmutableFieldsUnchanged(['userId']) &&
+        createdAtUnchanged();
+      allow delete: if false;
 
-      // Sub-koleksi Akun Kasir & Staff (Dapat dibaca untuk verifikasi PIN login kasir)
+      // -------------------------------------------------------------
+      // Cashiers & Staff Accounts (PIN Protected — Never Public)
+      // Primary cashier login verifies PIN via Cloud Function `verifyCashierPin`.
+      // -------------------------------------------------------------
       match /cashiers/{cashierId} {
-        allow read: if true;
-        allow write: if request.auth != null;
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidCashier(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidCashier(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
       }
 
-      // Sub-koleksi Produk & Stok Toko
+      // -------------------------------------------------------------
+      // Subscription & 30-Day Trial State (Anti Self-Upgrade / Anti Reset)
+      // -------------------------------------------------------------
+      match /subscription/{docId} {
+        allow read: if isOwnerOrCashier(userId);
+
+        // Owner may only initialize first-time trial on `current` document; cannot self-create `active`
+        allow create: if isOwner(userId) &&
+          docId == 'current' &&
+          isValidSubscriptionDoc(request.resource.data) &&
+          request.resource.data.status == 'trial' &&
+          request.resource.data.planId == 'trial' &&
+          (!('isLifetime' in request.resource.data) || request.resource.data.isLifetime == false);
+
+        // Owner updates strictly constrained — blocks self-upgrade to `active` and extending `trialEndsAt`.
+        // Allowed transitions:
+        //  (a) Onboarding / industry switch: only `industry` and `updatedAt`
+        //  (b) Client-side expiry downgrade: status -> 'expired', tier -> 'basic'
+        //  (c) One-time stabilization of missing `trialEndsAt` while status stays 'trial'
+        allow update: if isOwner(userId) &&
+          docId == 'current' &&
+          isValidSubscriptionDoc(request.resource.data) &&
+          (
+            // (a) Industry update only
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['industry', 'updatedAt']) ||
+
+            // (b) Mark expired & downgrade tier to basic (immutable billing/trial dates preserved)
+            (
+              request.resource.data.status == 'expired' &&
+              request.resource.data.tier == 'basic' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'tier', 'updatedAt', 'trialStartedAt']) &&
+              (!('trialStartedAt' in resource.data) || request.resource.data.trialStartedAt == resource.data.trialStartedAt)
+            ) ||
+
+            // (c) One-time stabilization if `trialEndsAt` was previously missing
+            (
+              (!('trialEndsAt' in resource.data) || resource.data.trialEndsAt == '') &&
+              resource.data.status == 'trial' &&
+              request.resource.data.status == 'trial' &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'trialStartedAt', 'trialEndsAt', 'status', 'planName', 'tier', 'updatedAt'
+              ]) &&
+              (!('trialStartedAt' in resource.data) || request.resource.data.trialStartedAt == resource.data.trialStartedAt)
+            )
+          );
+
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // Products & Inventory (Public Read for QR Menu)
+      // Anon Cashier may ONLY update `stock` & `updatedAt` on checkout.
+      // -------------------------------------------------------------
       match /products/{productId} {
-        allow read, write: if request.auth != null;
+        allow read: if true;
+        allow create: if isOwner(userId) && isValidProduct(request.resource.data);
+        allow update: if isValidProduct(request.resource.data) &&
+          createdAtUnchanged() &&
+          (
+            isOwner(userId) ||
+            (isAnonCashier() &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt']))
+          );
+        allow delete: if isOwner(userId);
       }
 
-      // Sub-koleksi Kategori Produk
+      // -------------------------------------------------------------
+      // Product Categories (Public Read for QR Menu)
+      // -------------------------------------------------------------
       match /categories/{categoryId} {
-        allow read, write: if request.auth != null;
+        allow read: if true;
+        allow create: if isOwner(userId) && isValidCategory(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidCategory(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
       }
 
-      // Sub-koleksi Transaksi Kasir POS
+      // -------------------------------------------------------------
+      // POS Transactions
+      // -------------------------------------------------------------
       match /transactions/{transactionId} {
-        allow read, write: if request.auth != null;
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidTransaction(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidTransaction(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
       }
 
-      // Sub-koleksi Beban Pengeluaran Toko
-      match /expenses/{expenseId} {
-        allow read, write: if request.auth != null;
-      }
-
-      // Sub-koleksi Pelanggan & Hutang Kasbon
+      // -------------------------------------------------------------
+      // Customers & Kasbon Receivables
+      // -------------------------------------------------------------
       match /customers/{customerId} {
-        allow read, write: if request.auth != null;
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidCustomer(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidCustomer(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
       }
 
-      // Sub-koleksi Riwayat Pelunasan Cicilan Kasbon
+      // -------------------------------------------------------------
+      // Kasbon / Debt Settlement History
+      // -------------------------------------------------------------
       match /debt_payments/{paymentId} {
-        allow read, write: if request.auth != null;
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidDebtPayment(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidDebtPayment(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
       }
 
-      // Sub-koleksi Resep & Spesifikasi HPP Cerdas
+      // -------------------------------------------------------------
+      // Coffee Shop Loyalty Cards
+      // -------------------------------------------------------------
+      match /loyalty_cards/{cardId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidLoyaltyCard(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidLoyaltyCard(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Laundry Orders
+      // -------------------------------------------------------------
+      match /laundry_orders/{orderId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidLaundryOrder(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidLaundryOrder(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // F&B Restaurant Tables
+      // -------------------------------------------------------------
+      match /fnb_tables/{tableId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidFnbTable(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidFnbTable(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Salon Appointments
+      // -------------------------------------------------------------
+      match /salon_appointments/{appointmentId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidSalonAppointment(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidSalonAppointment(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Incoming Digital Orders (QR Menu & Live TV Display)
+      // Public customers may read and submit PENDING orders to an existing store.
+      // -------------------------------------------------------------
+      match /incoming_orders/{orderId} {
+        allow read: if true;
+        allow create: if isValidIncomingOrder(request.resource.data, userId) &&
+          request.resource.data.status == 'PENDING' &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidIncomingOrder(request.resource.data, userId) &&
+          areImmutableFieldsUnchanged(['ownerUid', 'orderNumber', 'storeCode', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Store Expenses (Owner-Only Financial Data)
+      // -------------------------------------------------------------
+      match /expenses/{expenseId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidExpense(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidExpense(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // HPP Recipes & Smart Pricing (Owner-Only Business Secret)
+      // -------------------------------------------------------------
       match /hpp_recipes/{recipeId} {
-        allow read, write: if request.auth != null;
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidHppRecipe(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidHppRecipe(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
       }
 
-      // Recursive catch-all untuk semua sub-koleksi di bawah users/{userId}
-      match /{allSubcollections=**} {
-        allow read, write: if request.auth != null;
+      // -------------------------------------------------------------
+      // Raw Materials & Packaging Inventory
+      // Anon Cashier may ONLY update `stock` & `updatedAt` for auto-deduction on POS checkout.
+      // -------------------------------------------------------------
+      match /raw_materials/{materialId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidRawMaterial(request.resource.data);
+        allow update: if isValidRawMaterial(request.resource.data) &&
+          createdAtUnchanged() &&
+          (
+            isOwner(userId) ||
+            (isAnonCashier() &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt']))
+          );
+        allow delete: if isOwner(userId);
       }
+
+      // -------------------------------------------------------------
+      // Retail Purchase Orders
+      // -------------------------------------------------------------
+      match /retail_pos/{poId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidPurchaseOrder(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidPurchaseOrder(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Salon Stylists
+      // -------------------------------------------------------------
+      match /salon_stylists/{stylistId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidSalonStylist(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidSalonStylist(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Salon Services
+      // -------------------------------------------------------------
+      match /salon_services/{serviceId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidSalonService(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidSalonService(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Laundry Pickup & Delivery Schedules
+      // -------------------------------------------------------------
+      match /laundry_deliveries/{deliveryId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidLaundryDelivery(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidLaundryDelivery(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // User Payment History (Written Exclusively by Server / Admin SDK)
+      // -------------------------------------------------------------
+      match /paymentTransactions/{paymentId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // ===============================================================
+    // Default Deny — Block All Unmatched Collections & Paths
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

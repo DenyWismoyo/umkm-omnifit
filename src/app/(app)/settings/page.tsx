@@ -34,12 +34,14 @@ import { toast } from "sonner";
 export default function SettingsPage() {
   const {
     user,
+    storeOwnerUid,
     shopProfile,
     cashiers,
     refreshShopProfile,
     refreshCashiers,
     generateNewStoreCode,
   } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid;
   
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingQris, setIsUploadingQris] = useState(false);
@@ -110,7 +112,7 @@ export default function SettingsPage() {
 
   const handleQrisFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !activeUid) return;
     if (file.size > 3 * 1024 * 1024) {
       toast.error("Ukuran file gambar QRIS maksimal 3MB!");
       return;
@@ -120,7 +122,7 @@ export default function SettingsPage() {
       toast.loading("Mengunggah gambar QRIS...", { id: "upload-qris" });
       try {
         const fileExt = file.name.split(".").pop() || "png";
-        const storageRef = ref(storage, `users/${user.uid}/qris_${Date.now()}.${fileExt}`);
+        const storageRef = ref(storage, `users/${activeUid}/qris_${Date.now()}.${fileExt}`);
         const snap = await uploadBytes(storageRef, file);
         const downloadUrl = await getDownloadURL(snap.ref);
         setFormData((prev) => ({ ...prev, qrisImageUrl: downloadUrl }));
@@ -149,12 +151,12 @@ export default function SettingsPage() {
 
   const handleAddCashier = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!activeUid) return;
     if (!newCashierName.trim()) { toast.error("Nama kasir tidak boleh kosong!"); return; }
     if (!newCashierPin || newCashierPin.length < 4) { toast.error("PIN Kasir minimal 4 digit angka!"); return; }
     try {
       setIsAddingCashier(true);
-      await createCashier(user.uid, {
+      await createCashier(activeUid, {
         name: newCashierName.trim(),
         pin: newCashierPin.trim(),
         role: newCashierRole,
@@ -173,10 +175,10 @@ export default function SettingsPage() {
   };
 
   const handleDeleteCashier = async (id: string, name: string) => {
-    if (!user) return;
+    if (!activeUid) return;
     if (confirm(`Hapus akun kasir "${name}"?`)) {
       try {
-        await deleteCashier(user.uid, id);
+        await deleteCashier(activeUid, id);
         toast.success(`Akun kasir "${name}" dihapus.`);
         await refreshCashiers();
       } catch (err: any) {
@@ -213,14 +215,14 @@ export default function SettingsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!activeUid) return;
     if (!formData.shopName.trim()) {
       toast.error("Nama toko tidak boleh kosong!");
       return;
     }
     try {
       setIsSaving(true);
-      await saveShopProfile(user.uid, {
+      await saveShopProfile(activeUid, {
         shopName: formData.shopName.trim(),
         ownerName: formData.ownerName.trim(),
         phoneNumber: formData.phoneNumber.trim(),
@@ -241,7 +243,7 @@ export default function SettingsPage() {
         bannerUrl: formData.bannerUrl.trim(),
         instagram: formData.instagram.trim(),
         hideWatermark: formData.hideWatermark,
-        email: user.email || "",
+        email: user?.email || "",
       });
       await refreshShopProfile();
       toast.success("Pengaturan profil toko, branding & metode pembayaran berhasil disimpan!");

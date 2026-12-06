@@ -17,19 +17,19 @@ export const onUserCreated = onDocumentCreated("users/{userId}", async (event) =
   try {
     const userRef = db.collection("users").doc(userId);
 
-    // 1. Generate unique 6-digit Store Code if missing
+    // 1. Generate unique 6-digit Store Code if missing (konsisten menggunakan koleksi `store_codes`)
     let storeCode = userData.storeCode;
     if (!storeCode) {
-      storeCode = `TOKO-${Math.floor(1000 + Math.random() * 9000)}`;
+      storeCode = `TK-${Math.floor(100000 + Math.random() * 900000)}`;
       let isCodeUnique = false;
       let attempts = 0;
 
       while (!isCodeUnique && attempts < 5) {
-        const codeCheck = await db.collection("storeCodes").doc(storeCode).get();
+        const codeCheck = await db.collection("store_codes").doc(storeCode).get();
         if (!codeCheck.exists) {
           isCodeUnique = true;
         } else {
-          storeCode = `TOKO-${Math.floor(1000 + Math.random() * 9000)}`;
+          storeCode = `TK-${Math.floor(100000 + Math.random() * 900000)}`;
           attempts++;
         }
       }
@@ -40,8 +40,8 @@ export const onUserCreated = onDocumentCreated("users/{userId}", async (event) =
       });
     }
 
-    // 2. Register Store Code Mapping for Cashier Login
-    await db.collection("storeCodes").doc(storeCode).set({
+    // 2. Register Store Code Mapping for Cashier Login di `store_codes`
+    await db.collection("store_codes").doc(storeCode).set({
       code: storeCode,
       ownerUid: userId,
       shopName: userData.shopName || "Toko Baru",
@@ -52,6 +52,7 @@ export const onUserCreated = onDocumentCreated("users/{userId}", async (event) =
     }, { merge: true });
 
     // 3. Secure Server-Side 30-Day Trial Subscription Document
+    // JANGAN hardcode industry: "fnb" agar user baru tetap melewati /onboarding
     const subRef = userRef.collection("subscription").doc("current");
     const subSnap = await subRef.get();
 
@@ -60,10 +61,11 @@ export const onUserCreated = onDocumentCreated("users/{userId}", async (event) =
         id: "current",
         userId: userId,
         status: "trial",
+        planId: "trial",
+        planName: "Trial Gratis (30 Hari) + Akses HPP",
         tier: "pro",
-        industry: userData.industry || "fnb",
+        industry: userData.industry || "",
         trialStartedAt: now.toISOString(),
-        trialStartsAt: now.toISOString(),
         trialEndsAt: trialEndsAt.toISOString(),
         isTrial: true,
         currentPeriodStart: now.toISOString(),

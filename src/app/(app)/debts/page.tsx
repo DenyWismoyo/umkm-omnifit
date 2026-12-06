@@ -72,19 +72,21 @@ export default function DebtsPage() {
   }, [activeUid]);
 
   const handleAddCustomer = async (data: AddCustomerFormValues) => {
-    if (!activeUid) return;
+    if (!activeUid) {
+      throw new Error("Sesi toko tidak valid.");
+    }
     try {
       await createCustomer(activeUid, {
-        name: data.name,
-        phone: data.phone || undefined,
-        address: data.address || undefined,
+        name: data.name.trim(),
+        ...(data.phone?.trim() ? { phone: data.phone.trim() } : {}),
+        ...(data.address?.trim() ? { address: data.address.trim() } : {}),
         totalDebt: 0,
         totalSpent: 0,
       });
       toast.success(`Pelanggan "${data.name}" berhasil didaftarkan!`);
       await loadData();
     } catch (err: any) {
-      toast.error("Gagal menyimpan pelanggan: " + err.message);
+      toast.error("Gagal menyimpan pelanggan: " + (err?.message || "Error"));
       throw err;
     }
   };

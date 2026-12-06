@@ -7,12 +7,13 @@ import { useAuth } from "@/context/AuthContext";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { UpgradePricingView } from "@/components/subscription/UpgradePricingView";
 import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, AlertTriangle } from "lucide-react";
 
 function UpgradeContent() {
   const searchParams = useSearchParams();
   const featureParam = searchParams.get("feature") || undefined;
   const fromParam = searchParams.get("from") || "/dashboard";
+  const reasonParam = searchParams.get("reason") || undefined;
 
   const { activeIndustry } = useAuth();
 
@@ -39,6 +40,38 @@ function UpgradeContent() {
           <span>Halaman Upgrade</span>
         </div>
       </div>
+
+      {/* Notice Banner bila diarahkan dari Trial Expired atau Industry Mismatch */}
+      {reasonParam === "trial_expired" && (
+        <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+          <div className="text-xs text-rose-950 space-y-0.5">
+            <p className="font-black">Masa Uji Coba Gratis 30 Hari Anda Telah Berakhir</p>
+            <p className="text-rose-800">
+              Data produk dan riwayat transaksi Anda tetap aman tersimpan. Pilih paket{" "}
+              <strong>{meta.shortName}</strong> di bawah untuk membuka kembali akses{" "}
+              {featureParam ? <strong>{featureParam}</strong> : "seluruh fitur PRO"}.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {reasonParam === "industry_mismatch" && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-950 space-y-0.5">
+            <p className="font-black">Fitur Khusus Modul Industri Lain</p>
+            <p className="text-amber-800">
+              Fitur {featureParam ? <strong>{featureParam}</strong> : "ini"} berada di luar paket{" "}
+              <strong>{meta.shortName}</strong>. Anda dapat{" "}
+              <Link href="/onboarding?edit=true" className="underline font-bold">
+                mengubah jenis industri
+              </Link>{" "}
+              atau upgrade ke paket Enterprise untuk akses semua industri.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Pricing View — Fully Industry-Aware */}
       <UpgradePricingView

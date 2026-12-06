@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
 import { Customer } from "@/types";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 // --- ADD CUSTOMER MODAL ---
 
@@ -54,7 +55,23 @@ export function AddCustomerModal({ isOpen, onClose, onSave }: AddCustomerModalPr
         <DialogHeader>
           <DialogTitle>Daftarkan Pelanggan Baru</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit(async (d) => { await onSave(d); onClose(); })} className="space-y-4 py-2">
+        <form
+          onSubmit={handleSubmit(
+            async (d) => {
+              try {
+                await onSave(d);
+                onClose();
+              } catch {
+                // error toast handled by parent
+              }
+            },
+            (errs) => {
+              const first = Object.values(errs).find((e) => e?.message);
+              if (first?.message) toast.error(String(first.message));
+            }
+          )}
+          className="space-y-4 py-2"
+        >
           <div className="space-y-1">
             <label className="text-xs font-semibold">Nama Pelanggan *</label>
             <Input {...register("name")} placeholder="Contoh: Budi Santoso" className="h-10 text-sm" />
@@ -122,7 +139,23 @@ export function SettleDebtModal({ isOpen, onClose, customer, onSave }: SettleDeb
         <DialogHeader>
           <DialogTitle>Catat Pelunasan Piutang</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit(async (d) => { await onSave(d); onClose(); })} className="space-y-4 py-2">
+        <form
+          onSubmit={handleSubmit(
+            async (d) => {
+              try {
+                await onSave(d);
+                onClose();
+              } catch {
+                // error toast handled by parent
+              }
+            },
+            (errs) => {
+              const first = Object.values(errs).find((e) => e?.message);
+              if (first?.message) toast.error(String(first.message));
+            }
+          )}
+          className="space-y-4 py-2"
+        >
           {customer && (
             <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl mb-4">
               <span className="text-xs text-amber-800">Pelanggan:</span>
@@ -131,7 +164,7 @@ export function SettleDebtModal({ isOpen, onClose, customer, onSave }: SettleDeb
           )}
           <div className="space-y-1">
             <label className="text-xs font-semibold">Nominal Pembayaran (Rp) *</label>
-            <CurrencyInput value={watch("amount")} onChange={(v) => setValue("amount", v)} placeholder="Rp 0" />
+            <CurrencyInput value={watch("amount")} onChange={(v) => setValue("amount", v, { shouldValidate: true })} placeholder="Rp 0" />
             {errors.amount && <p className="text-[10px] text-rose-500">{errors.amount.message}</p>}
           </div>
           <div className="space-y-1">

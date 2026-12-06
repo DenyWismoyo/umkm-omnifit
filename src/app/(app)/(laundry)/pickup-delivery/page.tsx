@@ -7,10 +7,17 @@ import { PickupDeliveryOrder } from "@/types";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { Button } from "@/components/ui/button";
-import { Plus, Truck, MapPin, Phone, CheckCircle2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Plus, Truck, MapPin, Phone, CheckCircle2, Loader2 } from "lucide-react";
 import { subscribePickupDeliveries, addPickupDelivery, updatePickupDeliveryStatus } from "@/services/firestore";
-import { format, parseISO } from "date-fns";
-import { id } from "date-fns/locale";
+import { toast } from "sonner";
 
 export default function PickupDeliveryPage() {
   const { user, storeOwnerUid } = useAuth();
@@ -18,6 +25,12 @@ export default function PickupDeliveryPage() {
 
   const [deliveries, setDeliveries] = useState<PickupDeliveryOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [driverName, setDriverName] = useState("Kurir Internal");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!activeUid) return;
@@ -28,25 +41,38 @@ export default function PickupDeliveryPage() {
     return () => unsub();
   }, [activeUid]);
 
-  const handleAdd = async () => {
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!activeUid) return;
-    const customerName = prompt("Nama Pelanggan:");
-    if (!customerName) return;
-    const address = prompt("Alamat Jemput:");
-    if (!address) return;
-    
-    await addPickupDelivery(activeUid, {
-      customerName,
-      customerPhone: "08XX",
-      address,
-      pickupTime: new Date().toISOString(),
-      status: "pending",
-      driverName: "Kurir Internal"
-    });
+    if (!customerName.trim() || !address.trim()) {
+      toast.error("Nama pelanggan dan alamat jemput wajib diisi.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await addPickupDelivery(activeUid, {
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim() || "-",
+        address: address.trim(),
+        pickupTime: new Date().toISOString(),
+        status: "pending",
+        driverName: driverName.trim() || "Kurir Internal",
+      });
+      toast.success("Jadwal antar-jemput berhasil dibuat!");
+      setCustomerName("");
+      setCustomerPhone("");
+      setAddress("");
+      setIsAddOpen(false);
+    } catch (err: any) {
+      toast.error("Gagal membuat jadwal: " + (err?.message || "Error"));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getStatusBadge = (status: string) => {
-    switch(status) {
+    switch (status) {
       case "pending": return <span className="px-2 py-1 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full">Menunggu Kurir</span>;
       case "picking_up": return <span className="px-2 py-1 bg-blue-100 text-blue-800 text-[10px] font-bold rounded-full">Sedang Dijemput</span>;
       case "at_laundry": return <span className="px-2 py-1 bg-purple-100 text-purple-800 text-[10px] font-bold rounded-full">Di Laundry</span>;
@@ -70,7 +96,7 @@ export default function PickupDeliveryPage() {
               title="Antar Jemput Laundry"
               description="Pantau status kurir dan antrean penjemputan pelanggan."
             />
-            <Button onClick={handleAdd} className="bg-sky-600 hover:bg-sky-700 font-bold text-white shadow-lg shadow-sky-500/20 rounded-xl">
+            <Button onClick={() => setIsAddOpen(true)} className="bg-sky-600 hover:bg-sky-700 font-bold text-white shadow-lg shadow-sky-500/20 rounded-xl">
               <Plus className="w-4 h-4 mr-2" /> Jadwal Baru
             </Button>
           </div>
@@ -85,9 +111,12 @@ export default function PickupDeliveryPage() {
                 <Truck className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <h3 className="font-bold text-slate-700">Belum Ada Jadwal</h3>
                 <p className="text-sm text-slate-500 mb-4">Mulai dengan membuat jadwal penjemputan pelanggan.</p>
+                <Button onClick={() => setIsAddOpen(true)} variant="outline" className="rounded-xl font-bold">
+                  Buat Jadwal Pertama
+                </Button>
               </div>
             ) : (
-              deliveries.map(d => (
+              deliveries.map((d) => (
                 <div key={d.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-3 relative overflow-hidden">
                   <div className="absolute top-0 right-0 p-3">
                     {getStatusBadge(d.status)}
@@ -135,6 +164,39 @@ export default function PickupDeliveryPage() {
             )}
           </div>
         </div>
+
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogContent className="sm:max-w-md bg-white">
+            <DialogHeader>
+              <DialogTitle>Buat Jadwal Antar-Jemput Baru</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleAdd} className="space-y-4 py-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Nama Pelanggan *</label>
+                <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Contoh: Ibu Rina" required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Nomor WhatsApp</label>
+                <Input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="0812xxxxxxxx" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Alamat Jemput / Antar *</label>
+                <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Jl. Merdeka No. 10" required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Nama Kurir</label>
+                <Input value={driverName} onChange={(e) => setDriverName(e.target.value)} placeholder="Kurir Internal" />
+              </div>
+              <DialogFooter className="pt-2">
+                <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Batal</Button>
+                <Button type="submit" disabled={isSubmitting} className="bg-sky-600 hover:bg-sky-700 text-white font-bold">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Simpan Jadwal
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </FeatureGate>
     </DashboardLayout>
   );

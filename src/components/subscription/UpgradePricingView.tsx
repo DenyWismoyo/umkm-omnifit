@@ -8,6 +8,7 @@ import {
   DetailedPricingPlan,
 } from "@/data/subscriptionPlans";
 import { IndustryPack, SubscriptionTier } from "@/types";
+import { createPaymentTransaction } from "@/services/firestore";
 import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,6 +99,27 @@ export function UpgradePricingView({
         throw new Error(data.error || "Gagal membuat invoice Mayar.");
       }
 
+      // Simpan rekam jejak transaksi PENDING agar webhook & halaman verifikasi dapat memvalidasi
+      const nowIso = new Date().toISOString();
+      try {
+        await createPaymentTransaction({
+          id: txId,
+          userId: user.uid,
+          userEmail: user.email || shopProfile?.email || "owner@posumkm.id",
+          userName: shopProfile?.ownerName || user.displayName || "Pemilik Toko",
+          planId: selectedPlan.id,
+          planName: `${selectedPlan.name} — ${meta.name}`,
+          amount: Number(data.amount || selectedPlan.price),
+          status: "PENDING",
+          ...(data.mayarTransactionId ? { mayarTransactionId: data.mayarTransactionId } : {}),
+          ...(data.paymentLink ? { paymentLink: data.paymentLink } : {}),
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      } catch (txErr) {
+        console.warn("Could not record pending payment transaction:", txErr);
+      }
+
       toast.success("Membuka halaman pembayaran Mayar...", { id: "mayar-checkout" });
       if (data.paymentLink) {
         window.location.href = data.paymentLink;
@@ -126,6 +148,8 @@ export function UpgradePricingView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           transactionId: txId,
+          planId: selectedPlan.id,
+          userId: user.uid,
           amount: selectedPlan.price,
           userEmail: user.email || shopProfile?.email || "owner@posumkm.id",
           userName: shopProfile?.ownerName || user.displayName || "Pemilik Toko",
@@ -135,6 +159,26 @@ export function UpgradePricingView({
       const data = await res.json();
       if (!res.ok || data.error) {
         throw new Error(data.error || "Gagal membuat QRIS.");
+      }
+
+      const nowIso = new Date().toISOString();
+      try {
+        await createPaymentTransaction({
+          id: txId,
+          userId: user.uid,
+          userEmail: user.email || shopProfile?.email || "owner@posumkm.id",
+          userName: shopProfile?.ownerName || user.displayName || "Pemilik Toko",
+          planId: selectedPlan.id,
+          planName: `${selectedPlan.name} — ${meta.name}`,
+          amount: Number(data.amount || selectedPlan.price),
+          status: "PENDING",
+          ...(data.mayarTransactionId ? { mayarTransactionId: data.mayarTransactionId } : {}),
+          ...(data.qrUrl ? { qrCodeUrl: data.qrUrl } : {}),
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      } catch (txErr) {
+        console.warn("Could not record pending QRIS transaction:", txErr);
       }
 
       if (data.qrUrl) {

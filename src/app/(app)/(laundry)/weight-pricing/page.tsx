@@ -1,21 +1,88 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { Button } from "@/components/ui/button";
-import { Calculator, Scale, ShoppingCart } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
+import { useAuth } from "@/context/AuthContext";
+import { useCartStore } from "@/store/useCartStore";
+import { createLaundryOrder } from "@/services/firestore";
+import { Scale, ShoppingCart, Loader2 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
+import { toast } from "sonner";
 
 export default function WeightPricingPage() {
+  const router = useRouter();
+  const { user, storeOwnerUid } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid;
+  const { addToCart } = useCartStore();
+
+  const [customerName, setCustomerName] = useState("");
   const [weightKg, setWeightKg] = useState<number>(1);
-  const [pricePerKg, setPricePerKg] = useState<number>(6000); // Default 6rb/kg
+  const [pricePerKg, setPricePerKg] = useState<number>(6000);
   const [serviceType, setServiceType] = useState<"Reguler" | "Express">("Reguler");
-  
+  const [isProcessing, setIsProcessing] = useState(false);
+
   const expressMultiplier = 1.5;
-  const finalPrice = serviceType === "Express" ? pricePerKg * expressMultiplier : pricePerKg;
-  const total = weightKg * finalPrice;
+  const finalPrice = serviceType === "Express" ? Math.round(pricePerKg * expressMultiplier) : pricePerKg;
+  const total = Math.round(weightKg * finalPrice);
+
+  const handleProceedToPos = async () => {
+    if (weightKg <= 0 || total <= 0) {
+      toast.error("Berat dan total tagihan harus lebih dari 0.");
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      const orderNumber = `LDR-${Date.now().toString().slice(-5)}`;
+
+      // Simpan juga ke antrean laundry jika owner/kasir mengisi nama pelanggan
+      if (activeUid) {
+        const estDays = serviceType === "Express" ? 1 : 3;
+        const estimatedDoneAt = new Date(Date.now() + estDays * 86400000).toISOString();
+        await createLaundryOrder(activeUid, {
+          orderNumber,
+          customerName: customerName.trim() || "Pelanggan Walk-in",
+          serviceType: "kiloan",
+          weightKg,
+          pricePerKgOrItem: finalPrice,
+          totalAmount: total,
+          status: "pending",
+          notes: `Layanan ${serviceType} (${weightKg} Kg)`,
+          estimatedDoneAt,
+        });
+      }
+
+      // Masukkan ke keranjang POS untuk pembayaran langsung
+      addToCart(
+        {
+          id: `laundry_${orderNumber}`,
+          name: `Laundry ${serviceType} (${weightKg} Kg)`,
+          costPrice: 0,
+          sellingPrice: total,
+          stock: 999,
+          minStockAlert: 0,
+          unit: "Order",
+          categoryName: "Laundry Kiloan",
+          isAvailable: true,
+        },
+        1,
+        customerName.trim() ? `Pelanggan: ${customerName.trim()} (#${orderNumber})` : `Nota #${orderNumber}`
+      );
+
+      toast.success(`Order ${orderNumber} masuk ke antrean & keranjang POS!`);
+      router.push("/pos");
+    } catch (err: any) {
+      toast.error("Gagal memproses order laundry: " + (err?.message || "Error"));
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -32,7 +99,21 @@ export default function WeightPricingPage() {
           />
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-            
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Nama Pelanggan (Opsional)</label>
+                <Input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Contoh: Pak Budi"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Tarif Reguler per Kg</label>
+                <CurrencyInput value={pricePerKg} onChange={setPricePerKg} />
+              </div>
+            </div>
+
             {/* Input Berat */}
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -78,7 +159,7 @@ export default function WeightPricingPage() {
                 }`}
               >
                 <span className="font-black text-sm text-amber-600">Express (1 Hari)</span>
-                <span className="text-[10px]">{formatRupiah(pricePerKg * expressMultiplier)}/Kg</span>
+                <span className="text-[10px]">{formatRupiah(Math.round(pricePerKg * expressMultiplier))}/Kg</span>
               </Button>
             </div>
 
@@ -93,9 +174,18 @@ export default function WeightPricingPage() {
               </p>
             </div>
 
-            <Button className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-xl">
-              <ShoppingCart className="w-4 h-4 mr-2" />
-              Lanjut ke Kasir (POS)
+            <Button
+              type="button"
+              onClick={handleProceedToPos}
+              disabled={isProcessing || total <= 0}
+              className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-xl"
+            >
+              {isProcessing ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <ShoppingCart className="w-4 h-4 mr-2" />
+              )}
+              <span>Simpan ke Antrean & Lanjut ke Kasir (POS)</span>
             </Button>
           </div>
         </div>

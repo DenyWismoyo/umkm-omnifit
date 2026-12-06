@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
-import { getExpenses, createExpense, deleteExpense } from "@/services/firestore";
+import { getExpenses, createExpense, updateExpense, deleteExpense } from "@/services/firestore";
 import { Expense } from "@/types";
 import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   Plus,
   TrendingDown,
   Trash2,
+  Edit2,
   Calendar,
   FileText,
   Loader2,
@@ -24,22 +25,24 @@ import { ExpenseFormDialog, ExpenseFormValues } from "@/components/expenses/Expe
 import { ColumnDef } from "@tanstack/react-table";
 
 export default function ExpensesPage() {
-  const { user } = useAuth();
+  const { user, storeOwnerUid } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid;
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Form Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   // Month Filter
   const currentMonthStr = new Date().toISOString().slice(0, 7);
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
 
   const loadExpenses = async () => {
-    if (!user) return;
+    if (!activeUid) return;
     try {
       setLoading(true);
-      const data = await getExpenses(user.uid);
+      const data = await getExpenses(activeUid);
       setExpenses(data);
     } catch (err) {
       console.error(err);
@@ -51,20 +54,31 @@ export default function ExpensesPage() {
 
   useEffect(() => {
     loadExpenses();
-  }, [user]);
+  }, [activeUid]);
 
   const handleSaveExpense = async (data: ExpenseFormValues) => {
-    if (!user) return;
+    if (!activeUid) return;
 
     try {
-      await createExpense(user.uid, {
-        date: data.date,
-        category: data.category,
-        amount: data.amount,
-        description: data.description || data.category,
-      });
+      if (editingExpense) {
+        await updateExpense(activeUid, editingExpense.id, {
+          date: data.date,
+          category: data.category,
+          amount: data.amount,
+          description: data.description || data.category,
+        });
+        toast.success("Pengeluaran berhasil diperbarui!");
+      } else {
+        await createExpense(activeUid, {
+          date: data.date,
+          category: data.category,
+          amount: data.amount,
+          description: data.description || data.category,
+        });
+        toast.success("Pengeluaran berhasil dicatat!");
+      }
 
-      toast.success("Pengeluaran berhasil dicatat!");
+      setEditingExpense(null);
       await loadExpenses();
     } catch (err: any) {
       toast.error("Gagal menyimpan: " + err.message);
@@ -73,10 +87,10 @@ export default function ExpensesPage() {
   };
 
   const handleDeleteExpense = async (id: string, desc: string) => {
-    if (!user) return;
+    if (!activeUid) return;
     if (confirm(`Hapus catatan pengeluaran "${desc}"?`)) {
       try {
-        await deleteExpense(user.uid, id);
+        await deleteExpense(activeUid, id);
         toast.success("Pengeluaran berhasil dihapus.");
         await loadExpenses();
       } catch (err) {
@@ -139,7 +153,19 @@ export default function ExpensesPage() {
       cell: ({ row }) => {
         const exp = row.original;
         return (
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              onClick={() => {
+                setEditingExpense(exp);
+                setIsModalOpen(true);
+              }}
+              title="Edit Catatan"
+              className="touch-press"
+            >
+              <Edit2 className="h-4 w-4 text-slate-400 hover:text-emerald-600" />
+            </Button>
             <Button
               variant="ghost"
               size="iconSm"
@@ -170,7 +196,10 @@ export default function ExpensesPage() {
               <Button
                 variant="default"
                 size="sm"
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => {
+                  setEditingExpense(null);
+                  setIsModalOpen(true);
+                }}
                 className="touch-press gap-2 h-9 text-xs font-bold shadow-xs bg-rose-600 hover:bg-rose-700 text-white"
               >
                 <Plus className="h-4 w-4" />
@@ -232,7 +261,10 @@ export default function ExpensesPage() {
                 </p>
                 <Button
                   size="sm"
-                  onClick={() => setIsModalOpen(true)}
+                  onClick={() => {
+                  setEditingExpense(null);
+                  setIsModalOpen(true);
+                }}
                   className="touch-press gap-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white"
                 >
                   <Plus className="h-4 w-4" />
@@ -252,7 +284,11 @@ export default function ExpensesPage() {
 
         <ExpenseFormDialog
           isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          onClose={() => {
+            setIsModalOpen(false);
+            setEditingExpense(null);
+          }}
+          initialData={editingExpense}
           onSave={handleSaveExpense}
         />
       </FeatureGate>

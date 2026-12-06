@@ -36,6 +36,7 @@ export interface ShopProfile {
   bankAccountNumber?: string;
   bankAccountName?: string;
   storeCode?: string; // Kode unik toko untuk login kasir (e.g. TOKO-8492)
+  ownerPin?: string; // PIN opsional pemilik untuk kembali dari mode kasir
   trialWelcomeSeen?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -144,6 +145,7 @@ export interface Transaction {
   customerName?: string;
   notes?: string;
   status: "completed" | "cancelled" | "debt";
+  stockDeductedByClient?: boolean; // Mencegah double deduction oleh Cloud Function
   createdAt?: string;
 }
 
@@ -301,7 +303,10 @@ export interface UserSubscription {
   tier?: SubscriptionTier;
   trialStartedAt: string;
   trialEndsAt: string;
+  currentPeriodStart?: string;
+  currentPeriodEnd?: string;
   validUntil?: string;
+  isTrial?: boolean;
   isLifetime?: boolean;
   lastPaymentId?: string;
   lastPaymentAmount?: number;

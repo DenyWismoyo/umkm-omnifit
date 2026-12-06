@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from "react";
 import {
   User,
   signInWithPopup,
@@ -82,98 +82,156 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // Ref untuk mencegah race condition & double fetch saat login/restore sesi
+  const syncingUserRef = useRef<string | null>(null);
+
   // Effective Owner UID for scoping Firestore queries
   const storeOwnerUid =
     activeRole === "cashier" && targetStoreOwnerUid
       ? targetStoreOwnerUid
       : user?.uid || "";
 
-  // Subscription Calculations
-  const isPro = useMemo(() => {
-    if (!subscription) return true; // Default permissive while initial load
-    return subscription.status === "active" || subscription.status === "trial";
-  }, [subscription]);
+  // Helper murni untuk menghitung status trial/tier dari objek subscription tanpa bergantung stale closure
+  const deriveSubscriptionFlags = useCallback((sub: UserSubscription | null) => {
+    if (!sub) {
+      return {
+        isTrial: false,
+        isActive: false,
+        tier: "basic" as SubscriptionTier,
+        trialEndsAtMs: 0,
+      };
+    }
+    const trialEndsAtMs = sub.trialEndsAt ? new Date(sub.trialEndsAt).getTime() : 0;
+    const isTrial = sub.status === "trial" && (trialEndsAtMs === 0 || trialEndsAtMs > Date.now());
+    const validEndMs = sub.validUntil
+      ? new Date(sub.validUntil).getTime()
+      : sub.currentPeriodEnd
+      ? new Date(sub.currentPeriodEnd).getTime()
+      : 0;
+    const isPaidActive =
+      sub.status === "active" && (Boolean(sub.isLifetime) || validEndMs === 0 || validEndMs > Date.now());
+    const isActive = isPaidActive || isTrial;
+    const tier: SubscriptionTier = isTrial
+      ? "pro"
+      : isPaidActive
+      ? sub.tier || "pro"
+      : "basic";
 
+    return { isTrial, isActive, tier, trialEndsAtMs };
+  }, []);
+
+  // Subscription Calculations
   const isTrialActive = useMemo(() => {
-    if (!subscription || subscription.status !== "trial") return false;
-    if (!subscription.trialEndsAt) return true;
-    return new Date(subscription.trialEndsAt).getTime() > Date.now();
-  }, [subscription]);
+    return deriveSubscriptionFlags(subscription).isTrial;
+  }, [subscription, deriveSubscriptionFlags]);
+
+  const isPro = useMemo(() => {
+    const flags = deriveSubscriptionFlags(subscription);
+    return flags.isTrial || (flags.isActive && flags.tier !== "basic");
+  }, [subscription, deriveSubscriptionFlags]);
 
   const trialDaysLeft = useMemo(() => {
-    if (!subscription?.trialEndsAt) return 30;
+    if (!subscription || subscription.status !== "trial" || !subscription.trialEndsAt) return 0;
     const diff = new Date(subscription.trialEndsAt).getTime() - Date.now();
     return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
   }, [subscription]);
 
-  // Derived Industry & Tier
+  // Derived Industry & Tier (baca dari subscription lalu fallback ke shopProfile sebelum default)
   const activeIndustry: IndustryPack = useMemo(() => {
-    return subscription?.industry || "fnb";
-  }, [subscription]);
+    return (subscription?.industry || shopProfile?.industry || "fnb") as IndustryPack;
+  }, [subscription, shopProfile]);
 
   const activeTier: SubscriptionTier = useMemo(() => {
-    if (subscription?.tier) return subscription.tier;
-    if (isTrialActive || subscription?.status === "active") return "pro";
-    return "basic";
-  }, [subscription, isTrialActive]);
+    return deriveSubscriptionFlags(subscription).tier;
+  }, [subscription, deriveSubscriptionFlags]);
 
-  // Sync Server Cookies for Next.js 16 Proxy Smart Routing
+  // Sync Server Cookies for Next.js Middleware Routing (bebas stale closure & token override)
   const syncSessionCookie = useCallback(
     async (
       idToken?: string,
       overrideRole?: UserRole,
       overrideSub?: UserSubscription | null,
-      overrideProfile?: ShopProfile | null
+      overrideProfile?: ShopProfile | null,
+      overrideUserId?: string
     ) => {
       try {
         const sub = overrideSub !== undefined ? overrideSub : subscription;
         const prof = overrideProfile !== undefined ? overrideProfile : shopProfile;
         const currentRole = overrideRole || activeRole;
-        const subTier = sub?.tier || (sub?.status === "active" || isTrialActive ? "pro" : "basic");
+        const flags = deriveSubscriptionFlags(sub);
         const subIndustry = sub?.industry || prof?.industry || "";
+
+        // Selalu prioritaskan Firebase ID Token asli dari auth.currentUser
+        const activeAuthUser = auth.currentUser || user;
+        let resolvedToken = idToken;
+        if (!resolvedToken && activeAuthUser) {
+          try {
+            resolvedToken = await activeAuthUser.getIdToken();
+          } catch {
+            resolvedToken = activeAuthUser.uid;
+          }
+        }
+        const resolvedUserId =
+          overrideUserId ||
+          (currentRole === "cashier" && targetStoreOwnerUid ? targetStoreOwnerUid : "") ||
+          storeOwnerUid ||
+          activeAuthUser?.uid ||
+          "";
+
+        if (!resolvedToken || !resolvedUserId) return;
 
         await fetch("/api/auth/session", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            idToken: idToken || user?.uid || "session-token",
-            userId: storeOwnerUid || user?.uid || "",
+            idToken: resolvedToken,
+            userId: resolvedUserId,
             role: currentRole,
-            tier: subTier,
+            tier: flags.tier,
             industry: subIndustry,
-            isTrial: isTrialActive,
-            isActive: sub?.status === "active" || isTrialActive,
+            isTrial: flags.isTrial,
+            isActive: flags.isActive,
+            trialEndsAt: flags.trialEndsAtMs || 0,
             storeCode: prof?.storeCode || "",
           }),
         });
       } catch (err) {
-
         console.warn("Failed to sync session cookies:", err);
       }
     },
-    [activeRole, subscription, isTrialActive, user, storeOwnerUid, shopProfile]
+    [activeRole, subscription, user, storeOwnerUid, targetStoreOwnerUid, shopProfile, deriveSubscriptionFlags]
   );
 
-  const fetchSubscription = async (uid: string) => {
+  const fetchSubscription = async (uid: string, skipCookieSync = false): Promise<UserSubscription | null> => {
     try {
       const sub = await getUserSubscription(uid);
       setSubscription(sub);
-      syncSessionCookie(undefined, undefined, sub);
+      if (!skipCookieSync) {
+        await syncSessionCookie(undefined, undefined, sub, undefined, uid);
+      }
+      return sub;
     } catch (err) {
       console.warn("Failed loading subscription:", err);
+      return null;
     }
   };
 
-  const fetchProfileAndCashiers = async (ownerUid: string, isOwner = true) => {
+  const fetchProfileAndCashiers = async (
+    ownerUid: string,
+    isOwner = true,
+    authUserObj?: User | null
+  ): Promise<{ profile: ShopProfile | null; sub: UserSubscription | null; resolvedRole: UserRole }> => {
+    let resolvedRole: UserRole = isOwner ? "owner" : "cashier";
     try {
+      const effectiveUser = authUserObj || auth.currentUser || user;
       let profile = await getShopProfile(ownerUid);
-      if (!profile && isOwner && user) {
+      if (!profile && isOwner && effectiveUser) {
         // Inisialisasi profil toko pertama kali jika belum ada
         const newProfile: Partial<ShopProfile> = {
-          shopName: user.displayName ? `Toko ${user.displayName}` : "Toko Saya",
-          ownerName: user.displayName || "Pemilik Toko",
-          email: user.email || "",
-          phoneNumber: user.phoneNumber || "",
+          shopName: effectiveUser.displayName ? `Toko ${effectiveUser.displayName}` : "Toko Saya",
+          ownerName: effectiveUser.displayName || "Pemilik Toko",
+          email: effectiveUser.email || "",
+          phoneNumber: effectiveUser.phoneNumber || "",
           address: "Indonesia",
           receiptFooter: "Terima kasih atas kunjungan Anda!",
           taxPercentage: 0,
@@ -196,16 +254,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setShopProfile(profile);
 
+      let sub: UserSubscription | null = null;
       if (isOwner) {
-        // Inisialisasi kategori & kasir bawaan jika akun baru
-        await seedDefaultCategoriesIfEmpty(ownerUid);
-        await seedDefaultCashierIfEmpty(ownerUid, profile?.ownerName);
-
-        // Load cashiers & subscription
-        const [cashierList] = await Promise.all([
-          getCashiers(ownerUid),
-          fetchSubscription(ownerUid),
+        // Inisialisasi kategori & kasir bawaan jika akun baru (idempotent)
+        await Promise.all([
+          seedDefaultCategoriesIfEmpty(ownerUid),
+          seedDefaultCashierIfEmpty(ownerUid, profile?.ownerName),
         ]);
+
+        // Load cashiers & subscription tanpa sync cookie berulang
+        const [cashierList, loadedSub] = await Promise.all([
+          getCashiers(ownerUid),
+          fetchSubscription(ownerUid, true),
+        ]);
+        sub = loadedSub;
         setCashiers(cashierList);
 
         // Check saved cashier session in localStorage
@@ -215,19 +277,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const found = cashierList.find((c) => c.id === savedCashierId);
           if (found) {
             setActiveCashier(found);
-            setActiveRole(savedRole || "cashier");
+            resolvedRole = savedRole || "cashier";
+            setActiveRole(resolvedRole);
           }
         } else {
           setIsAnonymousCashier(false);
         }
       }
 
-      // Re-sync cookie in case shopProfile has the industry but subscription didn't load it in time
-      if (profile) {
-        syncSessionCookie(undefined, undefined, undefined, profile); // Pass explicit profile
-      }
+      return { profile, sub, resolvedRole };
     } catch (err) {
       console.error("Error loading user shop profile & cashiers:", err);
+      return { profile: null, sub: null, resolvedRole };
     }
   };
 
@@ -235,34 +296,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        // Cek apakah ini sesi kasir anonim yang tersimpan
-        const savedAnonOwnerUid = localStorage.getItem("pos_anon_owner_uid");
-        const savedAnonCashierId = localStorage.getItem("pos_anon_cashier_id");
+        // Cegah eksekusi ganda bersamaan untuk UID yang sama
+        if (syncingUserRef.current === currentUser.uid) {
+          return;
+        }
+        syncingUserRef.current = currentUser.uid;
 
-        if (currentUser.isAnonymous && savedAnonOwnerUid) {
-          setIsAnonymousCashier(true);
-          setTargetStoreOwnerUid(savedAnonOwnerUid);
-          setActiveRole("cashier");
+        try {
+          // Cek apakah ini sesi kasir anonim yang tersimpan
+          const savedAnonOwnerUid = localStorage.getItem("pos_anon_owner_uid");
+          const savedAnonCashierId = localStorage.getItem("pos_anon_cashier_id");
 
-          const [profile, cashierList] = await Promise.all([
-            getShopProfile(savedAnonOwnerUid),
-            getCashiers(savedAnonOwnerUid),
-            fetchSubscription(savedAnonOwnerUid),
-          ]);
-          setShopProfile(profile);
-          const found = cashierList.find((c) => c.id === savedAnonCashierId);
-          if (found) setActiveCashier(found);
+          if (currentUser.isAnonymous && savedAnonOwnerUid) {
+            setIsAnonymousCashier(true);
+            setTargetStoreOwnerUid(savedAnonOwnerUid);
+            setActiveRole("cashier");
 
-          const token = await currentUser.getIdToken();
-          syncSessionCookie(token, "cashier");
-        } else if (!currentUser.isAnonymous) {
-          setIsAnonymousCashier(false);
-          setTargetStoreOwnerUid(null);
-          await fetchProfileAndCashiers(currentUser.uid, true);
-          const token = await currentUser.getIdToken();
-          syncSessionCookie(token, "owner");
+            const [profile, cashierList, sub] = await Promise.all([
+              getShopProfile(savedAnonOwnerUid),
+              getCashiers(savedAnonOwnerUid),
+              fetchSubscription(savedAnonOwnerUid, true),
+            ]);
+            setShopProfile(profile);
+            setCashiers(cashierList);
+            const found = cashierList.find((c) => c.id === savedAnonCashierId);
+            if (found) setActiveCashier(found);
+
+            const token = await currentUser.getIdToken();
+            await syncSessionCookie(token, "cashier", sub, profile, savedAnonOwnerUid);
+          } else if (!currentUser.isAnonymous) {
+            setIsAnonymousCashier(false);
+            setTargetStoreOwnerUid(null);
+            const { profile, sub, resolvedRole } = await fetchProfileAndCashiers(
+              currentUser.uid,
+              true,
+              currentUser
+            );
+            const token = await currentUser.getIdToken();
+            await syncSessionCookie(token, resolvedRole, sub, profile, currentUser.uid);
+          }
+        } finally {
+          syncingUserRef.current = null;
         }
       } else {
+        syncingUserRef.current = null;
         setShopProfile(null);
         setCashiers([]);
         setActiveCashier(null);
@@ -282,20 +359,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = async () => {
     try {
       setLoading(true);
-      const res = await signInWithPopup(auth, googleProvider);
-      if (res.user) {
-        setIsAnonymousCashier(false);
-        setTargetStoreOwnerUid(null);
-        setActiveRole("owner");
-        await fetchProfileAndCashiers(res.user.uid, true);
-        const token = await res.user.getIdToken();
-        syncSessionCookie(token, "owner");
-      }
+      await signInWithPopup(auth, googleProvider);
+      // onAuthStateChanged akan otomatis mengambil profil, subscription, dan menyinkronkan 1x session cookie tanpa duplikasi
     } catch (error: any) {
       console.error("Error signing in with Google:", error);
-      throw error;
-    } finally {
       setLoading(false);
+      throw error;
     }
   };
 
@@ -337,12 +406,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("pos_anon_cashier_id", verifyRes.cashier.id);
       localStorage.setItem("pos_anon_store_code", cleanCode);
 
-      // Load kasir list toko untuk context
-      const cashierList = await getCashiers(verifyRes.ownerUid);
+      // Load kasir list & subscription toko untuk context
+      const [cashierList, loadedSub] = await Promise.all([
+        getCashiers(verifyRes.ownerUid),
+        fetchSubscription(verifyRes.ownerUid, true),
+      ]);
       setCashiers(cashierList);
 
       const token = await authUser.getIdToken();
-      syncSessionCookie(token, "cashier");
+      await syncSessionCookie(
+        token,
+        "cashier",
+        loadedSub,
+        verifyRes.shopProfile,
+        verifyRes.ownerUid
+      );
 
       return {
         success: true,
@@ -461,6 +539,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchRoleToOwner = () => {
+    // Kasir anonim (login dengan Kode Toko + PIN di perangkat terpisah) DILARANG naik ke Mode Owner
+    if (isAnonymousCashier || user?.isAnonymous) {
+      console.warn("Blocked anonymous cashier attempting to escalate to owner role.");
+      return;
+    }
     setActiveRole("owner");
     if (storeOwnerUid) {
       localStorage.setItem(`pos_active_role_${storeOwnerUid}`, "owner");
@@ -551,7 +634,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         onClose={() => setIsUpgradeModalOpen(false)}
       />
 
-      {/* First-Time Login 3-Day Free Trial Welcome Modal */}
+      {/* First-Time Login 30-Day Free Trial Welcome Modal */}
       <TrialWelcomeModal />
     </AuthContext.Provider>
   );

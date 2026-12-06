@@ -31,7 +31,8 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 export default function DashboardPage() {
-  const { user, shopProfile, isTrialActive, trialDaysLeft, openUpgradeModal } = useAuth();
+  const { user, storeOwnerUid, shopProfile, isTrialActive, trialDaysLeft, openUpgradeModal } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid;
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [lowStockProducts, setLowStockProducts] = useState<Product[]>([]);
@@ -39,13 +40,13 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const fetchDashboard = async () => {
-      if (!user) return;
+      if (!activeUid) return;
       try {
         setLoading(true);
         const [dashData, trxs, prods] = await Promise.all([
-          getDashboardData(user.uid),
-          getTransactions(user.uid, 8),
-          getProducts(user.uid),
+          getDashboardData(activeUid),
+          getTransactions(activeUid, 8),
+          getProducts(activeUid),
         ]);
         setSummary(dashData);
         setRecentTransactions(trxs);
@@ -61,7 +62,7 @@ export default function DashboardPage() {
     };
 
     fetchDashboard();
-  }, [user]);
+  }, [activeUid]);
 
   return (
     <DashboardLayout>

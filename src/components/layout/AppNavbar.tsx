@@ -29,6 +29,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
     shopProfile,
     activeCashier,
     activeRole,
+    activeTier,
     signOut,
     isTrialActive,
     trialDaysLeft,
@@ -88,11 +89,17 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
                   className={`touch-press inline-flex items-center rounded-full px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold shrink-0 ${
                     isTrialActive
                       ? "bg-amber-100 text-amber-900 border border-amber-300"
-                      : "bg-emerald-100 text-emerald-800"
+                      : activeTier === "basic"
+                      ? "bg-slate-100 text-slate-700 border border-slate-300"
+                      : "bg-emerald-100 text-emerald-800 border border-emerald-300"
                   }`}
                   title="Klik untuk Kelola Langganan"
                 >
-                  {isTrialActive ? `Trial ${trialDaysLeft}h` : "PRO"}
+                  {isTrialActive
+                    ? `Trial ${trialDaysLeft}h`
+                    : activeTier === "basic"
+                    ? "BASIC"
+                    : activeTier.toUpperCase()}
                 </button>
               </div>
               <p className="hidden sm:block text-xs text-slate-500 truncate">

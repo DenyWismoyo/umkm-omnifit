@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useCartStore } from "@/store/useCartStore";
@@ -88,7 +88,7 @@ export default function PosPage() {
   const [incomingOrders, setIncomingOrders] = useState<IncomingOrder[]>([]);
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
   const [activeProcessingOrder, setActiveProcessingOrder] = useState<IncomingOrder | null>(null);
-  const [knownOrderIds, setKnownOrderIds] = useState<Set<string>>(new Set());
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
 
   // Web Audio Chime Sound
   const playOrderChime = () => {
@@ -112,7 +112,7 @@ export default function PosPage() {
     }
   };
 
-  // Subscribe to real-time incoming orders from QR Meja
+  // Subscribe to real-time incoming orders from QR Meja (tanpa infinite re-subscribe loop)
   useEffect(() => {
     if (!activeUid) return;
 
@@ -124,12 +124,12 @@ export default function PosPage() {
       let hasNewOrder = false;
 
       pendingOrders.forEach((o) => {
-        if (!knownOrderIds.has(o.id)) {
+        if (!knownOrderIdsRef.current.has(o.id)) {
           hasNewOrder = true;
         }
       });
 
-      if (hasNewOrder && knownOrderIds.size > 0) {
+      if (hasNewOrder && knownOrderIdsRef.current.size > 0) {
         playOrderChime();
         const latest = pendingOrders[0];
         toast.info(
@@ -144,17 +144,19 @@ export default function PosPage() {
         );
       }
 
-      setKnownOrderIds(new Set(orders.map((o) => o.id)));
+      knownOrderIdsRef.current = new Set(orders.map((o) => o.id));
     });
 
     return () => unsub();
-  }, [activeUid, knownOrderIds]);
+  }, [activeUid]);
 
-  // Auto load order from URL query param (e.g. redirected from Kitchen Orders Page)
+  // Auto load order atau scanned barcode from URL query param (?loadOrder=... / ?scan=...)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const targetId = params.get("loadOrder");
+    const scannedBarcode = params.get("scan");
+
     if (targetId && incomingOrders.length > 0 && products.length > 0) {
       const targetOrder = incomingOrders.find((o) => o.id === targetId);
       if (targetOrder && activeProcessingOrder?.id !== targetOrder.id) {
@@ -162,8 +164,19 @@ export default function PosPage() {
         setIsCheckoutOpen(true);
         window.history.replaceState({}, "", "/pos");
       }
+    } else if (scannedBarcode && products.length > 0) {
+      const matched = products.find(
+        (p) => p.barcode === scannedBarcode || p.sku === scannedBarcode
+      );
+      if (matched) {
+        addToCart(matched);
+        toast.success(`Barcode dipindai: "${matched.name}" ditambahkan ke keranjang.`);
+      } else {
+        toast.error(`Produk dengan barcode "${scannedBarcode}" tidak ditemukan.`);
+      }
+      window.history.replaceState({}, "", "/pos");
     }
-  }, [incomingOrders, products, activeProcessingOrder]);
+  }, [incomingOrders, products, activeProcessingOrder, addToCart]);
 
   // Fetch initial products and categories
   const loadData = async () => {

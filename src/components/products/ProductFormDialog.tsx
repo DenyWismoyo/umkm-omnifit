@@ -22,20 +22,30 @@ import { storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Upload, X, Loader2, Image as ImageIcon } from "lucide-react";
 
+const safeNumber = (minVal: number, msg: string) =>
+  z.preprocess(
+    (val) => {
+      if (val === "" || val === null || val === undefined) return 0;
+      const num = Number(val);
+      return Number.isNaN(num) ? 0 : num;
+    },
+    z.number().min(minVal, msg)
+  );
+
 const productSchema = z
   .object({
     name: z.string().min(1, "Nama produk wajib diisi"),
     sku: z.string().optional(),
     barcode: z.string().optional(),
     categoryId: z.string().min(1, "Kategori wajib dipilih"),
-    costPrice: z.number().min(0, "Harga modal minimal 0"),
-    sellingPrice: z.number().min(0, "Harga jual minimal 0"),
-    stock: z.number().min(0, "Stok minimal 0"),
-    minStockAlert: z.number().min(0, "Peringatan stok minimal 0"),
+    costPrice: safeNumber(0, "Harga modal minimal 0"),
+    sellingPrice: safeNumber(0, "Harga jual minimal 0"),
+    stock: safeNumber(0, "Stok minimal 0"),
+    minStockAlert: safeNumber(0, "Peringatan stok minimal 0"),
     unit: z.string().min(1, "Satuan wajib diisi (contoh: Pcs, Cup)"),
     description: z.string().optional(),
     imageUrl: z.string().optional(),
-    isAvailable: z.boolean(),
+    isAvailable: z.boolean().default(true),
   })
   .refine((data) => data.sellingPrice >= data.costPrice, {
     message: "Harga Jual tidak boleh lebih kecil dari Harga Modal",
@@ -72,7 +82,7 @@ export function ProductFormDialog({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ProductFormValues>({
-    resolver: zodResolver(productSchema),
+    resolver: zodResolver(productSchema) as any,
     defaultValues: {
       name: "",
       sku: "",
@@ -91,11 +101,19 @@ export function ProductFormDialog({
 
   useEffect(() => {
     if (isOpen && initialData) {
+      // Jika produk lama (misal hasil HPP) belum punya categoryId, cocokkan dari categoryName atau kategori pertama
+      let resolvedCatId = initialData.categoryId || "";
+      if (!resolvedCatId && categories.length > 0) {
+        const matched = categories.find(
+          (c) => c.name.toLowerCase() === (initialData.categoryName || "").toLowerCase()
+        );
+        resolvedCatId = matched?.id || categories[0]?.id || "";
+      }
       reset({
         name: initialData.name,
         sku: initialData.sku || "",
         barcode: initialData.barcode || "",
-        categoryId: initialData.categoryId || "",
+        categoryId: resolvedCatId,
         costPrice: initialData.costPrice || 0,
         sellingPrice: initialData.sellingPrice || 0,
         stock: initialData.stock || 0,
@@ -110,10 +128,10 @@ export function ProductFormDialog({
         name: "",
         sku: "",
         barcode: "",
-        categoryId: "",
+        categoryId: categories[0]?.id || "",
         costPrice: 0,
         sellingPrice: 0,
-        stock: 0,
+        stock: 10,
         minStockAlert: 5,
         unit: "Pcs",
         description: "",
@@ -121,7 +139,7 @@ export function ProductFormDialog({
         isAvailable: true,
       });
     }
-  }, [isOpen, initialData, reset]);
+  }, [isOpen, initialData, reset, categories]);
 
   const imageUrl = watch("imageUrl");
 
@@ -130,7 +148,17 @@ export function ProductFormDialog({
       await onSave(data);
       onClose();
     } catch (err: any) {
-      toast.error("Gagal menyimpan produk: " + err.message);
+      console.error("Error saving product:", err);
+      toast.error("Gagal menyimpan produk: " + (err?.message || "Terjadi kesalahan sistem"));
+    }
+  };
+
+  const onInvalid = (formErrors: Record<string, any>) => {
+    const firstErr = Object.values(formErrors).find((e) => e?.message);
+    if (firstErr?.message) {
+      toast.error(`Periksa input form: ${firstErr.message}`);
+    } else {
+      toast.error("Mohon lengkapi semua kolom wajib dengan benar.");
     }
   };
 
@@ -192,7 +220,7 @@ export function ProductFormDialog({
           <DialogTitle>{initialData ? "Edit Produk" : "Tambah Produk Baru"}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-h-[70vh] overflow-y-auto px-1 py-2">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-4 max-h-[70vh] overflow-y-auto px-1 py-2">
           {/* FOTO PRODUK */}
           <div className="flex justify-center mb-6">
             <div className="relative group">
@@ -248,13 +276,18 @@ export function ProductFormDialog({
               <label className="text-xs font-semibold text-slate-700">SKU / Kode (Opsional)</label>
               <Input {...register("sku")} placeholder="Contoh: KOP-01" className="h-10 text-sm bg-slate-50" />
             </div>
-            
+
             <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-700">Barcode (Opsional)</label>
+              <Input {...register("barcode")} placeholder="Contoh: 8991234567890" className="h-10 text-sm bg-slate-50" />
+            </div>
+            
+            <div className="space-y-1 md:col-span-2">
               <label className="text-xs font-semibold text-slate-700">Kategori *</label>
               <SearchableSelect
                 options={categoryOptions}
                 value={watch("categoryId")}
-                onChange={(val) => setValue("categoryId", val)}
+                onChange={(val) => setValue("categoryId", val, { shouldValidate: true })}
                 placeholder="Pilih Kategori..."
               />
               {errors.categoryId && <p className="text-[10px] text-rose-500">{errors.categoryId.message}</p>}
@@ -264,7 +297,7 @@ export function ProductFormDialog({
               <label className="text-xs font-semibold text-slate-700">Harga Modal (HPP)</label>
               <CurrencyInput
                 value={watch("costPrice")}
-                onChange={(val) => setValue("costPrice", val)}
+                onChange={(val) => setValue("costPrice", val, { shouldValidate: true })}
                 placeholder="Rp 0"
               />
               {errors.costPrice && <p className="text-[10px] text-rose-500">{errors.costPrice.message}</p>}
@@ -274,7 +307,7 @@ export function ProductFormDialog({
               <label className="text-xs font-semibold text-slate-700">Harga Jual *</label>
               <CurrencyInput
                 value={watch("sellingPrice")}
-                onChange={(val) => setValue("sellingPrice", val)}
+                onChange={(val) => setValue("sellingPrice", val, { shouldValidate: true })}
                 placeholder="Rp 0"
               />
               {errors.sellingPrice && <p className="text-[10px] text-rose-500">{errors.sellingPrice.message}</p>}
@@ -282,12 +315,14 @@ export function ProductFormDialog({
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Stok Saat Ini</label>
-              <Input type="number" {...register("stock", { valueAsNumber: true })} className="h-10 text-sm bg-slate-50" />
+              <Input type="number" min="0" {...register("stock")} className="h-10 text-sm bg-slate-50" />
+              {errors.stock && <p className="text-[10px] text-rose-500">{errors.stock.message}</p>}
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Batas Peringatan Stok</label>
-              <Input type="number" {...register("minStockAlert", { valueAsNumber: true })} className="h-10 text-sm bg-slate-50" />
+              <Input type="number" min="0" {...register("minStockAlert")} className="h-10 text-sm bg-slate-50" />
+              {errors.minStockAlert && <p className="text-[10px] text-rose-500">{errors.minStockAlert.message}</p>}
             </div>
 
             <div className="space-y-1 md:col-span-2">

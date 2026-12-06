@@ -327,9 +327,9 @@ export default function InventoryPage() {
     <DashboardLayout>
       <FeatureGate
         requiredTier="pro"
-        requiredIndustry={["fnb", "laundry", "universal"]}
+        requiredIndustry={["fnb", "coffeeshop", "retail", "laundry", "universal"]}
         featureName="Stok Bahan Baku & Kemasan (Inventori Otomatis)"
-        description="Pantau sisa gramatur, kemasan, nilai gudang, dan pemotongan otomatis dari penjualan POS khusus industri Kuliner & Laundry."
+        description="Pantau sisa gramatur, kemasan, nilai gudang, dan pemotongan otomatis dari penjualan POS."
       >
         <div className="space-y-4 sm:space-y-6">
           {/* Header with Add & Import Actions */}
