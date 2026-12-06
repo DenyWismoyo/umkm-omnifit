@@ -52,9 +52,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <AppNavbar onOpenDrawer={() => setIsDrawerOpen(true)} />
 
       {/* Main Content Area */}
-      <div className="flex flex-1">
-        <AppSidebar />
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 pb-28 sm:pb-32 md:pb-8 overflow-y-auto max-w-7xl mx-auto w-full">
+      <div className="flex flex-1 min-w-0">
+        <AppSidebar onOpenDrawer={() => setIsDrawerOpen(true)} />
+        <main className="flex-1 min-w-0 p-3 sm:p-5 md:p-6 xl:p-8 pb-24 sm:pb-28 md:pb-8 overflow-x-clip max-w-7xl mx-auto w-full">
           {children}
         </main>
       </div>

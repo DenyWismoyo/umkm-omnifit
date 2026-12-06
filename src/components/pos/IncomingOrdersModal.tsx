@@ -122,7 +122,7 @@ export function IncomingOrdersModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl rounded-3xl p-0 overflow-hidden border border-slate-200 shadow-2xl bg-white max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-2xl rounded-2xl sm:rounded-3xl p-0 gap-0 overflow-hidden border border-slate-200 shadow-2xl bg-white max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col">
         {/* Modal Header */}
         <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
@@ -171,7 +171,7 @@ export function IncomingOrdersModal({
         </div>
 
         {/* Orders Scrollable List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs no-scrollbar">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs no-scrollbar">
           {filteredOrders.length === 0 ? (
             <div className="py-16 text-center space-y-2">
               <Utensils className="h-10 w-10 text-slate-300 mx-auto" />

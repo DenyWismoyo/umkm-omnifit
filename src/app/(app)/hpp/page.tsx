@@ -1449,9 +1449,9 @@ export default function HppEducationPage() {
           MODAL KATALOG BIG DATA RESEP (10 KATEGORI BISNIS UMKM)
           ========================================================= */}
       <Dialog open={isCatalogModalOpen} onOpenChange={setIsCatalogModalOpen}>
-        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-hidden flex flex-col p-0 bg-slate-50">
+        <DialogContent className="sm:max-w-5xl w-[calc(100vw-1rem)] sm:w-[94vw] max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] overflow-hidden flex flex-col gap-0 p-0 bg-slate-50">
           {/* Modal Header */}
-          <div className="p-5 pb-3 bg-white border-b border-slate-200 shrink-0">
+          <div className="p-4 sm:p-5 pr-12 pb-3 bg-white border-b border-slate-200 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/20">
@@ -1558,7 +1558,7 @@ export default function HppEducationPage() {
           </div>
 
           {/* Modal Body: Cards Grid */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
             {filteredTemplates.length === 0 ? (
               <div className="text-center py-16 text-slate-400 text-xs">
                 Tidak ada resep ditemukan untuk pencarian "{catalogSearchQuery}".

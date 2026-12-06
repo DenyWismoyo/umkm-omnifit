@@ -1001,13 +1001,13 @@ export default function PublicMenuPage({
           open={!!selectedDetailProduct}
           onOpenChange={(open) => !open && setSelectedDetailProduct(null)}
         >
-          <DialogContent className="sm:max-w-md bg-slate-950 border border-slate-800 text-white p-0 overflow-hidden rounded-3xl shadow-2xl">
+          <DialogContent className="sm:max-w-md bg-slate-950 border border-slate-800 text-white p-0 gap-0 overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col">
             {selectedDetailProduct && (() => {
               const isAvailable = selectedDetailProduct.isAvailable !== false;
               const isSoldOut = selectedDetailProduct.stock <= 0 || !isAvailable;
 
               return (
-                <div className="flex flex-col max-h-[90vh]">
+                <div className="flex flex-col flex-1 min-h-0 overflow-y-auto overscroll-contain">
                   {/* Product Hero Image / Banner */}
                   {selectedDetailProduct.imageUrl ? (
                     <div className="relative w-full h-56 bg-slate-900 overflow-hidden">

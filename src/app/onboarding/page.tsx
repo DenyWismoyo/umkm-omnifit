@@ -148,7 +148,7 @@ function OnboardingContent() {
   const selectedMeta = selectedIndustry ? INDUSTRY_METADATA[selectedIndustry] : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-slate-100/50 to-slate-50 flex flex-col items-center py-8 sm:py-12 px-4 sm:px-6">
+    <div className="min-h-dvh bg-gradient-to-b from-slate-50 via-slate-100/50 to-slate-50 flex flex-col items-center py-8 sm:py-12 px-4 sm:px-6">
       <div className="w-full max-w-4xl space-y-6 sm:space-y-8">
         
         {/* Header Branding */}

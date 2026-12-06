@@ -528,7 +528,7 @@ export default function PosPage() {
       </div>
 
       {/* Cart Items List */}
-      <div className="flex-1 overflow-y-auto py-2.5 space-y-2 pr-0.5 no-scrollbar max-h-[45vh] sm:max-h-none">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-2.5 space-y-2 pr-0.5 no-scrollbar">
         {cart.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center p-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 mb-2">
@@ -707,9 +707,9 @@ export default function PosPage() {
         <div className="flex-1 flex flex-col min-w-0 borderless-card p-3.5 sm:p-5 overflow-hidden">
           {/* Header Controls */}
           <div className="space-y-2.5 pb-3 border-b border-slate-100 shrink-0">
-            <div className="flex gap-2 items-center justify-between">
+            <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center justify-between">
               {/* Search Bar */}
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input
                   ref={searchInputRef}
@@ -842,9 +842,9 @@ export default function PosPage() {
           </div>
 
           {/* Product Grid */}
-          <div className="flex-1 overflow-y-auto pt-3 pr-0.5 no-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-3 pr-0.5 no-scrollbar">
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div
                     key={i}
@@ -877,7 +877,7 @@ export default function PosPage() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 pb-10 lg:pb-0">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 pb-10 lg:pb-0">
                 {filteredProducts.map((product) => {
                   const isAvailable = product.isAvailable !== false;
                   const isOutOfStock = product.stock <= 0 || !isAvailable;
@@ -997,18 +997,18 @@ export default function PosPage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Desktop Cart Sidebar (hidden on mobile, uses bottom sheet instead) */}
-        <div className="hidden lg:flex w-[360px] xl:w-[400px] flex-col shrink-0 borderless-card p-5 overflow-hidden">
+        {/* RIGHT COLUMN: Tablet Landscape & Desktop Cart Sidebar */}
+        <div className="hidden lg:flex lg:w-[320px] xl:w-[385px] flex-col shrink-0 borderless-card p-4 xl:p-5 overflow-hidden">
           {CartContent}
         </div>
       </div>
 
       {/* ========================================================
-       * MOBILE FLOATING CART BAR & BOTTOM SHEET
+       * MOBILE & TABLET PORTRAIT FLOATING CART BAR & BOTTOM SHEET
        * ======================================================== */}
       {cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.625rem)] left-0 right-0 z-[35] px-3 max-w-lg mx-auto pointer-events-auto">
-          <div className="rounded-2xl bg-slate-950/95 text-white p-3 shadow-2xl flex items-center justify-between border border-slate-800/90 backdrop-blur-md">
+        <div className="lg:hidden fixed bottom-[calc(4.15rem+env(safe-area-inset-bottom))] md:bottom-5 left-0 md:left-[78px] right-0 z-[35] px-3 sm:px-6 max-w-xl mx-auto pointer-events-auto">
+          <div className="rounded-2xl bg-slate-950/95 text-white p-3 sm:p-3.5 shadow-2xl flex items-center justify-between border border-slate-800/90 backdrop-blur-md">
             <div
               onClick={() => setMobileCartSheetOpen(true)}
               className="flex items-center gap-2.5 cursor-pointer flex-1"
@@ -1043,14 +1043,14 @@ export default function PosPage() {
         </div>
       )}
 
-      {/* Mobile Cart Bottom Sheet Modal */}
+      {/* Mobile & Tablet Portrait Cart Bottom Sheet Modal */}
       {mobileCartSheetOpen && (
         <div
           className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-150"
           onClick={() => setMobileCartSheetOpen(false)}
         >
           <div
-            className="bottom-sheet max-h-[85dvh] flex flex-col"
+            className="bottom-sheet max-h-[85dvh] md:max-w-2xl md:w-full md:mx-auto flex flex-col"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => {
               cartSheetTouchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -1062,8 +1062,8 @@ export default function PosPage() {
               if (deltaY > 80) setMobileCartSheetOpen(false);
             }}
           >
-            <div className="bottom-sheet-handle cursor-pointer" onClick={() => setMobileCartSheetOpen(false)} />
-            <div className="flex items-center justify-between mb-2">
+            <div className="bottom-sheet-handle cursor-pointer shrink-0" onClick={() => setMobileCartSheetOpen(false)} />
+            <div className="flex items-center justify-between mb-2 shrink-0">
               <span className="font-black text-sm text-slate-900">Rincian Keranjang Kasir</span>
               <button
                 type="button"
@@ -1074,7 +1074,7 @@ export default function PosPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               {CartContent}
             </div>
           </div>

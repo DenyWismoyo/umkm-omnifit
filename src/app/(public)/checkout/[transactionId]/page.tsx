@@ -121,7 +121,7 @@ export default function CheckoutReturnPage({
   }, [user, verifyPayment]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900 p-4 text-white">
+    <div className="min-h-dvh flex flex-col items-center justify-center bg-slate-900 p-4 text-white">
       <div className="max-w-md w-full rounded-3xl bg-slate-950 border border-slate-800 p-6 sm:p-8 text-center space-y-6 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-12 -mr-12 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none" />
 

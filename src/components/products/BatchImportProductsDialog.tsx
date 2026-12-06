@@ -343,8 +343,8 @@ export function BatchImportProductsDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-5xl w-[96vw] max-h-[92vh] flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="px-5 pt-5 pb-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50">
+      <DialogContent className="max-w-5xl w-[calc(100vw-1rem)] sm:w-[95vw] max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col gap-0 p-0 overflow-hidden">
+        <DialogHeader className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
@@ -366,7 +366,7 @@ export function BatchImportProductsDialog({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
           {/* LANGKAH 1: INPUT SUMBER (Tampil penuh jika belum ada hasil, atau ringkas jika sudah diekstrak) */}
           {rows.length === 0 ? (
             <div className="space-y-4">
@@ -956,7 +956,7 @@ export function BatchImportProductsDialog({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-row items-center justify-between gap-2">
+        <DialogFooter className="px-4 sm:px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 flex flex-row items-center justify-between gap-2 shrink-0">
           <div className="text-xs text-slate-500 hidden sm:block">
             {rows.length > 0 ? (
               <span>

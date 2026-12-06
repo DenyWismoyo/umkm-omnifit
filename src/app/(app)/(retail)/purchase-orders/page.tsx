@@ -178,7 +178,7 @@ export default function PurchaseOrdersPage() {
         </div>
 
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogContent className="sm:max-w-lg bg-white max-h-[85vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-lg bg-white max-h-[calc(100dvh-1.25rem)] sm:max-h-[88dvh] overflow-y-auto overscroll-contain">
             <DialogHeader>
               <DialogTitle>Buat Purchase Order (PO) Baru</DialogTitle>
             </DialogHeader>

@@ -18,8 +18,8 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
 
   return (
     <Dialog open={!!selectedArticle} onOpenChange={() => setSelectedArticle(null)}>
-      <DialogContent className="w-full max-w-3xl sm:rounded-3xl max-h-[92vh] sm:max-h-[85vh] p-0 overflow-hidden border-0 sm:border border-slate-200/80 shadow-2xl flex flex-col bg-white">
-        <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-6 py-3 flex items-center justify-between">
+      <DialogContent className="w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-w-3xl rounded-2xl sm:rounded-3xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[88dvh] p-0 gap-0 overflow-hidden border border-slate-200/80 shadow-2xl flex flex-col bg-white">
+        <div className="shrink-0 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-6 pr-14 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
               {selectedArticle.categoryLabel}
@@ -29,16 +29,9 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
               {selectedArticle.readTime}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSelectedArticle(null)}
-            className="touch-press h-8 w-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-3.5 space-y-3.5 text-xs">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3.5 text-xs">
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 leading-snug">
             {selectedArticle.title}
           </DialogTitle>

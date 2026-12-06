@@ -104,7 +104,7 @@ export function MobileDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 md:hidden flex animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 xl:hidden flex animate-in fade-in duration-200">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"

@@ -77,10 +77,10 @@ export function DataTable<TData, TValue>({
       )}
 
       {/* Table Container */}
-      <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[11px] tracking-wider">
+      <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs">
+        <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
+          <table className="w-full text-xs sm:text-sm text-left">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10.5px] sm:text-[11px] tracking-wider">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => {
@@ -153,45 +153,49 @@ export function DataTable<TData, TValue>({
 
       {/* Pagination */}
       {table.getPageCount() > 1 && (
-        <div className="flex items-center justify-between px-2">
-          <div className="text-xs text-slate-500">
-            Halaman {table.getState().pagination.pageIndex + 1} dari{" "}
-            {table.getPageCount()}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+          <div className="text-xs font-medium text-slate-500">
+            Halaman <strong className="text-slate-800">{table.getState().pagination.pageIndex + 1}</strong> dari{" "}
+            <strong className="text-slate-800">{table.getPageCount()}</strong>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-1.5">
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 rounded-lg"
+              className="touch-press h-9 w-9 rounded-xl"
               onClick={() => table.setPageIndex(0)}
               disabled={!table.getCanPreviousPage()}
+              aria-label="Halaman pertama"
             >
               <ChevronsLeft className="h-4 w-4" />
             </Button>
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 rounded-lg"
+              className="touch-press h-9 w-9 rounded-xl"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
+              aria-label="Halaman sebelumnya"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 rounded-lg"
+              className="touch-press h-9 w-9 rounded-xl"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
+              aria-label="Halaman berikutnya"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 rounded-lg"
+              className="touch-press h-9 w-9 rounded-xl"
               onClick={() => table.setPageIndex(table.getPageCount() - 1)}
               disabled={!table.getCanNextPage()}
+              aria-label="Halaman terakhir"
             >
               <ChevronsRight className="h-4 w-4" />
             </Button>

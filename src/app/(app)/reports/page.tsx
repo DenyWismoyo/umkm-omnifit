@@ -659,8 +659,8 @@ export default function ReportsPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <Calendar className="h-4 w-4 text-slate-400 shrink-0 hidden sm:block" />
               <Input
                 type="date"
                 value={startDate}
@@ -668,9 +668,9 @@ export default function ReportsPage() {
                   setStartDate(e.target.value);
                   setPresetFilter("custom");
                 }}
-                className="h-9 text-xs w-36"
+                className="h-9 text-xs flex-1 sm:w-36 min-w-[130px]"
               />
-              <span className="text-xs text-slate-400">s/d</span>
+              <span className="text-xs text-slate-400 shrink-0">s/d</span>
               <Input
                 type="date"
                 value={endDate}
@@ -678,7 +678,7 @@ export default function ReportsPage() {
                   setEndDate(e.target.value);
                   setPresetFilter("custom");
                 }}
-                className="h-9 text-xs w-36"
+                className="h-9 text-xs flex-1 sm:w-36 min-w-[130px]"
               />
             </div>
           </div>

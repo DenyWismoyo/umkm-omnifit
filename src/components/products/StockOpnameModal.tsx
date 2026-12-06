@@ -112,7 +112,7 @@ export function StockOpnameModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl bg-white max-h-[88dvh] flex flex-col">
+      <DialogContent className="sm:max-w-3xl bg-white max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardCheck className="h-5 w-5 text-emerald-600" />
@@ -146,7 +146,7 @@ export function StockOpnameModal({
         </div>
 
         {tab === "opname" ? (
-          <div className="flex-1 overflow-hidden flex flex-col space-y-3">
+          <div className="flex-1 min-h-0 overflow-hidden flex flex-col space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
               <div className="relative">
                 <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -165,7 +165,7 @@ export function StockOpnameModal({
               />
             </div>
 
-            <div className="flex-1 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 divide-y divide-slate-100">
               {filteredProducts.map((p) => {
                 const sysStock = Number(p.stock) || 0;
                 const phys = physicalMap[p.id] ?? sysStock;
@@ -235,7 +235,7 @@ export function StockOpnameModal({
             </DialogFooter>
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 divide-y divide-slate-100">
             {loadingLogs ? (
               <div className="p-8 text-center text-xs text-slate-400">Memuat riwayat kartu stok...</div>
             ) : logs.length === 0 ? (

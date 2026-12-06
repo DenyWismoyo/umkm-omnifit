@@ -76,18 +76,10 @@ export function TrialWelcomeModal() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleDismiss(); else setIsOpen(true); }}>
-      <DialogContent className="max-w-lg sm:rounded-3xl p-0 overflow-hidden border-0 sm:border border-slate-200/80 shadow-2xl bg-white flex flex-col">
+      <DialogContent className="max-w-lg sm:rounded-3xl p-0 gap-0 overflow-hidden border border-slate-200/80 shadow-2xl bg-white flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh]">
         {/* Header with gradient and celebration */}
-        <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 p-6 text-white relative overflow-hidden shrink-0">
+        <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 p-5 sm:p-6 pr-12 text-white relative overflow-hidden shrink-0">
           <div className="absolute top-0 right-0 -mt-8 -mr-8 h-36 w-36 rounded-full bg-emerald-500/20 blur-2xl pointer-events-none" />
-
-          <button
-            type="button"
-            onClick={handleDismiss}
-            className="touch-press absolute top-4 right-4 h-8 w-8 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 z-20"
-          >
-            <X className="h-4 w-4" />
-          </button>
 
           <div className="relative z-10 space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 px-3 py-0.5 text-[11px] font-black text-amber-300">
@@ -106,8 +98,8 @@ export function TrialWelcomeModal() {
           </div>
         </div>
 
-        {/* Content Highlights */}
-        <div className="p-6 space-y-4 text-xs">
+        {/* Content Highlights (Scrollable on compact viewports) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4 text-xs">
           <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 space-y-3">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -195,7 +187,7 @@ export function TrialWelcomeModal() {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/80 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
             <Clock className="h-3.5 w-3.5 text-amber-500" />
             <span>Aktif hingga {trialDaysLeft || 30} hari ke depan</span>

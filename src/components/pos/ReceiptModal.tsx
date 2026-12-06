@@ -96,8 +96,8 @@ export function ReceiptModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-slate-900/95 backdrop-blur-md border-slate-700">
-        <div className="p-5 pb-2 text-center text-white">
+      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] bg-slate-900/95 backdrop-blur-md border-slate-700">
+        <div className="p-4 sm:p-5 pb-3 text-center text-white shrink-0">
           <div
             className={`mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full ${
               isCancelled
@@ -115,8 +115,8 @@ export function ReceiptModal({
           </p>
         </div>
 
-        {/* Printable Receipt Paper Visual */}
-        <div className="p-4 sm:p-5 bg-slate-100 flex justify-center">
+        {/* Printable Receipt Paper Visual (Scrollable on small phones & landscape tablets) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 bg-slate-100 flex justify-center items-start">
           <div
             id="printable-receipt"
             className="w-full max-w-[320px] bg-white p-5 rounded-lg shadow-md border border-slate-200 text-slate-800 text-[12px] font-mono leading-relaxed relative"
@@ -242,7 +242,7 @@ export function ReceiptModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="p-4 bg-white border-t border-slate-200 space-y-2">
+        <div className="p-3.5 sm:p-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200 space-y-2 shrink-0">
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"

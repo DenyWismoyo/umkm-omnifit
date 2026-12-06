@@ -56,13 +56,14 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
       <header className="sticky top-0 z-40 flex h-14 sm:h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 backdrop-blur-md">
         {/* Left: Hamburger (Mobile) + Brand & Store Name */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          {/* Hamburger Trigger for Mobile */}
+          {/* Hamburger Trigger for Mobile & Tablet */}
           {onOpenDrawer && (
             <button
               type="button"
               onClick={onOpenDrawer}
-              className="touch-press md:hidden flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0"
-              title="Buka Menu"
+              className="touch-press xl:hidden flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0"
+              title="Buka Menu Lengkap"
+              aria-label="Buka Menu Lengkap"
             >
               <Menu className="h-5 w-5" />
             </button>

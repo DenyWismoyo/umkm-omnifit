@@ -251,12 +251,13 @@ export function ProductFormDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-xl bg-white border-slate-200">
-        <DialogHeader>
+      <DialogContent className="max-w-xl bg-white border-slate-200 p-0 gap-0 overflow-hidden flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh]">
+        <DialogHeader className="px-5 pt-5 pb-3 border-b border-slate-100 shrink-0">
           <DialogTitle>{initialData ? "Edit Produk" : "Tambah Produk Baru"}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-4 max-h-[70vh] overflow-y-auto px-1 py-2">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
           {/* FOTO PRODUK */}
           <div className="flex justify-center mb-6">
             <div className="relative group">
@@ -590,8 +591,9 @@ export function ProductFormDialog({
               )}
             </div>
           </div>
+          </div>
 
-          <DialogFooter className="mt-6 pt-4 border-t border-slate-100">
+          <DialogFooter className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 shrink-0">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
               Batal
             </Button>
