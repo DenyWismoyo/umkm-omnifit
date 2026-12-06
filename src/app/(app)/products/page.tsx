@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ProductFormDialog, ProductFormValues } from "@/components/products/ProductFormDialog";
+import { BatchImportProductsDialog } from "@/components/products/BatchImportProductsDialog";
 import {
   Dialog,
   DialogContent,
@@ -99,6 +100,9 @@ export default function ProductsPage() {
   // Category Modal
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
+
+  // AI Batch Import Modal
+  const [isBatchImportOpen, setIsBatchImportOpen] = useState(false);
 
   const loadData = async () => {
     if (!activeUid) return;
@@ -442,6 +446,16 @@ export default function ProductsPage() {
               >
                 <Layers className="h-4 w-4 text-slate-600" />
                 <span>Kategori</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsBatchImportOpen(true)}
+                className="touch-press gap-1.5 text-xs h-9 border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100/80 hover:text-emerald-800"
+              >
+                <Sparkles className="h-4 w-4 text-emerald-600" />
+                <span>Import AI</span>
               </Button>
 
               <Button
@@ -1044,6 +1058,15 @@ export default function ProductsPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* AI Batch Import Modal */}
+      <BatchImportProductsDialog
+        open={isBatchImportOpen}
+        onOpenChange={setIsBatchImportOpen}
+        activeUid={activeUid}
+        categories={categories}
+        onSaved={loadData}
+      />
     </DashboardLayout>
   );
 }

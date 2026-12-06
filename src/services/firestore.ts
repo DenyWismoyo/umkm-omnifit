@@ -219,6 +219,49 @@ export async function deleteProduct(uid: string, id: string): Promise<void> {
   await deleteDoc(doc(db, "users", uid, "products", id));
 }
 
+/**
+ * Menyimpan banyak produk sekaligus secara atomik menggunakan writeBatch (chunk max 400 dok/batch).
+ */
+export async function createProductsBatch(
+  uid: string,
+  items: Array<Omit<Product, "id">>
+): Promise<number> {
+  if (!uid) throw new Error("Sesi toko tidak valid (UID kosong).");
+  if (!items || items.length === 0) return 0;
+
+  const colRef = collection(db, "users", uid, "products");
+  const now = new Date().toISOString();
+  const CHUNK_SIZE = 400;
+  let createdCount = 0;
+
+  for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+    const chunk = items.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+
+    for (const data of chunk) {
+      const docRef = doc(colRef);
+      const payload = sanitizeForFirestore({
+        ...data,
+        name: String(data.name || "Produk Tanpa Nama").trim(),
+        stock: Number(data.stock) || 0,
+        costPrice: Number(data.costPrice) || 0,
+        sellingPrice: Number(data.sellingPrice) || 0,
+        minStockAlert: Number(data.minStockAlert) || 5,
+        unit: String(data.unit || "Pcs").trim(),
+        isAvailable: data.isAvailable !== false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      batch.set(docRef, payload);
+      createdCount++;
+    }
+
+    await batch.commit();
+  }
+
+  return createdCount;
+}
+
 /* -------------------------------------------------------------
  * TRANSACTIONS & POS CHECKOUT
  * ------------------------------------------------------------- */
