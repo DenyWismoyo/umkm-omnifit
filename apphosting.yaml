@@ -1,5 +1,7 @@
 # Firebase App Hosting configuration for POS UMKM Pro (umkm-omnifit)
 # Docs: https://firebase.google.com/docs/app-hosting/configure
+# Catatan: Variabel publik NEXT_PUBLIC_FIREBASE_* dikelola di App Hosting backend config,
+# tidak ditulis plaintext di repo agar bebas dari peringatan secret scanning GitHub.
 
 runConfig:
   cpu: 1
@@ -9,43 +11,6 @@ runConfig:
   concurrency: 80
 
 env:
-  # Public Firebase Web SDK configuration (required at BUILD & RUNTIME)
-  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: "AIzaSyDpd6CJUSJzgCQ-eDDNJrVJKeVlVd3UQt0"
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
-    value: "omnifit-system.firebaseapp.com"
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
-    value: "omnifit-system"
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
-    value: "omnifit-system.firebasestorage.app"
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
-    value: "332648850638"
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
-    value: "1:332648850638:web:bdde5743351ef0746d1c9f"
-    availability:
-      - BUILD
-      - RUNTIME
-  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
-    value: "G-1XN50VWRDD"
-    availability:
-      - BUILD
-      - RUNTIME
-
   # Server-side secrets (injected securely from GCP Secret Manager at RUNTIME only)
   - variable: GEMINI_API_KEY
     secret: GEMINI_API_KEY

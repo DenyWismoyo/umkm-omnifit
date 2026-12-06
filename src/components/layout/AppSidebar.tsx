@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import {
   UserCheck,
   Lock,
@@ -21,6 +22,7 @@ import { TrialCountdownBanner } from "@/components/common/TrialCountdownBanner";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const confirmAction = useConfirm();
   const {
     activeRole,
     activeCashier,
@@ -40,7 +42,7 @@ export function AppSidebar() {
   const navSections = INDUSTRY_NAV_CONFIG[activeIndustry] || INDUSTRY_NAV_CONFIG.universal;
 
   return (
-    <aside className="w-64 shrink-0 border-r border-slate-200/80 bg-white min-h-[calc(100vh-4rem)] p-4 flex flex-col justify-between hidden md:flex">
+    <aside className="w-64 shrink-0 border-r border-slate-200/80 bg-white min-h-[calc(100dvh-4rem)] p-4 flex flex-col justify-between hidden md:flex">
       <div className="space-y-1 flex flex-col h-full">
         {/* Industry & Role Indicator Header */}
         <div className="flex items-center justify-between px-3 mb-3 shrink-0">
@@ -171,8 +173,15 @@ export function AppSidebar() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => {
-                if (confirm("Kembali ke Mode Pemilik Toko (Full Access)?")) {
+              onClick={async () => {
+                const ok = await confirmAction({
+                  title: "Kembali ke Mode Pemilik?",
+                  description:
+                    "Anda akan beralih dari mode shift kasir ke akses penuh Pemilik Toko.",
+                  variant: "warning",
+                  confirmText: "Ya, Masuk Mode Owner",
+                });
+                if (ok) {
                   switchRoleToOwner();
                   toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
                 }

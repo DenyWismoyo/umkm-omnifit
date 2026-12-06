@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import {
   saveShopProfile,
   createCashier,
@@ -31,7 +33,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-export default function SettingsPage() {
+function SettingsPageContent() {
   const {
     user,
     storeOwnerUid,
@@ -41,6 +43,9 @@ export default function SettingsPage() {
     refreshCashiers,
     generateNewStoreCode,
   } = useAuth();
+  const confirmAction = useConfirm();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const activeUid = storeOwnerUid || user?.uid;
   
   const [isSaving, setIsSaving] = useState(false);
@@ -83,9 +88,11 @@ export default function SettingsPage() {
     hideWatermark: false,
   });
 
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>("");
+
   useEffect(() => {
     if (shopProfile) {
-      setFormData({
+      const nextData = {
         shopName: shopProfile.shopName || "",
         ownerName: shopProfile.ownerName || "",
         phoneNumber: shopProfile.phoneNumber || "",
@@ -106,9 +113,26 @@ export default function SettingsPage() {
         bannerUrl: shopProfile.bannerUrl || "",
         instagram: shopProfile.instagram || "",
         hideWatermark: !!shopProfile.hideWatermark,
-      });
+      };
+      setFormData(nextData);
+      setInitialFormSnapshot(JSON.stringify(nextData));
     }
   }, [shopProfile]);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!initialFormSnapshot) return false;
+    return JSON.stringify(formData) !== initialFormSnapshot;
+  }, [formData, initialFormSnapshot]);
+
+  const handleResetChanges = () => {
+    if (!initialFormSnapshot) return;
+    try {
+      setFormData(JSON.parse(initialFormSnapshot));
+      toast.info("Perubahan dikembalikan ke pengaturan tersimpan.");
+    } catch {
+      // ignore
+    }
+  };
 
   const handleQrisFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -176,7 +200,13 @@ export default function SettingsPage() {
 
   const handleDeleteCashier = async (id: string, name: string) => {
     if (!activeUid) return;
-    if (confirm(`Hapus akun kasir "${name}"?`)) {
+    const ok = await confirmAction({
+      title: "Hapus Akun Kasir?",
+      description: `Akun kasir "${name}" tidak akan bisa lagi masuk ke mode shift kasir toko Anda.`,
+      variant: "danger",
+      confirmText: "Ya, Hapus Kasir",
+    });
+    if (ok) {
       try {
         await deleteCashier(activeUid, id);
         toast.success(`Akun kasir "${name}" dihapus.`);
@@ -246,6 +276,7 @@ export default function SettingsPage() {
         email: user?.email || "",
       });
       await refreshShopProfile();
+      setInitialFormSnapshot(JSON.stringify(formData));
       toast.success("Pengaturan profil toko, branding & metode pembayaran berhasil disimpan!");
     } catch (err: any) {
       toast.error("Gagal menyimpan pengaturan: " + err.message);
@@ -255,7 +286,26 @@ export default function SettingsPage() {
   };
 
   type SettingsTabId = "branding" | "payment" | "profile" | "staff" | "receipt_qr";
-  const [activeTab, setActiveTab] = useState<SettingsTabId>("branding");
+  const VALID_TABS: SettingsTabId[] = ["branding", "payment", "profile", "staff", "receipt_qr"];
+  const tabFromUrl = searchParams.get("tab") as SettingsTabId | null;
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(
+    tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : "branding"
+  );
+
+  // Sinkronkan activeTab saat URL ?tab= berubah (misal via tombol Back/Forward atau link ProfileDropdown)
+  useEffect(() => {
+    if (tabFromUrl && VALID_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabFromUrl]);
+
+  const handleSelectTab = (tabId: SettingsTabId) => {
+    setActiveTab(tabId);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", tabId);
+    router.replace(`/settings?${params.toString()}`, { scroll: false });
+  };
 
   const SETTING_TABS: {
     id: SettingsTabId;
@@ -301,7 +351,7 @@ export default function SettingsPage() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 className={`touch-press flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold transition-all shrink-0 sm:flex-1 ${
                   isActive
                     ? "bg-white text-slate-950 shadow-xs border border-slate-200/80 font-black ring-1 ring-black/5"
@@ -380,7 +430,62 @@ export default function SettingsPage() {
         </form>
 
         <QrTableModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} />
+
+        {/* Sticky Unsaved Changes Bar */}
+        {hasUnsavedChanges && (
+          <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 md:left-auto md:right-8 z-40 max-w-md md:w-auto mx-auto animate-in fade-in slide-in-from-bottom-4 duration-200">
+            <div className="rounded-2xl bg-slate-900/95 text-white px-4 py-3 shadow-2xl border border-slate-700/80 backdrop-blur-md flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-white leading-tight">
+                  Perubahan belum disimpan
+                </p>
+                <p className="text-[10px] text-slate-300 truncate">
+                  Simpan agar pengaturan toko langsung aktif.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={isSaving}
+                  onClick={handleResetChanges}
+                  className="h-8 px-2.5 text-xs text-slate-300 hover:text-white hover:bg-white/10"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isSaving}
+                  onClick={handleSave as any}
+                  className="h-8 px-3.5 text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl"
+                >
+                  {isSaving ? "Menyimpan..." : "Simpan"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
+  );
+}
+
+export default function SettingsPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <DashboardLayout>
+          <div className="space-y-4 max-w-4xl">
+            <div className="h-10 w-64 skeleton rounded-xl" />
+            <div className="h-12 w-full skeleton rounded-2xl" />
+            <div className="h-72 w-full skeleton rounded-2xl" />
+          </div>
+        </DashboardLayout>
+      }
+    >
+      <SettingsPageContent />
+    </React.Suspense>
   );
 }

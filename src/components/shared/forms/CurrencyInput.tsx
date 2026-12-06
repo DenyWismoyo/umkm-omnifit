@@ -35,7 +35,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
           type="text"
           inputMode="numeric"
           ref={ref}
-          value={formatIDR(value || "")}
+          value={value ? formatIDR(value) : ""}
           onChange={handleChange}
           className={cn("pl-9 font-medium tracking-wide", className)}
           {...props}

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import {
   getProducts,
   getCategories,
@@ -55,6 +56,7 @@ import { toast } from "sonner";
 
 export default function ProductsPage() {
   const { user, storeOwnerUid } = useAuth();
+  const confirmAction = useConfirm();
   const activeUid = storeOwnerUid || user?.uid;
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -339,7 +341,13 @@ export default function ProductsPage() {
   // Delete product
   const handleDeleteProduct = async (id: string, name: string) => {
     if (!activeUid) return;
-    if (confirm(`Apakah Anda yakin ingin menghapus produk "${name}"?`)) {
+    const ok = await confirmAction({
+      title: "Hapus Produk?",
+      description: `Produk "${name}" akan dihapus permanen dari katalog kasir Anda.`,
+      variant: "danger",
+      confirmText: "Ya, Hapus Produk",
+    });
+    if (ok) {
       try {
         await deleteProduct(activeUid, id);
         toast.success(`Produk "${name}" berhasil dihapus.`);
@@ -366,7 +374,13 @@ export default function ProductsPage() {
   // Delete Category
   const handleDeleteCategory = async (id: string, name: string) => {
     if (!activeUid) return;
-    if (confirm(`Hapus kategori "${name}"? Produk dalam kategori ini akan menjadi Umum.`)) {
+    const ok = await confirmAction({
+      title: "Hapus Kategori?",
+      description: `Kategori "${name}" akan dihapus. Produk di dalamnya akan otomatis masuk ke kategori Umum.`,
+      variant: "warning",
+      confirmText: "Ya, Hapus Kategori",
+    });
+    if (ok) {
       try {
         await deleteCategory(activeUid, id);
         toast.success(`Kategori "${name}" dihapus.`);
@@ -600,9 +614,26 @@ export default function ProductsPage() {
         {/* Product Catalog Display (Table on Desktop, Cards on Mobile) */}
         <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs">
           {loading ? (
-            <div className="flex items-center justify-center p-12 text-slate-400 gap-2">
-              <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
-              <span className="text-xs font-semibold">Memuat data produk...</span>
+            <div className="p-4 sm:p-5 space-y-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"
+                >
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="h-11 w-11 rounded-xl skeleton shrink-0" />
+                    <div className="space-y-2 flex-1 max-w-xs">
+                      <div className="h-3.5 w-3/4 skeleton" />
+                      <div className="h-2.5 w-1/2 skeleton" />
+                    </div>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-4">
+                    <div className="h-4 w-20 skeleton" />
+                    <div className="h-4 w-16 skeleton" />
+                    <div className="h-7 w-20 skeleton rounded-lg" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 text-center">

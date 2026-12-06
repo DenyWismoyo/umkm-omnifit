@@ -43,7 +43,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
     try {
       await signOut();
       toast.success("Berhasil keluar dari akun.");
-      router.push("/login");
+      router.replace("/login");
     } catch (error) {
       toast.error("Gagal logout. Silakan coba lagi.");
     }
@@ -111,18 +111,17 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Upgrade PRO Button */}
+          {/* Upgrade PRO Button (hidden on tiny mobile screens where the Trial/Tier badge already triggers upgrade) */}
           {!isCashier && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={openUpgradeModal}
-              className="touch-press gap-1 text-[11px] sm:text-xs font-black h-8 sm:h-9 px-2 sm:px-3 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300 text-amber-950 hover:bg-amber-100 shadow-2xs"
+              className="hidden sm:inline-flex touch-press gap-1 text-xs font-black h-9 px-3 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300 text-amber-950 hover:bg-amber-100 shadow-2xs"
             >
               <Crown className="h-3.5 w-3.5 text-amber-600" />
-              <span className="hidden sm:inline">Upgrade PRO</span>
-              <span className="sm:hidden text-[10px]">PRO</span>
+              <span>Upgrade PRO</span>
             </Button>
           )}
 

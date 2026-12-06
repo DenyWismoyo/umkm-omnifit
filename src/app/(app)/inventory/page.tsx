@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import {
   getRawMaterials,
   saveRawMaterial,
@@ -67,6 +68,7 @@ const UNIT_OPTIONS = [
 
 export default function InventoryPage() {
   const { user, storeOwnerUid, activeRole } = useAuth();
+  const confirmAction = useConfirm();
   const [materials, setMaterials] = useState<RawMaterial[]>([]);
   const [userRecipes, setUserRecipes] = useState<HppRecipe[]>([]);
   const [loading, setLoading] = useState(true);
@@ -202,7 +204,13 @@ export default function InventoryPage() {
 
   const handleDeleteMaterial = async (mat: RawMaterial) => {
     if (!storeOwnerUid) return;
-    if (confirm(`Hapus bahan "${mat.name}" dari inventori?`)) {
+    const ok = await confirmAction({
+      title: "Hapus Bahan Baku?",
+      description: `Bahan "${mat.name}" akan dihapus permanen dari daftar inventori toko.`,
+      variant: "danger",
+      confirmText: "Ya, Hapus Bahan",
+    });
+    if (ok) {
       try {
         await deleteRawMaterial(storeOwnerUid, mat.id);
         toast.success(`Bahan "${mat.name}" dihapus.`);

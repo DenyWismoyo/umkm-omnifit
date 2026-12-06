@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Banknote,
@@ -281,21 +282,13 @@ export function CheckoutModal({
                 <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                   Jumlah Uang Tunai Diterima (Rp)
                 </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
-                    Rp
-                  </span>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="500"
-                    value={amountPaidInput}
-                    onChange={(e) => setAmountPaidInput(e.target.value)}
-                    className="pl-11 text-lg font-bold text-slate-900 h-12"
-                    placeholder="0"
-                    autoFocus
-                  />
-                </div>
+                <CurrencyInput
+                  value={numAmountPaid}
+                  onChange={(val) => setAmountPaidInput(val ? String(val) : "")}
+                  className="text-lg font-bold text-slate-900 h-12"
+                  placeholder="0"
+                  autoFocus
+                />
               </div>
 
               {/* Preset Tombol Cepat Pecahan Uang */}

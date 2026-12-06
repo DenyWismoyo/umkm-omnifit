@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import {
   User,
   Store,
@@ -41,6 +42,11 @@ export function ProfileDropdown() {
   const isCashier = activeRole === "cashier";
   const currentIndustry = INDUSTRY_METADATA[activeIndustry] || INDUSTRY_METADATA.fnb;
 
+  // Tutup dropdown saat swipe-back / Back / ESC
+  useOverlayBackGuard(isOpen, () => setIsOpen(false), {
+    closeOnEscape: true,
+  });
+
   // Handle click outside to close dropdown
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -70,7 +76,7 @@ export function ProfileDropdown() {
       setIsOpen(false);
       await signOut();
       toast.success("Berhasil keluar dari akun.");
-      router.push("/login");
+      router.replace("/login");
     } catch (error) {
       toast.error("Gagal logout. Silakan coba lagi.");
     }
@@ -211,7 +217,7 @@ export function ProfileDropdown() {
             {!isCashier && (
               <>
                 <Link
-                  href="/settings"
+                  href="/settings?tab=profile"
                   onClick={() => setIsOpen(false)}
                   className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
                 >
@@ -262,7 +268,7 @@ export function ProfileDropdown() {
                 </Link>
 
                 <Link
-                  href="/settings"
+                  href="/settings?tab=receipt_qr"
                   onClick={() => setIsOpen(false)}
                   className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
                 >

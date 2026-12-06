@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
 import { SearchableSelect } from "@/components/shared/forms/SearchableSelect";
 import { Product, Category } from "@/types";
+import { formatRupiah } from "@/lib/utils";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageCompressor";
 import { storage } from "@/lib/firebase";
@@ -142,6 +143,11 @@ export function ProductFormDialog({
   }, [isOpen, initialData, reset, categories]);
 
   const imageUrl = watch("imageUrl");
+  const watchedCost = Number(watch("costPrice")) || 0;
+  const watchedSelling = Number(watch("sellingPrice")) || 0;
+  const profitPerUnit = watchedSelling - watchedCost;
+  const marginPct =
+    watchedSelling > 0 ? Math.round((profitPerUnit / watchedSelling) * 100) : 0;
 
   const onSubmit = async (data: ProductFormValues) => {
     try {
@@ -240,9 +246,10 @@ export function ProductFormDialog({
                     <button
                       type="button"
                       onClick={() => setValue("imageUrl", "")}
-                      className="absolute top-2 right-2 bg-rose-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      aria-label="Hapus foto produk"
+                      className="touch-press absolute top-1.5 right-1.5 bg-rose-500/95 text-white rounded-full p-1.5 shadow-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ) : (
@@ -312,6 +319,27 @@ export function ProductFormDialog({
               />
               {errors.sellingPrice && <p className="text-[10px] text-rose-500">{errors.sellingPrice.message}</p>}
             </div>
+
+            {/* Live Estimasi Laba & Margin */}
+            {(watchedCost > 0 || watchedSelling > 0) && (
+              <div
+                className={`md:col-span-2 rounded-xl px-3.5 py-2.5 border flex items-center justify-between text-xs ${
+                  profitPerUnit < 0
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                }`}
+              >
+                <span className="font-semibold">
+                  {profitPerUnit < 0 ? "⚠️ Harga jual di bawah modal" : "Estimasi Laba per Unit"}
+                </span>
+                <span className="font-black">
+                  {formatRupiah(profitPerUnit)}{" "}
+                  <span className="text-[11px] font-bold opacity-80">
+                    ({marginPct >= 0 ? `+${marginPct}%` : `${marginPct}%`})
+                  </span>
+                </span>
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Stok Saat Ini</label>

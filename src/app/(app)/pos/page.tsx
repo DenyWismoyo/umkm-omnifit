@@ -47,6 +47,7 @@ import {
 import { CheckoutModal } from "@/components/pos/CheckoutModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { IncomingOrdersModal } from "@/components/pos/IncomingOrdersModal";
+import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import { toast } from "sonner";
 import Link from "next/link";
 
@@ -78,6 +79,14 @@ export default function PosPage() {
   
   const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [mobileCartSheetOpen, setMobileCartSheetOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const cartSheetTouchStartYRef = useRef<number | null>(null);
+
+  // Back / Swipe-Back + Lock Body Scroll + Escape untuk Mobile Cart Sheet
+  useOverlayBackGuard(mobileCartSheetOpen, () => setMobileCartSheetOpen(false), {
+    lockBodyScroll: true,
+    closeOnEscape: true,
+  });
 
   // Modals state
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -202,6 +211,59 @@ export default function PosPage() {
   useEffect(() => {
     loadData();
   }, [activeUid]);
+
+  // Keyboard shortcuts kasir desktop/tablet: '/' atau F2 fokus cari, F4 buka Checkout, Esc bersihkan pencarian
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (e.key === "F2" || (e.key === "/" && !isTyping && !isCheckoutOpen && !isReceiptOpen)) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (e.key === "F4" && cart.length > 0 && !isCheckoutOpen && !isReceiptOpen) {
+        e.preventDefault();
+        setMobileCartSheetOpen(false);
+        setIsCheckoutOpen(true);
+      } else if (e.key === "Escape" && searchQuery && document.activeElement === searchInputRef.current) {
+        e.preventDefault();
+        setSearchQuery("");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [cart.length, isCheckoutOpen, isReceiptOpen, searchQuery]);
+
+  // Barcode / SKU Enter-to-Add cepat di kolom pencarian kasir
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return;
+
+    const exactMatch = products.find(
+      (p) =>
+        (p.barcode && p.barcode.toLowerCase() === q) ||
+        (p.sku && p.sku.toLowerCase() === q)
+    );
+    const candidate = exactMatch || (filteredProducts.length === 1 ? filteredProducts[0] : null);
+
+    if (candidate) {
+      e.preventDefault();
+      if (candidate.isAvailable === false || candidate.stock <= 0) {
+        toast.warning(`"${candidate.name}" sedang habis / tidak tersedia.`);
+        return;
+      }
+      addToCart(candidate);
+      setSearchQuery("");
+      toast.success(`+1 ${candidate.name} masuk keranjang`, { duration: 1500 });
+    }
+  };
 
   // Filtered products
   const filteredProducts = useMemo(() => {
@@ -508,7 +570,7 @@ export default function PosPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 lg:h-[calc(100vh-8rem)] pb-32 sm:pb-36 lg:pb-0">
+      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 lg:h-[calc(100dvh-8rem)] pb-32 sm:pb-36 lg:pb-0">
         {/* LEFT COLUMN: Product Catalog & Fast Search */}
         <div className="flex-1 flex flex-col min-w-0 borderless-card p-3.5 sm:p-5 overflow-hidden">
           {/* Header Controls */}
@@ -518,11 +580,13 @@ export default function PosPage() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input
+                  ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari produk / barcode..."
-                  className="pl-9 h-10 bg-slate-50/80 border-slate-200/80 focus:bg-white text-xs rounded-xl"
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Cari produk / scan barcode (Enter)..."
+                  className="pl-9 pr-8 h-10 bg-slate-50/80 border-slate-200/80 focus:bg-white text-xs rounded-xl"
                 />
                 {searchQuery && (
                   <button
@@ -769,7 +833,7 @@ export default function PosPage() {
        * MOBILE FLOATING CART BAR & BOTTOM SHEET
        * ======================================================== */}
       {cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.625rem)] left-0 right-0 z-35 px-3 max-w-lg mx-auto pointer-events-auto">
+        <div className="lg:hidden fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom)+0.625rem)] left-0 right-0 z-[35] px-3 max-w-lg mx-auto pointer-events-auto">
           <div className="rounded-2xl bg-slate-950/95 text-white p-3 shadow-2xl flex items-center justify-between border border-slate-800/90 backdrop-blur-md">
             <div
               onClick={() => setMobileCartSheetOpen(true)}
@@ -807,17 +871,33 @@ export default function PosPage() {
 
       {/* Mobile Cart Bottom Sheet Modal */}
       {mobileCartSheetOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end">
-          <div className="bottom-sheet max-h-[85vh] flex flex-col">
-            <div className="bottom-sheet-handle" onClick={() => setMobileCartSheetOpen(false)} />
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-150"
+          onClick={() => setMobileCartSheetOpen(false)}
+        >
+          <div
+            className="bottom-sheet max-h-[85dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              cartSheetTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (cartSheetTouchStartYRef.current === null) return;
+              const deltaY = (e.changedTouches[0]?.clientY ?? 0) - cartSheetTouchStartYRef.current;
+              cartSheetTouchStartYRef.current = null;
+              if (deltaY > 80) setMobileCartSheetOpen(false);
+            }}
+          >
+            <div className="bottom-sheet-handle cursor-pointer" onClick={() => setMobileCartSheetOpen(false)} />
             <div className="flex items-center justify-between mb-2">
               <span className="font-black text-sm text-slate-900">Rincian Keranjang Kasir</span>
               <button
                 type="button"
                 onClick={() => setMobileCartSheetOpen(false)}
-                className="touch-press h-7 w-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+                className="touch-press h-8 w-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
+                aria-label="Tutup keranjang"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="flex-1 overflow-hidden">

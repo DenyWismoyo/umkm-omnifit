@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { ConfirmProvider } from "@/context/ConfirmContext";
 import { PwaProvider } from "@/components/common/PwaInstallPrompt";
+import { NavigationProgressBar } from "@/components/common/NavigationProgressBar";
 import { Toaster } from "sonner";
 
 const geistSans = Geist({
@@ -19,8 +21,7 @@ export const viewport: Viewport = {
   themeColor: "#059669",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -168,12 +169,23 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-500 selection:text-white">
+      <body className="min-h-dvh flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-500 selection:text-white">
+        <NavigationProgressBar />
         <AuthProvider>
-          <PwaProvider>
-            {children}
-            <Toaster position="top-right" richColors closeButton />
-          </PwaProvider>
+          <ConfirmProvider>
+            <PwaProvider>
+              {children}
+              <Toaster
+                position="top-center"
+                offset={64}
+                richColors
+                closeButton
+                toastOptions={{
+                  className: "rounded-xl shadow-lg text-xs sm:text-sm font-medium",
+                }}
+              />
+            </PwaProvider>
+          </ConfirmProvider>
         </AuthProvider>
       </body>
     </html>

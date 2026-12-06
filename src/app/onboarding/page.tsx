@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import { BusinessSelector } from "@/components/shared/business/BusinessSelector";
 import { IndustryPack } from "@/types";
 import { toast } from "sonner";
@@ -58,6 +59,9 @@ function OnboardingContent() {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Back / Swipe-Back dari Step 2 otomatis mundur ke Step 1 (bukan keluar halaman)
+  useOverlayBackGuard(currentStep === 2, () => setCurrentStep(1));
 
   useEffect(() => {
     if (!loading && !user) {

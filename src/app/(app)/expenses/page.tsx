@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import { getExpenses, createExpense, updateExpense, deleteExpense } from "@/services/firestore";
 import { Expense } from "@/types";
 import { formatRupiah } from "@/lib/utils";
@@ -26,6 +27,7 @@ import { ColumnDef } from "@tanstack/react-table";
 
 export default function ExpensesPage() {
   const { user, storeOwnerUid } = useAuth();
+  const confirmAction = useConfirm();
   const activeUid = storeOwnerUid || user?.uid;
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +90,13 @@ export default function ExpensesPage() {
 
   const handleDeleteExpense = async (id: string, desc: string) => {
     if (!activeUid) return;
-    if (confirm(`Hapus catatan pengeluaran "${desc}"?`)) {
+    const ok = await confirmAction({
+      title: "Hapus Catatan Pengeluaran?",
+      description: `Pengeluaran "${desc}" akan dihapus dari buku kas toko.`,
+      variant: "danger",
+      confirmText: "Ya, Hapus",
+    });
+    if (ok) {
       try {
         await deleteExpense(activeUid, id);
         toast.success("Pengeluaran berhasil dihapus.");

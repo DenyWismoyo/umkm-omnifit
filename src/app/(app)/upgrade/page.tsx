@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
@@ -10,6 +10,7 @@ import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
 import { ArrowLeft, Loader2, AlertTriangle } from "lucide-react";
 
 function UpgradeContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const featureParam = searchParams.get("feature") || undefined;
   const fromParam = searchParams.get("from") || "/dashboard";
@@ -21,17 +22,26 @@ function UpgradeContent() {
   const industry = activeIndustry || "universal";
   const meta = INDUSTRY_METADATA[industry] || INDUSTRY_METADATA.universal;
 
+  const handleGoBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(fromParam);
+    }
+  };
+
   return (
     <div className="max-w-2xl mx-auto pb-16 space-y-6">
       {/* Breadcrumb Navigation */}
       <div className="flex items-center justify-between">
-        <Link
-          href={fromParam}
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
+        <button
+          type="button"
+          onClick={handleGoBack}
+          className="touch-press inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 -ml-2 text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Kembali</span>
-        </Link>
+        </button>
 
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <span className="text-base">{meta.icon}</span>

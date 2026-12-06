@@ -8,7 +8,7 @@ import {
   LayoutDashboard,
   ShoppingCart,
   Calculator,
-  GraduationCap,
+  Package,
   Menu,
   Lock,
   BellRing,
@@ -28,22 +28,21 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
 
   const getDynamicNavTabs = () => {
     const base = { href: "/dashboard", label: "Beranda", icon: LayoutDashboard };
-    let secondTab = { href: "/hpp", label: "HPP", icon: Calculator };
-    
+    const productsTab = { href: "/products", label: "Produk", icon: Package };
+    const third = { href: "/pos", label: "Kasir", icon: ShoppingCart, isPrimary: true };
+
+    let fourthTab = { href: "/hpp", label: "HPP", icon: Calculator };
     if (activeIndustry === "laundry") {
-      secondTab = { href: "/laundry-queue", label: "Antrean", icon: BellRing };
+      fourthTab = { href: "/laundry-queue", label: "Antrean", icon: BellRing };
     } else if (activeIndustry === "salon") {
-      secondTab = { href: "/appointments", label: "Jadwal", icon: Calendar };
+      fourthTab = { href: "/appointments", label: "Jadwal", icon: Calendar };
     } else if (activeIndustry === "retail") {
-      secondTab = { href: "/barcode-scanner", label: "Scanner", icon: PackageCheck };
+      fourthTab = { href: "/barcode-scanner", label: "Scanner", icon: PackageCheck };
     } else if (activeIndustry === "coffeeshop") {
-      secondTab = { href: "/barista-queue", label: "Barista", icon: BellRing };
+      fourthTab = { href: "/barista-queue", label: "Barista", icon: BellRing };
     }
 
-    const third = { href: "/pos", label: "Kasir", icon: ShoppingCart, isPrimary: true };
-    const fourth = { href: "/academy", label: "Akademi", icon: GraduationCap, badge: "Baru" };
-
-    return [base, secondTab, third, fourth];
+    return [base, productsTab, third, fourthTab];
   };
 
   const NAV_TABS = getDynamicNavTabs();

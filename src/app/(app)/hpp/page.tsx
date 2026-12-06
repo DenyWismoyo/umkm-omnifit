@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
 import {
   getHppRecipes,
   saveHppRecipe,
@@ -75,6 +76,7 @@ import confetti from "canvas-confetti";
 
 export default function HppEducationPage() {
   const { user, storeOwnerUid, isTrialActive, trialDaysLeft } = useAuth();
+  const confirmAction = useConfirm();
   const activeUid = storeOwnerUid || user?.uid;
   const [activeTab, setActiveTab] = useState<string>("calculator");
   const [savedRecipes, setSavedRecipes] = useState<HppRecipe[]>([]);
@@ -439,7 +441,13 @@ export default function HppEducationPage() {
   // Delete Recipe
   const handleDeleteRecipe = async (id: string, name: string) => {
     if (!activeUid) return;
-    if (confirm(`Hapus resep HPP "${name}"?`)) {
+    const ok = await confirmAction({
+      title: "Hapus Resep HPP?",
+      description: `Resep "${name}" beserta rincian bahan dan kemasannya akan dihapus permanen.`,
+      variant: "danger",
+      confirmText: "Ya, Hapus Resep",
+    });
+    if (ok) {
       try {
         await deleteHppRecipe(activeUid, id);
         toast.success(`Resep "${name}" dihapus.`);

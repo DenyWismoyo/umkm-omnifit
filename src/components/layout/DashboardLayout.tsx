@@ -8,6 +8,7 @@ import { AppSidebar } from "./AppSidebar";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
 import { CashierShiftModal } from "@/components/pos/CashierShiftModal";
+import { NetworkStatusBanner } from "@/components/common/NetworkStatusBanner";
 import { Loader2 } from "lucide-react";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -18,13 +19,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/login");
+      router.replace("/login");
     }
   }, [user, loading, router]);
 
   if (loading) {
     return (
-      <div className="flex h-screen w-full flex-col items-center justify-center bg-slate-50">
+      <div className="flex h-dvh w-full flex-col items-center justify-center bg-slate-50">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600/10 text-emerald-600 mb-4 animate-pulse">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -43,7 +44,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-dvh flex flex-col bg-slate-50 text-slate-900">
+      {/* Offline / Reconnected Network Indicator */}
+      <NetworkStatusBanner />
+
       {/* Top Navbar with Mobile Hamburger Trigger */}
       <AppNavbar onOpenDrawer={() => setIsDrawerOpen(true)} />
 

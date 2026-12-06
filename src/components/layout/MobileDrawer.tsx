@@ -1,9 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useConfirm } from "@/context/ConfirmContext";
+import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -60,17 +62,40 @@ export function MobileDrawer({
     trialDaysLeft,
   } = useAuth();
   const { promptInstall } = usePwaInstall();
+  const confirmAction = useConfirm();
+  const touchStartXRef = useRef<number | null>(null);
+
+  // Back / Swipe-Back + Escape + Lock body scroll saat drawer terbuka
+  useOverlayBackGuard(isOpen, onClose, {
+    lockBodyScroll: true,
+    closeOnEscape: true,
+  });
 
   const isCashier = activeRole === "cashier";
   const currentIndustry = INDUSTRY_METADATA[activeIndustry] || INDUSTRY_METADATA.fnb;
   const navSections = INDUSTRY_NAV_CONFIG[activeIndustry] || INDUSTRY_NAV_CONFIG.universal;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartXRef.current;
+    const deltaX = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    // Gesture geser ke kiri minimal 60px -> tutup drawer dengan mulus
+    if (deltaX < -60) {
+      onClose();
+    }
+  };
 
   const handleSignOut = async () => {
     try {
       await signOut();
       toast.success("Berhasil logout.");
       onClose();
-      router.push("/login");
+      router.replace("/login");
     } catch {
       toast.error("Gagal logout.");
     }
@@ -87,7 +112,11 @@ export function MobileDrawer({
       />
 
       {/* Drawer Content */}
-      <div className="relative w-[85vw] max-w-xs bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-250">
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative w-[85vw] max-w-xs bg-white h-dvh shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-250 pb-[env(safe-area-inset-bottom)]"
+      >
         {/* Drawer Header with Shop & User Profile */}
         <div className="p-4 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white space-y-3 shrink-0">
           <div className="flex items-center justify-between">
@@ -261,8 +290,15 @@ export function MobileDrawer({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  if (confirm("Kembali ke Mode Pemilik Toko (Full Access)?")) {
+                onClick={async () => {
+                  const ok = await confirmAction({
+                    title: "Kembali ke Mode Pemilik?",
+                    description:
+                      "Anda akan beralih dari mode shift kasir ke akses penuh Pemilik Toko (laporan, HPP, dan pengaturan).",
+                    variant: "warning",
+                    confirmText: "Ya, Masuk Mode Owner",
+                  });
+                  if (ok) {
                     switchRoleToOwner();
                     onClose();
                     toast.info("Beralih ke Mode Pemilik Toko (Full Access).");

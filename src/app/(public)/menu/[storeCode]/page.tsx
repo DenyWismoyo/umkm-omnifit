@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, use } from "react";
+import React, { useEffect, useState, useMemo, useRef, use } from "react";
+import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import {
   getStoreByCode,
   getShopProfile,
@@ -96,6 +97,13 @@ export default function PublicMenuPage({
 
   // Dynamic Brand Customization & White-Label
   const brand = useMemo(() => resolveBrandColors(shopProfile), [shopProfile]);
+  const cartTouchStartYRef = useRef<number | null>(null);
+
+  // Back / Swipe-Back + Lock Body Scroll + Escape untuk Cart Sheet pelanggan
+  useOverlayBackGuard(isCartSheetOpen, () => setIsCartSheetOpen(false), {
+    lockBodyScroll: true,
+    closeOnEscape: true,
+  });
 
   useEffect(() => {
     async function fetchMenu() {
@@ -831,8 +839,27 @@ export default function PublicMenuPage({
 
         {/* Cart Bottom Sheet Modal */}
         {isCartSheetOpen && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex flex-col justify-end">
-            <div className="bg-slate-900 border-t border-slate-800 rounded-t-3xl p-5 max-w-md w-full mx-auto max-h-[85vh] flex flex-col space-y-3 animate-in slide-in-from-bottom duration-250">
+          <div
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-150"
+            onClick={() => setIsCartSheetOpen(false)}
+          >
+            <div
+              className="bg-slate-900 border-t border-slate-800 rounded-t-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-w-md w-full mx-auto max-h-[85dvh] flex flex-col space-y-3 animate-in slide-in-from-bottom duration-250"
+              onClick={(e) => e.stopPropagation()}
+              onTouchStart={(e) => {
+                cartTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (cartTouchStartYRef.current === null) return;
+                const deltaY = (e.changedTouches[0]?.clientY ?? 0) - cartTouchStartYRef.current;
+                cartTouchStartYRef.current = null;
+                if (deltaY > 80) setIsCartSheetOpen(false);
+              }}
+            >
+              <div
+                className="w-10 h-1 rounded-full bg-slate-700 mx-auto -mt-1 mb-0.5 cursor-pointer"
+                onClick={() => setIsCartSheetOpen(false)}
+              />
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <div className="flex items-center gap-2">
                   <ShoppingCart className="h-4 w-4" style={{ color: brand.secondary }} />
