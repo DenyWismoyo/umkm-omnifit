@@ -82,6 +82,25 @@ export interface RawMaterialDeduction {
   unit: string;
 }
 
+export interface ProductVariant {
+  id: string;
+  name: string; // e.g. "Regular", "Large", "Hot", "Iced"
+  sellingPrice: number;
+  costPrice?: number;
+  sku?: string;
+}
+
+export interface ProductModifier {
+  id: string;
+  name: string; // e.g. "Extra Shot", "Oat Milk", "Boba"
+  price: number;
+}
+
+export interface WholesaleTier {
+  minQty: number;
+  price: number; // Harga per unit jika beli >= minQty
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -99,16 +118,26 @@ export interface Product {
   isAvailable?: boolean; // Status ketersediaan menu (default: true). Jika false, menu dianggap habis/sold out sementara
   recipeId?: string; // Link ke resep HPP
   rawMaterialDeductions?: RawMaterialDeduction[]; // Pengurangan bahan baku otomatis
+  variants?: ProductVariant[]; // Varian ukuran/rasa dengan harga berbeda
+  modifiers?: ProductModifier[]; // Add-on / topping opsional
+  wholesaleTiers?: WholesaleTier[]; // Harga grosir bertingkat (Retail)
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface CartItem {
+  cartItemId?: string; // Kunci unik kombinasi productId + variant + modifiers
   product: Product;
   quantity: number;
   discount: number; // Potongan per item
   subtotal: number;
   notes?: string;
+  variantName?: string;
+  unitPrice?: number; // Harga satuan efektif (termasuk varian/modifier/grosir)
+  unitCost?: number; // Modal satuan efektif
+  modifiers?: Array<{ name: string; price: number }>;
+  stylistId?: string;
+  stylistName?: string;
 }
 
 export type PaymentMethod = "cash" | "qris" | "transfer" | "debt";
@@ -123,6 +152,10 @@ export interface TransactionItem {
   subtotal: number;
   unit: string;
   notes?: string;
+  variantName?: string;
+  modifiers?: Array<{ name: string; price: number }>;
+  stylistId?: string;
+  stylistName?: string;
 }
 
 export interface Transaction {
@@ -146,7 +179,18 @@ export interface Transaction {
   notes?: string;
   status: "completed" | "cancelled" | "debt";
   stockDeductedByClient?: boolean; // Mencegah double deduction oleh Cloud Function
+  cashierName?: string;
+  shiftId?: string;
+  promoCode?: string;
+  promoDiscount?: number;
+  stylistId?: string;
+  stylistName?: string;
+  stylistCommission?: number;
+  voidReason?: string;
+  voidedAt?: string;
+  voidedBy?: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Expense {
@@ -515,6 +559,130 @@ export interface PickupDeliveryOrder {
   driverName?: string;
   driverPhone?: string;
   notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ----------------------------------------------------------------------
+// CASHIER SHIFT / CASH DRAWER RECONCILIATION (PAKET A)
+// ----------------------------------------------------------------------
+export interface ShiftCashMovement {
+  id: string;
+  type: "in" | "out";
+  amount: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface CashierShift {
+  id: string;
+  cashierName: string;
+  role: UserRole;
+  status: "open" | "closed";
+  openedAt: string;
+  closedAt?: string;
+  openingCash: number;
+  cashSalesTotal: number;
+  nonCashSalesTotal: number;
+  cashInTotal: number;
+  cashOutTotal: number;
+  expectedCash: number;
+  actualCash?: number;
+  discrepancy?: number; // actualCash - expectedCash
+  transactionCount: number;
+  cashMovements?: ShiftCashMovement[];
+  notes?: string;
+  updatedAt?: string;
+}
+
+// ----------------------------------------------------------------------
+// OPEN BILL / HOLD CART & SPLIT BILL (PAKET C)
+// ----------------------------------------------------------------------
+export interface OpenBill {
+  id: string;
+  billNumber: string;
+  label: string; // e.g. "Meja 04 - Budi"
+  tableNumber?: string;
+  customerName?: string;
+  items: CartItem[];
+  discount: number;
+  notes?: string;
+  status: "open" | "paid" | "cancelled";
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ----------------------------------------------------------------------
+// STOCK OPNAME & KARTU STOK AUDIT LOG (PAKET C)
+// ----------------------------------------------------------------------
+export type StockLogType = "sale" | "restock" | "opname" | "void" | "adjustment";
+
+export interface StockLog {
+  id: string;
+  productId: string;
+  productName: string;
+  type: StockLogType;
+  qtyBefore: number;
+  qtyChange: number;
+  qtyAfter: number;
+  reason?: string;
+  referenceId?: string;
+  createdAt: string;
+}
+
+// ----------------------------------------------------------------------
+// PROMO, VOUCHER & BUNDLING ENGINE (PAKET D)
+// ----------------------------------------------------------------------
+export type PromoType = "percentage" | "fixed" | "buy_x_get_y";
+
+export interface PromoRule {
+  id: string;
+  name: string;
+  code?: string; // Kode voucher opsional (uppercase), kosong = promo otomatis / pilih manual
+  type: PromoType;
+  value: number; // % untuk percentage, Rp untuk fixed, atau gratis Y untuk buy_x_get_y
+  minPurchase?: number;
+  maxDiscount?: number;
+  isActive: boolean;
+  startDate?: string;
+  endDate?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+// ----------------------------------------------------------------------
+// STYLIST COMMISSION LOG (PAKET D - SALON)
+// ----------------------------------------------------------------------
+export interface StylistCommission {
+  id: string;
+  stylistId: string;
+  stylistName: string;
+  transactionId: string;
+  invoiceNumber: string;
+  serviceTotal: number;
+  commissionRate: number;
+  commissionAmount: number;
+  date: string;
+  createdAt: string;
+}
+
+// ----------------------------------------------------------------------
+// PUBLIC LAUNDRY TRACKING (NON-PII) (PAKET D - LAUNDRY)
+// ----------------------------------------------------------------------
+export interface PublicLaundryTracking {
+  trackingCode: string; // ${storeCode}_${orderNumber}
+  ownerUid: string;
+  storeCode: string;
+  storeName: string;
+  orderNumber: string;
+  customerName: string;
+  serviceType: LaundryServiceType;
+  weightKg?: number;
+  totalItems?: number;
+  totalAmount: number;
+  status: LaundryStatus;
+  notes?: string;
+  estimatedDoneAt?: string;
   createdAt: string;
   updatedAt: string;
 }

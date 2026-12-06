@@ -45,6 +45,15 @@ import {
   SalonService,
   Stylist,
   LaundryOrder,
+  LaundryStatus,
+  CashierShift,
+  ShiftCashMovement,
+  OpenBill,
+  StockLog,
+  StockLogType,
+  PromoRule,
+  StylistCommission,
+  PublicLaundryTracking,
 } from "@/types";
 import { getPlanDetails } from "@/data/subscriptionPlans";
 
@@ -1745,5 +1754,496 @@ export async function updatePickupDeliveryStatus(
     status,
     updatedAt: new Date().toISOString(),
   });
+}
+
+// ----------------------------------------------------------------------
+// PAKET A: CASHIER SHIFTS (BUKA / TUTUP LACI KASIR)
+// ----------------------------------------------------------------------
+export async function getActiveShift(uid: string): Promise<CashierShift | null> {
+  if (!uid) return null;
+  const colRef = collection(db, "users", uid, "shifts");
+  const q = query(colRef, where("status", "==", "open"), limit(1));
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...d.data() } as CashierShift;
+}
+
+export async function getShifts(uid: string, limitCount = 30): Promise<CashierShift[]> {
+  if (!uid) return [];
+  const colRef = collection(db, "users", uid, "shifts");
+  const q = query(colRef, orderBy("openedAt", "desc"), limit(limitCount));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as CashierShift));
+}
+
+export async function openCashierShift(
+  uid: string,
+  params: { cashierName: string; role: "owner" | "cashier" | "supervisor"; openingCash: number; notes?: string }
+): Promise<CashierShift> {
+  if (!uid) throw new Error("UID toko tidak valid.");
+  const now = new Date().toISOString();
+  const openingCash = Math.max(0, Number(params.openingCash) || 0);
+  const payload = sanitizeForFirestore({
+    cashierName: params.cashierName.trim() || "Kasir",
+    role: params.role,
+    status: "open",
+    openedAt: now,
+    openingCash,
+    cashSalesTotal: 0,
+    nonCashSalesTotal: 0,
+    cashInTotal: 0,
+    cashOutTotal: 0,
+    expectedCash: openingCash,
+    transactionCount: 0,
+    cashMovements: [],
+    notes: params.notes?.trim() || "",
+    createdAt: now,
+    updatedAt: now,
+  });
+  const colRef = collection(db, "users", uid, "shifts");
+  const res = await addDoc(colRef, payload);
+  return { id: res.id, ...payload } as CashierShift;
+}
+
+export async function addShiftCashMovement(
+  uid: string,
+  shiftId: string,
+  movement: { type: "in" | "out"; amount: number; reason: string }
+): Promise<void> {
+  if (!uid || !shiftId) throw new Error("Shift aktif tidak valid.");
+  const amt = Math.max(0, Number(movement.amount) || 0);
+  if (amt <= 0) throw new Error("Nominal kas harus lebih dari 0.");
+
+  const shiftRef = doc(db, "users", uid, "shifts", shiftId);
+  const snap = await getDoc(shiftRef);
+  if (!snap.exists()) throw new Error("Data shift tidak ditemukan.");
+  const current = snap.data() as CashierShift;
+
+  const entry: ShiftCashMovement = {
+    id: `mv_${Date.now()}`,
+    type: movement.type,
+    amount: amt,
+    reason: movement.reason.trim() || (movement.type === "in" ? "Kas Masuk" : "Kas Keluar"),
+    createdAt: new Date().toISOString(),
+  };
+
+  const newCashIn = (Number(current.cashInTotal) || 0) + (movement.type === "in" ? amt : 0);
+  const newCashOut = (Number(current.cashOutTotal) || 0) + (movement.type === "out" ? amt : 0);
+  const expectedCash =
+    (Number(current.openingCash) || 0) +
+    (Number(current.cashSalesTotal) || 0) +
+    newCashIn -
+    newCashOut;
+
+  await updateDoc(shiftRef, {
+    cashInTotal: newCashIn,
+    cashOutTotal: newCashOut,
+    expectedCash,
+    cashMovements: arrayUnion(entry),
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function recordShiftSale(
+  uid: string,
+  shiftId: string,
+  paymentMethod: string,
+  totalAmount: number
+): Promise<void> {
+  if (!uid || !shiftId) return;
+  const shiftRef = doc(db, "users", uid, "shifts", shiftId);
+  const isCash = paymentMethod === "cash";
+  await updateDoc(shiftRef, {
+    cashSalesTotal: increment(isCash ? totalAmount : 0),
+    nonCashSalesTotal: increment(isCash ? 0 : totalAmount),
+    expectedCash: increment(isCash ? totalAmount : 0),
+    transactionCount: increment(1),
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function closeCashierShift(
+  uid: string,
+  shiftId: string,
+  params: { actualCash: number; notes?: string }
+): Promise<CashierShift> {
+  if (!uid || !shiftId) throw new Error("Shift aktif tidak valid.");
+  const shiftRef = doc(db, "users", uid, "shifts", shiftId);
+  const snap = await getDoc(shiftRef);
+  if (!snap.exists()) throw new Error("Data shift tidak ditemukan.");
+  const current = snap.data() as CashierShift;
+
+  const expectedCash =
+    (Number(current.openingCash) || 0) +
+    (Number(current.cashSalesTotal) || 0) +
+    (Number(current.cashInTotal) || 0) -
+    (Number(current.cashOutTotal) || 0);
+  const actualCash = Math.max(0, Number(params.actualCash) || 0);
+  const discrepancy = actualCash - expectedCash;
+  const now = new Date().toISOString();
+
+  const updatePayload = sanitizeForFirestore({
+    status: "closed",
+    closedAt: now,
+    expectedCash,
+    actualCash,
+    discrepancy,
+    notes: params.notes?.trim() || current.notes || "",
+    updatedAt: now,
+  });
+
+  await updateDoc(shiftRef, updatePayload);
+  return { ...current, ...updatePayload, id: shiftId } as CashierShift;
+}
+
+// ----------------------------------------------------------------------
+// PAKET A: VOID / REFUND TRANSAKSI + AUTO RESTORE STOK
+// ----------------------------------------------------------------------
+export async function voidTransaction(
+  uid: string,
+  trx: Transaction,
+  reason: string,
+  voidedBy: string
+): Promise<void> {
+  if (!uid || !trx.id) throw new Error("Transaksi tidak valid.");
+  if (trx.status === "cancelled") throw new Error("Transaksi ini sudah dibatalkan sebelumnya.");
+
+  const now = new Date().toISOString();
+  const batch = writeBatch(db);
+
+  // 1. Update status transaksi menjadi cancelled (field finansial inti tetap immutable)
+  const trxRef = doc(db, "users", uid, "transactions", trx.id);
+  batch.update(trxRef, {
+    status: "cancelled",
+    voidReason: reason.trim() || "Dibatalkan / Retur oleh Owner",
+    voidedAt: now,
+    voidedBy: voidedBy.trim() || "Owner",
+    updatedAt: now,
+  });
+
+  // 2. Kembalikan stok setiap produk & catat ke stock_logs
+  const logsCol = collection(db, "users", uid, "stock_logs");
+  for (const item of trx.items || []) {
+    if (!item.productId) continue;
+    const prodRef = doc(db, "users", uid, "products", item.productId);
+    const prodSnap = await getDoc(prodRef);
+    if (prodSnap.exists()) {
+      const currentStock = Number(prodSnap.data()?.stock) || 0;
+      const qtyRestored = Number(item.quantity) || 0;
+      if (qtyRestored > 0) {
+        batch.update(prodRef, {
+          stock: increment(qtyRestored),
+          updatedAt: now,
+        });
+        const logRef = doc(logsCol);
+        batch.set(
+          logRef,
+          sanitizeForFirestore({
+            productId: item.productId,
+            productName: item.productName,
+            type: "void",
+            qtyBefore: currentStock,
+            qtyChange: qtyRestored,
+            qtyAfter: currentStock + qtyRestored,
+            reason: `Void ${trx.invoiceNumber}: ${reason.trim() || "Retur"}`,
+            referenceId: trx.id,
+            createdAt: now,
+          })
+        );
+      }
+    }
+  }
+
+  // 3. Jika transaksi sebelumnya Kasbon/Piutang, kurangi piutang pelanggan
+  if (trx.paymentMethod === "debt" && trx.customerId) {
+    const custRef = doc(db, "users", uid, "customers", trx.customerId);
+    const custSnap = await getDoc(custRef);
+    if (custSnap.exists()) {
+      const currentDebt = Number(custSnap.data()?.totalDebt) || 0;
+      const newDebt = Math.max(0, currentDebt - (Number(trx.totalAmount) || 0));
+      batch.update(custRef, {
+        totalDebt: newDebt,
+        updatedAt: now,
+      });
+    }
+  }
+
+  await batch.commit();
+}
+
+// ----------------------------------------------------------------------
+// PAKET C: OPEN BILLS (HOLD CART & SPLIT BILL)
+// ----------------------------------------------------------------------
+export function subscribeOpenBills(
+  uid: string,
+  callback: (bills: OpenBill[]) => void
+): Unsubscribe {
+  if (!uid) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, "users", uid, "open_bills"),
+    where("status", "==", "open"),
+    orderBy("updatedAt", "desc")
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      callback(snap.docs.map((d) => ({ id: d.id, ...d.data() } as OpenBill)));
+    },
+    (err) => console.error("Failed subscribing open_bills:", err)
+  );
+}
+
+export async function createOpenBill(
+  uid: string,
+  data: Omit<OpenBill, "id" | "createdAt" | "updatedAt">
+): Promise<OpenBill> {
+  if (!uid) throw new Error("UID toko tidak valid.");
+  const now = new Date().toISOString();
+  const payload = sanitizeForFirestore({
+    ...data,
+    status: data.status || "open",
+    createdAt: now,
+    updatedAt: now,
+  });
+  const res = await addDoc(collection(db, "users", uid, "open_bills"), payload);
+  return { id: res.id, ...payload } as OpenBill;
+}
+
+export async function updateOpenBill(
+  uid: string,
+  billId: string,
+  updates: Partial<OpenBill>
+): Promise<void> {
+  if (!uid || !billId) return;
+  const ref = doc(db, "users", uid, "open_bills", billId);
+  await updateDoc(
+    ref,
+    sanitizeForFirestore({
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    })
+  );
+}
+
+export async function deleteOpenBill(uid: string, billId: string): Promise<void> {
+  if (!uid || !billId) return;
+  await deleteDoc(doc(db, "users", uid, "open_bills", billId));
+}
+
+// ----------------------------------------------------------------------
+// PAKET C: STOCK LOGS & STOCK OPNAME (KARTU STOK)
+// ----------------------------------------------------------------------
+export async function getStockLogs(uid: string, limitCount = 200): Promise<StockLog[]> {
+  if (!uid) return [];
+  const q = query(
+    collection(db, "users", uid, "stock_logs"),
+    orderBy("createdAt", "desc"),
+    limit(limitCount)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as StockLog));
+}
+
+export async function addStockLog(
+  uid: string,
+  log: Omit<StockLog, "id" | "createdAt">
+): Promise<void> {
+  if (!uid) return;
+  await addDoc(
+    collection(db, "users", uid, "stock_logs"),
+    sanitizeForFirestore({
+      ...log,
+      createdAt: new Date().toISOString(),
+    })
+  );
+}
+
+export async function applyStockOpnameBatch(
+  uid: string,
+  adjustments: Array<{
+    productId: string;
+    productName: string;
+    qtyBefore: number;
+    qtyAfter: number;
+    reason: string;
+  }>
+): Promise<number> {
+  if (!uid) throw new Error("UID toko tidak valid.");
+  const changed = adjustments.filter((a) => a.qtyAfter !== a.qtyBefore);
+  if (changed.length === 0) return 0;
+
+  const now = new Date().toISOString();
+  const batch = writeBatch(db);
+  const logsCol = collection(db, "users", uid, "stock_logs");
+
+  for (const adj of changed) {
+    const prodRef = doc(db, "users", uid, "products", adj.productId);
+    batch.update(prodRef, {
+      stock: Math.max(0, Number(adj.qtyAfter) || 0),
+      updatedAt: now,
+    });
+    const logRef = doc(logsCol);
+    batch.set(
+      logRef,
+      sanitizeForFirestore({
+        productId: adj.productId,
+        productName: adj.productName,
+        type: "opname" as StockLogType,
+        qtyBefore: adj.qtyBefore,
+        qtyChange: adj.qtyAfter - adj.qtyBefore,
+        qtyAfter: Math.max(0, adj.qtyAfter),
+        reason: adj.reason.trim() || "Stock Opname Fisik",
+        createdAt: now,
+      })
+    );
+  }
+
+  await batch.commit();
+  return changed.length;
+}
+
+// ----------------------------------------------------------------------
+// PAKET D: PROMOS & VOUCHERS
+// ----------------------------------------------------------------------
+export async function getPromos(uid: string): Promise<PromoRule[]> {
+  if (!uid) return [];
+  const q = query(collection(db, "users", uid, "promos"), orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as PromoRule));
+}
+
+export async function createPromo(
+  uid: string,
+  data: Omit<PromoRule, "id" | "createdAt" | "updatedAt">
+): Promise<PromoRule> {
+  if (!uid) throw new Error("UID toko tidak valid.");
+  const now = new Date().toISOString();
+  const payload = sanitizeForFirestore({
+    ...data,
+    code: data.code ? data.code.trim().toUpperCase() : undefined,
+    value: Math.max(0, Number(data.value) || 0),
+    minPurchase: data.minPurchase ? Math.max(0, Number(data.minPurchase)) : 0,
+    maxDiscount: data.maxDiscount ? Math.max(0, Number(data.maxDiscount)) : 0,
+    isActive: data.isActive !== false,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const res = await addDoc(collection(db, "users", uid, "promos"), payload);
+  return { id: res.id, ...payload } as PromoRule;
+}
+
+export async function updatePromo(
+  uid: string,
+  promoId: string,
+  updates: Partial<PromoRule>
+): Promise<void> {
+  if (!uid || !promoId) return;
+  await updateDoc(
+    doc(db, "users", uid, "promos", promoId),
+    sanitizeForFirestore({
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    })
+  );
+}
+
+export async function deletePromo(uid: string, promoId: string): Promise<void> {
+  if (!uid || !promoId) return;
+  await deleteDoc(doc(db, "users", uid, "promos", promoId));
+}
+
+// ----------------------------------------------------------------------
+// PAKET D: STYLIST COMMISSIONS (SALON AUTO-KOMISI)
+// ----------------------------------------------------------------------
+export async function getStylistCommissions(
+  uid: string,
+  limitCount = 200
+): Promise<StylistCommission[]> {
+  if (!uid) return [];
+  const q = query(
+    collection(db, "users", uid, "stylist_commissions"),
+    orderBy("createdAt", "desc"),
+    limit(limitCount)
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as StylistCommission));
+}
+
+export async function recordStylistCommission(
+  uid: string,
+  data: Omit<StylistCommission, "id" | "createdAt">
+): Promise<void> {
+  if (!uid) return;
+  await addDoc(
+    collection(db, "users", uid, "stylist_commissions"),
+    sanitizeForFirestore({
+      ...data,
+      createdAt: new Date().toISOString(),
+    })
+  );
+}
+
+// ----------------------------------------------------------------------
+// PAKET D: PUBLIC LAUNDRY TRACKING (NON-PII)
+// ----------------------------------------------------------------------
+export async function syncPublicLaundryTracking(params: {
+  ownerUid: string;
+  storeCode: string;
+  storeName: string;
+  order: Pick<
+    LaundryOrder,
+    | "orderNumber"
+    | "customerName"
+    | "serviceType"
+    | "weightKg"
+    | "totalItems"
+    | "totalAmount"
+    | "status"
+    | "notes"
+    | "estimatedDoneAt"
+  >;
+}): Promise<string> {
+  const safeStore = params.storeCode.trim().toUpperCase();
+  const safeOrder = params.order.orderNumber.trim().toUpperCase();
+  const trackingCode = `${safeStore}_${safeOrder}`;
+  const now = new Date().toISOString();
+
+  const payload = sanitizeForFirestore({
+    trackingCode,
+    ownerUid: params.ownerUid,
+    storeCode: safeStore,
+    storeName: params.storeName || "Laundry UMKM",
+    orderNumber: safeOrder,
+    customerName: params.order.customerName,
+    serviceType: params.order.serviceType,
+    weightKg: params.order.weightKg,
+    totalItems: params.order.totalItems,
+    totalAmount: Number(params.order.totalAmount) || 0,
+    status: params.order.status as LaundryStatus,
+    notes: params.order.notes || "",
+    estimatedDoneAt: params.order.estimatedDoneAt || "",
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  await setDoc(doc(db, "public_laundry_tracking", trackingCode), payload, { merge: true });
+  return trackingCode;
+}
+
+export async function getPublicLaundryTracking(
+  storeCode: string,
+  orderNumber: string
+): Promise<PublicLaundryTracking | null> {
+  const safeStore = storeCode.trim().toUpperCase();
+  const safeOrder = orderNumber.trim().toUpperCase();
+  if (!safeStore || !safeOrder) return null;
+  const trackingCode = `${safeStore}_${safeOrder}`;
+  const snap = await getDoc(doc(db, "public_laundry_tracking", trackingCode));
+  if (!snap.exists()) return null;
+  return { trackingCode, ...snap.data() } as PublicLaundryTracking;
 }
 

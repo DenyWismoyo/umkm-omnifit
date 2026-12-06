@@ -23,6 +23,7 @@ export const PUBLIC_ROUTES = [
   "/menu",
   "/display",
   "/checkout",
+  "/track",
   "/api/auth/session",
   "/api/payment/webhook",
 ];
@@ -35,6 +36,7 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermissionRule> = {
   "/menu": { isPublic: true },
   "/display": { isPublic: true },
   "/checkout": { isPublic: true },
+  "/track": { isPublic: true },
 
   // Core POS & Produk (Tersedia untuk semua paket: Basic, Pro, Enterprise & Trial)
   "/pos": {

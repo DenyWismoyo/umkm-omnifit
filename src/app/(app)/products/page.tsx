@@ -24,6 +24,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ProductFormDialog, ProductFormValues } from "@/components/products/ProductFormDialog";
 import { BatchImportProductsDialog } from "@/components/products/BatchImportProductsDialog";
+import { StockOpnameModal } from "@/components/products/StockOpnameModal";
+import { BarcodeLabelPrintModal } from "@/components/products/BarcodeLabelPrintModal";
+import { ClipboardCheck, Barcode } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -55,7 +58,7 @@ import {
 import { toast } from "sonner";
 
 export default function ProductsPage() {
-  const { user, storeOwnerUid } = useAuth();
+  const { user, storeOwnerUid, shopProfile } = useAuth();
   const confirmAction = useConfirm();
   const activeUid = storeOwnerUid || user?.uid;
   const [products, setProducts] = useState<Product[]>([]);
@@ -103,8 +106,10 @@ export default function ProductsPage() {
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
 
-  // AI Batch Import Modal
+  // AI Batch Import Modal + Opname & Label Print
   const [isBatchImportOpen, setIsBatchImportOpen] = useState(false);
+  const [isOpnameOpen, setIsOpnameOpen] = useState(false);
+  const [isBarcodePrintOpen, setIsBarcodePrintOpen] = useState(false);
 
   const loadData = async () => {
     if (!activeUid) return;
@@ -324,6 +329,11 @@ export default function ProductsPage() {
       ...(data.categoryId ? { categoryId: data.categoryId } : {}),
       ...(data.description?.trim() ? { description: data.description.trim() } : {}),
       ...(data.imageUrl?.trim() ? { imageUrl: data.imageUrl.trim() } : {}),
+      ...(data.variants && data.variants.length > 0 ? { variants: data.variants } : {}),
+      ...(data.modifiers && data.modifiers.length > 0 ? { modifiers: data.modifiers } : {}),
+      ...(data.wholesaleTiers && data.wholesaleTiers.length > 0
+        ? { wholesaleTiers: data.wholesaleTiers }
+        : {}),
     };
 
     if (editingProduct) {
@@ -460,6 +470,27 @@ export default function ProductsPage() {
               >
                 <Layers className="h-4 w-4 text-slate-600" />
                 <span>Kategori</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsOpnameOpen(true)}
+                className="touch-press gap-1.5 text-xs h-9"
+              >
+                <ClipboardCheck className="h-4 w-4 text-indigo-600" />
+                <span className="hidden sm:inline">Opname</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsBarcodePrintOpen(true)}
+                className="touch-press gap-1.5 text-xs h-9"
+                title="Cetak Label Harga & Barcode"
+              >
+                <Barcode className="h-4 w-4 text-slate-600" />
+                <span className="hidden sm:inline">Label</span>
               </Button>
 
               <Button
@@ -1097,6 +1128,23 @@ export default function ProductsPage() {
         activeUid={activeUid}
         categories={categories}
         onSaved={loadData}
+      />
+
+      {/* Stock Opname & Kartu Stok Modal */}
+      <StockOpnameModal
+        open={isOpnameOpen}
+        onOpenChange={setIsOpnameOpen}
+        activeUid={activeUid}
+        products={products}
+        onSaved={loadData}
+      />
+
+      {/* Barcode & Price Label Print Modal */}
+      <BarcodeLabelPrintModal
+        open={isBarcodePrintOpen}
+        onOpenChange={setIsBarcodePrintOpen}
+        products={products}
+        shopName={shopProfile?.shopName}
       />
     </DashboardLayout>
   );

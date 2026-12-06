@@ -23,6 +23,8 @@ import {
 import { toast } from "sonner";
 import { DataTable } from "@/components/shared/data-display/DataTable";
 import { ExpenseFormDialog, ExpenseFormValues } from "@/components/expenses/ExpenseFormDialog";
+import { AiScanReceiptDialog } from "@/components/expenses/AiScanReceiptDialog";
+import { Sparkles } from "lucide-react";
 import { ColumnDef } from "@tanstack/react-table";
 
 export default function ExpensesPage() {
@@ -34,6 +36,7 @@ export default function ExpensesPage() {
 
   // Form Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAiScanOpen, setIsAiScanOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   // Month Filter
@@ -201,18 +204,29 @@ export default function ExpensesPage() {
             title="Pencatatan Biaya & Pengeluaran"
             description="Catat setiap beban operasional usaha agar perhitungan laba bersih akurat."
             actions={
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => {
-                  setEditingExpense(null);
-                  setIsModalOpen(true);
-                }}
-                className="touch-press gap-2 h-9 text-xs font-bold shadow-xs bg-rose-600 hover:bg-rose-700 text-white"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Catat Pengeluaran</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsAiScanOpen(true)}
+                  className="touch-press gap-1.5 h-9 text-xs font-bold border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100"
+                >
+                  <Sparkles className="h-4 w-4 text-emerald-600" />
+                  <span>Scan Nota AI</span>
+                </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    setEditingExpense(null);
+                    setIsModalOpen(true);
+                  }}
+                  className="touch-press gap-2 h-9 text-xs font-bold shadow-xs bg-rose-600 hover:bg-rose-700 text-white"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Catat Pengeluaran</span>
+                </Button>
+              </div>
             }
           />
 
@@ -298,6 +312,13 @@ export default function ExpensesPage() {
           }}
           initialData={editingExpense}
           onSave={handleSaveExpense}
+        />
+
+        <AiScanReceiptDialog
+          open={isAiScanOpen}
+          onOpenChange={setIsAiScanOpen}
+          activeUid={activeUid}
+          onSaved={loadExpenses}
         />
       </FeatureGate>
     </DashboardLayout>

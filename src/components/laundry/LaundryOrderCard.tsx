@@ -5,15 +5,57 @@ import { useRouter } from "next/navigation";
 import { LaundryOrder } from "@/types";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/utils";
-import { Shirt, CheckCircle2, ShoppingCart } from "lucide-react";
+import { Shirt, CheckCircle2, ShoppingCart, MessageSquare } from "lucide-react";
 
 interface LaundryOrderCardProps {
   order: LaundryOrder;
   onUpdateStatus: (orderId: string, status: string) => void;
+  storeCode?: string;
+  shopName?: string;
 }
 
-export function LaundryOrderCard({ order, onUpdateStatus }: LaundryOrderCardProps) {
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Antrean Masuk",
+  washing: "Sedang Dicuci",
+  ironing: "Sedang Disetrika & Dilipat",
+  ready: "SUDAH SELESAI & SIAP DIAMBIL",
+  completed: "Selesai Diambil",
+};
+
+export function LaundryOrderCard({
+  order,
+  onUpdateStatus,
+  storeCode,
+  shopName,
+}: LaundryOrderCardProps) {
   const router = useRouter();
+
+  const handleSendWhatsApp = () => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://umkm.omnifit.cloud";
+    const trackUrl = storeCode
+      ? `${origin}/track/${encodeURIComponent(storeCode)}/${encodeURIComponent(order.orderNumber)}`
+      : "";
+    const statusText = STATUS_LABELS[order.status] || order.status;
+    const msg =
+      `Halo *${order.customerName}* 👋\n` +
+      `Update cucian Anda di *${shopName || "Laundry Kami"}*:\n\n` +
+      `• No. Nota: *#${order.orderNumber}*\n` +
+      `• Layanan: ${order.serviceType.toUpperCase()} (${
+        order.serviceType === "kiloan" ? `${order.weightKg || 1} Kg` : `${order.totalItems || 1} Pcs`
+      })\n` +
+      `• Status: *${statusText}*\n` +
+      `• Total Tagihan: *${formatRupiah(order.totalAmount)}*\n` +
+      (trackUrl ? `\nPantau status real-time di:\n${trackUrl}\n` : "") +
+      `\nTerima kasih telah mempercayakan cucian Anda kepada kami!`;
+
+    const cleanPhone = (order.customerPhone || "").replace(/\D/g, "");
+    const phone62 = cleanPhone.startsWith("0") ? `62${cleanPhone.slice(1)}` : cleanPhone;
+    const waUrl = phone62
+      ? `https://api.whatsapp.com/send?phone=${phone62}&text=${encodeURIComponent(msg)}`
+      : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+    window.open(waUrl, "_blank");
+  };
   
   const isPending = order.status === "pending";
   const isWashing = order.status === "washing";
@@ -61,7 +103,20 @@ export function LaundryOrderCard({ order, onUpdateStatus }: LaundryOrderCardProp
       )}
 
       {/* Action Buttons */}
-      <div className="flex items-center justify-end pt-1 border-t border-slate-100 gap-2">
+      <div className="flex items-center justify-between pt-1 border-t border-slate-100 gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={handleSendWhatsApp}
+          title="Kirim Status & Link Tracking ke WhatsApp Pelanggan"
+          className="h-7 px-2 text-[10px] font-bold border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 rounded-xl gap-1"
+        >
+          <MessageSquare className="h-3 w-3" />
+          <span>WA</span>
+        </Button>
+
+        <div className="flex items-center gap-1.5">
         {isPending && (
           <Button
             type="button"
@@ -102,6 +157,7 @@ export function LaundryOrderCard({ order, onUpdateStatus }: LaundryOrderCardProp
             <ShoppingCart className="h-3 w-3 mr-1" /> Bayar / Ambil
           </Button>
         )}
+        </div>
       </div>
     </div>
   );

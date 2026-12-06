@@ -15,13 +15,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
 import { SearchableSelect } from "@/components/shared/forms/SearchableSelect";
-import { Product, Category } from "@/types";
+import { Product, Category, ProductVariant, ProductModifier, WholesaleTier } from "@/types";
 import { formatRupiah } from "@/lib/utils";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageCompressor";
 import { storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { Upload, X, Loader2, Image as ImageIcon } from "lucide-react";
+import { Upload, X, Loader2, Image as ImageIcon, Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 
 const safeNumber = (minVal: number, msg: string) =>
   z.preprocess(
@@ -53,7 +53,11 @@ const productSchema = z
     path: ["sellingPrice"],
   });
 
-export type ProductFormValues = z.infer<typeof productSchema>;
+export type ProductFormValues = z.infer<typeof productSchema> & {
+  variants?: ProductVariant[];
+  modifiers?: ProductModifier[];
+  wholesaleTiers?: WholesaleTier[];
+};
 
 interface ProductFormDialogProps {
   isOpen: boolean;
@@ -73,6 +77,10 @@ export function ProductFormDialog({
   activeUid,
 }: ProductFormDialogProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [showAdvancedPricing, setShowAdvancedPricing] = useState(false);
+  const [variants, setVariants] = useState<ProductVariant[]>([]);
+  const [modifiers, setModifiers] = useState<ProductModifier[]>([]);
+  const [wholesaleTiers, setWholesaleTiers] = useState<WholesaleTier[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -124,6 +132,16 @@ export function ProductFormDialog({
         imageUrl: initialData.imageUrl || "",
         isAvailable: initialData.isAvailable ?? true,
       });
+      setVariants(initialData.variants || []);
+      setModifiers(initialData.modifiers || []);
+      setWholesaleTiers(initialData.wholesaleTiers || []);
+      setShowAdvancedPricing(
+        Boolean(
+          (initialData.variants && initialData.variants.length > 0) ||
+            (initialData.modifiers && initialData.modifiers.length > 0) ||
+            (initialData.wholesaleTiers && initialData.wholesaleTiers.length > 0)
+        )
+      );
     } else if (isOpen) {
       reset({
         name: "",
@@ -139,6 +157,10 @@ export function ProductFormDialog({
         imageUrl: "",
         isAvailable: true,
       });
+      setVariants([]);
+      setModifiers([]);
+      setWholesaleTiers([]);
+      setShowAdvancedPricing(false);
     }
   }, [isOpen, initialData, reset, categories]);
 
@@ -151,7 +173,15 @@ export function ProductFormDialog({
 
   const onSubmit = async (data: ProductFormValues) => {
     try {
-      await onSave(data);
+      const cleanVariants = variants.filter((v) => v.name.trim() && v.sellingPrice >= 0);
+      const cleanModifiers = modifiers.filter((m) => m.name.trim() && m.price >= 0);
+      const cleanWholesale = wholesaleTiers.filter((w) => w.minQty >= 2 && w.price > 0);
+      await onSave({
+        ...data,
+        variants: cleanVariants,
+        modifiers: cleanModifiers,
+        wholesaleTiers: cleanWholesale,
+      });
       onClose();
     } catch (err: any) {
       console.error("Error saving product:", err);
@@ -362,6 +392,202 @@ export function ProductFormDialog({
             <div className="space-y-1 md:col-span-2">
               <label className="text-xs font-semibold text-slate-700">Deskripsi (Opsional)</label>
               <Input {...register("description")} placeholder="Deskripsi singkat produk" className="h-10 text-sm bg-slate-50" />
+            </div>
+
+            {/* Accordion: Varian, Topping & Harga Grosir */}
+            <div className="md:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedPricing((v) => !v)}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-extrabold text-slate-800 hover:bg-slate-100/70"
+              >
+                <span>
+                  Varian, Topping / Add-on & Harga Grosir ({variants.length + modifiers.length + wholesaleTiers.length})
+                </span>
+                {showAdvancedPricing ? (
+                  <ChevronUp className="h-4 w-4 text-slate-500" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-slate-500" />
+                )}
+              </button>
+
+              {showAdvancedPricing && (
+                <div className="p-3.5 border-t border-slate-200 bg-white space-y-4 text-xs">
+                  {/* Varian */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-700">Varian (Ukuran / Rasa)</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] gap-1"
+                        onClick={() =>
+                          setVariants((prev) => [
+                            ...prev,
+                            { id: `var_${Date.now()}`, name: "", sellingPrice: watchedSelling || 0 },
+                          ])
+                        }
+                      >
+                        <Plus className="h-3 w-3" /> Varian
+                      </Button>
+                    </div>
+                    {variants.map((v, idx) => (
+                      <div key={v.id} className="grid grid-cols-12 gap-1.5 items-center">
+                        <Input
+                          value={v.name}
+                          onChange={(e) =>
+                            setVariants((prev) =>
+                              prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x))
+                            )
+                          }
+                          placeholder="Mis. Regular / Large"
+                          className="col-span-6 h-8 text-xs"
+                        />
+                        <Input
+                          type="number"
+                          min={0}
+                          value={v.sellingPrice || ""}
+                          onChange={(e) =>
+                            setVariants((prev) =>
+                              prev.map((x, i) =>
+                                i === idx ? { ...x, sellingPrice: Number(e.target.value) || 0 } : x
+                              )
+                            )
+                          }
+                          placeholder="Harga Rp"
+                          className="col-span-5 h-8 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
+                          className="col-span-1 flex justify-center text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Modifiers / Topping */}
+                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-700">Topping / Add-on Opsional</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] gap-1"
+                        onClick={() =>
+                          setModifiers((prev) => [
+                            ...prev,
+                            { id: `mod_${Date.now()}`, name: "", price: 3000 },
+                          ])
+                        }
+                      >
+                        <Plus className="h-3 w-3" /> Topping
+                      </Button>
+                    </div>
+                    {modifiers.map((m, idx) => (
+                      <div key={m.id} className="grid grid-cols-12 gap-1.5 items-center">
+                        <Input
+                          value={m.name}
+                          onChange={(e) =>
+                            setModifiers((prev) =>
+                              prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x))
+                            )
+                          }
+                          placeholder="Mis. Extra Shot / Boba"
+                          className="col-span-6 h-8 text-xs"
+                        />
+                        <Input
+                          type="number"
+                          min={0}
+                          value={m.price || ""}
+                          onChange={(e) =>
+                            setModifiers((prev) =>
+                              prev.map((x, i) =>
+                                i === idx ? { ...x, price: Number(e.target.value) || 0 } : x
+                              )
+                            )
+                          }
+                          placeholder="+Harga Rp"
+                          className="col-span-5 h-8 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setModifiers((prev) => prev.filter((_, i) => i !== idx))}
+                          className="col-span-1 flex justify-center text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Harga Grosir */}
+                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-700">Harga Grosir Bertingkat</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px] gap-1"
+                        onClick={() =>
+                          setWholesaleTiers((prev) => [
+                            ...prev,
+                            { minQty: 6, price: Math.max(0, (watchedSelling || 0) - 1000) },
+                          ])
+                        }
+                      >
+                        <Plus className="h-3 w-3" /> Tier Grosir
+                      </Button>
+                    </div>
+                    {wholesaleTiers.map((w, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                        <Input
+                          type="number"
+                          min={2}
+                          value={w.minQty || ""}
+                          onChange={(e) =>
+                            setWholesaleTiers((prev) =>
+                              prev.map((x, i) =>
+                                i === idx ? { ...x, minQty: Math.max(2, Number(e.target.value) || 2) } : x
+                              )
+                            )
+                          }
+                          placeholder="Min Qty"
+                          className="col-span-5 h-8 text-xs"
+                        />
+                        <Input
+                          type="number"
+                          min={0}
+                          value={w.price || ""}
+                          onChange={(e) =>
+                            setWholesaleTiers((prev) =>
+                              prev.map((x, i) =>
+                                i === idx ? { ...x, price: Number(e.target.value) || 0 } : x
+                              )
+                            )
+                          }
+                          placeholder="Harga/unit Rp"
+                          className="col-span-6 h-8 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setWholesaleTiers((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="col-span-1 flex justify-center text-slate-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

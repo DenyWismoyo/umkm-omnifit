@@ -28,7 +28,7 @@ import {
   Settings,
   ExternalLink,
 } from "lucide-react";
-import { CartItem, Customer, PaymentMethod, ShopProfile, Transaction } from "@/types";
+import { CartItem, Customer, IndustryPack, PaymentMethod, ShopProfile, Stylist, Transaction } from "@/types";
 import { formatRupiah, generateInvoiceNumber } from "@/lib/utils";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
@@ -47,7 +47,13 @@ interface CheckoutModalProps {
   userId: string;
   shopProfile: ShopProfile | null;
   onProcessCheckout: (trxData: Omit<Transaction, "id">) => Promise<Transaction>;
-  onSuccess: (completedTrx: Transaction) => void;
+  onSuccess: (completedTrx: Transaction, customerPhone?: string) => void;
+  cashierName?: string;
+  activeShiftId?: string;
+  promoCode?: string;
+  promoDiscount?: number;
+  stylists?: Stylist[];
+  activeIndustry?: IndustryPack;
 }
 
 export function CheckoutModal({
@@ -64,10 +70,17 @@ export function CheckoutModal({
   shopProfile,
   onProcessCheckout,
   onSuccess,
+  cashierName,
+  activeShiftId,
+  promoCode,
+  promoDiscount,
+  stylists = [],
+  activeIndustry,
 }: CheckoutModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountPaidInput, setAmountPaidInput] = useState<string>(totalAmount.toString());
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [selectedStylistId, setSelectedStylistId] = useState<string>("");
   const [newCustomerName, setNewCustomerName] = useState<string>("");
   const [newCustomerPhone, setNewCustomerPhone] = useState<string>("");
   const [isAddingNewCustomer, setIsAddingNewCustomer] = useState<boolean>(false);
@@ -79,6 +92,7 @@ export function CheckoutModal({
       setAmountPaidInput(totalAmount.toString());
       setPaymentMethod("cash");
       setSelectedCustomerId("");
+      setSelectedStylistId("");
       setIsAddingNewCustomer(false);
       setNotes("");
     }
@@ -143,7 +157,7 @@ export function CheckoutModal({
 
       // Hitung total harga pokok / modal untuk laba kotor
       const totalCost = cart.reduce(
-        (acc, item) => acc + (item.product.costPrice || 0) * item.quantity,
+        (acc, item) => acc + (item.unitCost ?? item.product.costPrice ?? 0) * item.quantity,
         0
       );
       const grossProfit = totalAmount - totalCost;
@@ -151,19 +165,33 @@ export function CheckoutModal({
       const finalAmountPaid = paymentMethod === "cash" ? numAmountPaid : totalAmount;
       const finalChange = paymentMethod === "cash" ? Math.max(0, numAmountPaid - totalAmount) : 0;
 
+      const selectedStylist = stylists.find((s) => s.id === selectedStylistId);
+      const stylistCommission = selectedStylist
+        ? Math.round((totalAmount * (selectedStylist.commissionRate || 0)) / 100)
+        : undefined;
+
+      let resolvedCustomerPhone: string | undefined;
+      if (isAddingNewCustomer && newCustomerPhone.trim()) {
+        resolvedCustomerPhone = newCustomerPhone.trim();
+      } else if (customerId) {
+        resolvedCustomerPhone = customers.find((c) => c.id === customerId)?.phone;
+      }
+
       const trxPayload: Omit<Transaction, "id"> = {
         invoiceNumber: generateInvoiceNumber("POS"),
         date: new Date().toISOString(),
         items: cart.map((it) => ({
           productId: it.product.id,
           productName: it.product.name,
-          costPrice: it.product.costPrice || 0,
-          sellingPrice: it.product.sellingPrice || 0,
+          costPrice: it.unitCost ?? it.product.costPrice ?? 0,
+          sellingPrice: it.unitPrice ?? it.product.sellingPrice ?? 0,
           quantity: it.quantity,
           discount: it.discount || 0,
           subtotal: it.subtotal,
           unit: it.product.unit || "Pcs",
           notes: it.notes || "",
+          ...(it.variantName ? { variantName: it.variantName } : {}),
+          ...(it.modifiers && it.modifiers.length > 0 ? { modifiers: it.modifiers } : {}),
         })),
         itemCount: cart.reduce((acc, it) => acc + it.quantity, 0),
         subtotal,
@@ -179,6 +207,16 @@ export function CheckoutModal({
         customerId: customerId || undefined,
         customerName: customerName || undefined,
         notes: notes || undefined,
+        cashierName: cashierName || shopProfile?.ownerName || "Kasir",
+        ...(activeShiftId ? { shiftId: activeShiftId } : {}),
+        ...(promoCode ? { promoCode, promoDiscount: promoDiscount || discount } : {}),
+        ...(selectedStylist
+          ? {
+              stylistId: selectedStylist.id,
+              stylistName: selectedStylist.name,
+              stylistCommission,
+            }
+          : {}),
         status: paymentMethod === "debt" ? "debt" : "completed",
       };
 
@@ -195,7 +233,7 @@ export function CheckoutModal({
       } catch (e) {}
 
       toast.success("Transaksi berhasil diproses!");
-      onSuccess(savedTrx);
+      onSuccess(savedTrx, resolvedCustomerPhone);
       onClose();
     } catch (error: any) {
       console.error(error);
@@ -569,24 +607,51 @@ export function CheckoutModal({
             </TabsContent>
           </Tabs>
 
-          {/* Opsi Pelanggan untuk Non-Debt (Opsional) */}
+          {/* Opsi Pelanggan & Kapster untuk Non-Debt */}
           {paymentMethod !== "debt" && !isAddingNewCustomer && (
-            <div className="pt-2 border-t border-slate-100">
-              <label className="text-xs font-medium text-slate-500 block mb-1">
-                Catat ke Nama Pelanggan? (Opsional)
-              </label>
-              <select
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                <option value="">-- Umum / Tanpa Nama Pelanggan --</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.phone ? `(${c.phone})` : ""}
-                  </option>
-                ))}
-              </select>
+            <div className="pt-2 border-t border-slate-100 space-y-2.5">
+              <div>
+                <label className="text-xs font-medium text-slate-500 block mb-1">
+                  Catat ke Nama Pelanggan?{" "}
+                  {(activeIndustry === "coffeeshop" || activeIndustry === "fnb") && (
+                    <span className="text-emerald-600 font-bold">(Otomatis +1 Stempel Loyalty!)</span>
+                  )}
+                </label>
+                <select
+                  value={selectedCustomerId}
+                  onChange={(e) => setSelectedCustomerId(e.target.value)}
+                  className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="">-- Umum / Tanpa Nama Pelanggan --</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} {c.phone ? `(${c.phone})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {stylists.length > 0 && (
+                <div>
+                  <label className="text-xs font-medium text-slate-500 block mb-1">
+                    Kapster / Stylist Bertugas (Auto Hitung Komisi)
+                  </label>
+                  <select
+                    value={selectedStylistId}
+                    onChange={(e) => setSelectedStylistId(e.target.value)}
+                    className="w-full h-9 rounded-lg border border-purple-200 bg-purple-50/30 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="">-- Tidak dipilih --</option>
+                    {stylists
+                      .filter((s) => s.isActive !== false)
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} (Komisi {s.commissionRate}%)
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
         </div>

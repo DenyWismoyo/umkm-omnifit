@@ -10,6 +10,8 @@ interface LaundryKanbanColumnProps {
   emptyMessage: string;
   onUpdateStatus: (orderId: string, status: string) => void;
   variant: "pending" | "washing" | "ironing" | "ready";
+  storeCode?: string;
+  shopName?: string;
 }
 
 export function LaundryKanbanColumn({
@@ -20,6 +22,8 @@ export function LaundryKanbanColumn({
   emptyMessage,
   onUpdateStatus,
   variant,
+  storeCode,
+  shopName,
 }: LaundryKanbanColumnProps) {
   const styles = {
     pending: {
@@ -71,6 +75,8 @@ export function LaundryKanbanColumn({
               key={o.id}
               order={o}
               onUpdateStatus={onUpdateStatus}
+              storeCode={storeCode}
+              shopName={shopName}
             />
           ))
         )}

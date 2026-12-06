@@ -30,7 +30,14 @@ rules_version = '2';
 //      - status: string (required, must be 'PENDING' on client create; updated only by Admin SDK webhook)
 //      - mayarTransactionId, paymentLink, qrCodeUrl, paidAt (server only), createdAt, updatedAt
 //
-// 3. Collection: users/{userId}
+// 3. Collection: public_laundry_tracking/{trackingCode}
+//    Document ID: "${storeCode}_${orderNumber}" (non-PII customer tracking lookup)
+//    Fields: trackingCode, ownerUid (immutable), storeCode, storeName, orderNumber,
+//            customerName, serviceType, weightKg, totalItems, totalAmount, status,
+//            notes, estimatedDoneAt, createdAt, updatedAt
+//    Note: Strictly forbids PII fields (`customerPhone`, `address`). Public `get` only; `list` denied.
+//
+// 4. Collection: users/{userId}
 //    Document ID: Owner's Firebase Auth UID
 //    Fields: ShopProfile (userId, industry, shopName, ownerName, email, phoneNumber, address,
 //            receiptFooter, taxPercentage, currency, paperSize, logoUrl, bannerUrl, tagline,
@@ -40,12 +47,18 @@ rules_version = '2';
 //            createdAt, updatedAt)
 //    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
 //
-// 4. Subcollections under users/{userId}/:
+// 5. Subcollections under users/{userId}/:
 //    - cashiers/{cashierId}: staff accounts & PINs (owner/cashier read; owner write; never public)
 //    - subscription/{docId}: trial & pro plan state (anti self-upgrade, anti trial extension)
-//    - products/{productId}: public read (QR menu); owner full write; anon cashier stock-only update
+//    - products/{productId}: public read (QR menu); owner full write (incl. variants, modifiers, wholesaleTiers);
+//      anon cashier stock-only update
 //    - categories/{categoryId}: public read (QR menu); owner write
-//    - transactions/{transactionId}: owner/cashier read & create; owner update/delete
+//    - transactions/{transactionId}: owner/cashier read & create; owner void-only update; delete denied
+//    - shifts/{shiftId}: owner/cashier read/create/update (open -> closed); delete denied (audit trail)
+//    - open_bills/{billId}: owner/cashier read/create/update/delete (hold & split bill)
+//    - stock_logs/{logId}: owner/cashier read & create (append-only immutable; update/delete denied)
+//    - promos/{promoId}: owner/cashier read; owner create/update/delete
+//    - stylist_commissions/{commissionId}: owner/cashier read & create (append-only; update/delete denied)
 //    - customers/{customerId}: owner/cashier read/create/update; owner delete
 //    - debt_payments/{paymentId}: owner/cashier read/create/update; owner delete
 //    - loyalty_cards/{cardId}: owner/cashier read/create/update; owner delete
@@ -298,7 +311,8 @@ service cloud.firestore {
           'id', 'name', 'sku', 'barcode', 'categoryId', 'categoryName',
           'costPrice', 'sellingPrice', 'stock', 'minStockAlert', 'unit',
           'imageUrl', 'description', 'isAvailable', 'recipeId',
-          'rawMaterialDeductions', 'createdAt', 'updatedAt'
+          'rawMaterialDeductions', 'variants', 'modifiers', 'wholesaleTiers',
+          'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['name', 'costPrice', 'sellingPrice', 'stock', 'unit']) &&
         isOptionalString(data, 'id', 0, 128) &&
@@ -319,6 +333,15 @@ service cloud.firestore {
         (!('rawMaterialDeductions' in data) ||
           data.rawMaterialDeductions == null ||
           (data.rawMaterialDeductions is list && data.rawMaterialDeductions.size() <= 50)) &&
+        (!('variants' in data) ||
+          data.variants == null ||
+          (data.variants is list && data.variants.size() <= 50)) &&
+        (!('modifiers' in data) ||
+          data.modifiers == null ||
+          (data.modifiers is list && data.modifiers.size() <= 50)) &&
+        (!('wholesaleTiers' in data) ||
+          data.wholesaleTiers == null ||
+          (data.wholesaleTiers is list && data.wholesaleTiers.size() <= 50)) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -339,7 +362,10 @@ service cloud.firestore {
           'discount', 'taxRate', 'taxAmount', 'totalAmount', 'totalCost',
           'grossProfit', 'paymentMethod', 'amountPaid', 'changeAmount',
           'customerId', 'customerName', 'notes', 'status', 'stockDeductedByClient',
-          'cashierId', 'cashierName', 'orderId', 'tableNumber', 'createdAt', 'updatedAt'
+          'cashierId', 'cashierName', 'shiftId', 'promoCode', 'promoDiscount',
+          'stylistId', 'stylistName', 'stylistCommission',
+          'voidReason', 'voidedAt', 'voidedBy',
+          'orderId', 'tableNumber', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, [
           'invoiceNumber', 'date', 'items', 'itemCount', 'subtotal',
@@ -367,6 +393,15 @@ service cloud.firestore {
         isOptionalBool(data, 'stockDeductedByClient') &&
         isOptionalString(data, 'cashierId', 0, 128) &&
         isOptionalString(data, 'cashierName', 0, 150) &&
+        isOptionalString(data, 'shiftId', 0, 128) &&
+        isOptionalString(data, 'promoCode', 0, 64) &&
+        isOptionalNumber(data, 'promoDiscount', 0, 10000000000) &&
+        isOptionalString(data, 'stylistId', 0, 128) &&
+        isOptionalString(data, 'stylistName', 0, 150) &&
+        isOptionalNumber(data, 'stylistCommission', 0, 10000000000) &&
+        isOptionalString(data, 'voidReason', 0, 500) &&
+        isOptionalString(data, 'voidedAt', 0, 64) &&
+        isOptionalString(data, 'voidedBy', 0, 150) &&
         isOptionalString(data, 'orderId', 0, 128) &&
         isOptionalString(data, 'tableNumber', 0, 64) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
@@ -665,6 +700,138 @@ service cloud.firestore {
         isOptionalString(data, 'updatedAt', 0, 64);
     }
 
+    function isValidCashierShift(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'cashierName', 'role', 'status', 'openedAt', 'closedAt',
+          'openingCash', 'cashSalesTotal', 'nonCashSalesTotal', 'cashInTotal',
+          'cashOutTotal', 'expectedCash', 'actualCash', 'discrepancy',
+          'transactionCount', 'cashMovements', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['cashierName', 'status', 'openedAt', 'openingCash']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.cashierName, 1, 150) &&
+        (!('role' in data) || data.role == null || data.role in ['owner', 'cashier', 'supervisor']) &&
+        data.status in ['open', 'closed'] &&
+        isString(data.openedAt, 1, 64) &&
+        isOptionalString(data, 'closedAt', 0, 64) &&
+        data.openingCash is number && data.openingCash >= 0 && data.openingCash <= 10000000000 &&
+        isOptionalNumber(data, 'cashSalesTotal', 0, 100000000000) &&
+        isOptionalNumber(data, 'nonCashSalesTotal', 0, 100000000000) &&
+        isOptionalNumber(data, 'cashInTotal', 0, 10000000000) &&
+        isOptionalNumber(data, 'cashOutTotal', 0, 10000000000) &&
+        isOptionalNumber(data, 'expectedCash', -10000000000, 100000000000) &&
+        isOptionalNumber(data, 'actualCash', 0, 100000000000) &&
+        isOptionalNumber(data, 'discrepancy', -100000000000, 100000000000) &&
+        isOptionalNumber(data, 'transactionCount', 0, 1000000) &&
+        (!('cashMovements' in data) ||
+          data.cashMovements == null ||
+          (data.cashMovements is list && data.cashMovements.size() <= 500)) &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidOpenBill(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'billNumber', 'label', 'tableNumber', 'customerName',
+          'items', 'discount', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['label', 'items', 'status']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isOptionalString(data, 'billNumber', 0, 64) &&
+        isString(data.label, 1, 150) &&
+        isOptionalString(data, 'tableNumber', 0, 64) &&
+        isOptionalString(data, 'customerName', 0, 150) &&
+        data.items is list && data.items.size() <= 200 &&
+        isOptionalNumber(data, 'discount', 0, 10000000000) &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        data.status in ['open', 'paid', 'cancelled'] &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidStockLog(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'productId', 'productName', 'type', 'qtyBefore',
+          'qtyChange', 'qtyAfter', 'reason', 'referenceId', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, ['productId', 'type', 'qtyBefore', 'qtyChange', 'qtyAfter']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.productId, 1, 128) &&
+        isOptionalString(data, 'productName', 0, 150) &&
+        data.type in ['sale', 'restock', 'opname', 'void', 'adjustment'] &&
+        data.qtyBefore is number && data.qtyBefore >= -1000000 && data.qtyBefore <= 100000000 &&
+        data.qtyChange is number && data.qtyChange >= -100000000 && data.qtyChange <= 100000000 &&
+        data.qtyAfter is number && data.qtyAfter >= -1000000 && data.qtyAfter <= 100000000 &&
+        isOptionalString(data, 'reason', 0, 500) &&
+        isOptionalString(data, 'referenceId', 0, 128) &&
+        isOptionalString(data, 'createdAt', 0, 64);
+    }
+
+    function isValidPromoRule(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'code', 'type', 'value', 'minPurchase',
+          'maxDiscount', 'isActive', 'startDate', 'endDate', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'type', 'value', 'isActive']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isOptionalString(data, 'code', 0, 64) &&
+        data.type in ['percentage', 'fixed', 'buy_x_get_y'] &&
+        data.value is number && data.value >= 0 && data.value <= 1000000000 &&
+        isOptionalNumber(data, 'minPurchase', 0, 10000000000) &&
+        isOptionalNumber(data, 'maxDiscount', 0, 10000000000) &&
+        data.isActive is bool &&
+        isOptionalString(data, 'startDate', 0, 64) &&
+        isOptionalString(data, 'endDate', 0, 64) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidStylistCommission(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'stylistId', 'stylistName', 'transactionId', 'invoiceNumber',
+          'serviceTotal', 'commissionRate', 'commissionAmount', 'date', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, ['stylistId', 'commissionAmount']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.stylistId, 1, 128) &&
+        isOptionalString(data, 'stylistName', 0, 150) &&
+        isOptionalString(data, 'transactionId', 0, 128) &&
+        isOptionalString(data, 'invoiceNumber', 0, 64) &&
+        isOptionalNumber(data, 'serviceTotal', 0, 10000000000) &&
+        isOptionalNumber(data, 'commissionRate', 0, 1000000000) &&
+        data.commissionAmount is number && data.commissionAmount >= 0 && data.commissionAmount <= 10000000000 &&
+        isOptionalString(data, 'date', 0, 64) &&
+        isOptionalString(data, 'createdAt', 0, 64);
+    }
+
+    // Strictly whitelists ONLY non-PII fields; `customerPhone` and `address` are forbidden.
+    function isValidPublicLaundryTracking(data, trackingCode) {
+      return hasOnlyAllowedFields(data, [
+          'trackingCode', 'ownerUid', 'storeCode', 'storeName', 'orderNumber',
+          'customerName', 'serviceType', 'weightKg', 'totalItems', 'totalAmount',
+          'status', 'notes', 'estimatedDoneAt', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['ownerUid', 'orderNumber', 'customerName', 'serviceType', 'totalAmount', 'status']) &&
+        (!('trackingCode' in data) ||
+          (isString(data.trackingCode, 2, 128) && data.trackingCode == trackingCode)) &&
+        isString(data.ownerUid, 1, 128) &&
+        isOptionalString(data, 'storeCode', 0, 32) &&
+        isOptionalString(data, 'storeName', 0, 150) &&
+        isString(data.orderNumber, 1, 64) &&
+        isString(data.customerName, 1, 150) &&
+        data.serviceType in ['kiloan', 'satuan', 'sepatu', 'karpet'] &&
+        isOptionalNumber(data, 'weightKg', 0, 100000) &&
+        isOptionalNumber(data, 'totalItems', 0, 100000) &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000 &&
+        data.status in ['pending', 'washing', 'ironing', 'ready', 'completed'] &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'estimatedDoneAt', 0, 64) &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
     // ===============================================================
     // Root Collection: Store Codes (Primary & Legacy)
     // Public `get` by code for /menu/[storeCode], /display/[storeCode], cashier login.
@@ -711,6 +878,25 @@ service cloud.firestore {
         request.resource.data.userId == request.auth.uid &&
         isValidPaymentTransactionCreate(request.resource.data, txId);
       allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Root Collection: Public Laundry Tracking (Non-PII)
+    // Public `get` by trackingCode for customer status lookup; `list` denied to prevent scraping.
+    // Strictly forbids PII fields (`customerPhone`, `address`).
+    // ===============================================================
+
+    match /public_laundry_tracking/{trackingCode} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidPublicLaundryTracking(request.resource.data, trackingCode) &&
+        isOwnerOrCashier(request.resource.data.ownerUid) &&
+        exists(/databases/$(database)/documents/users/$(request.resource.data.ownerUid));
+      allow update: if isValidPublicLaundryTracking(request.resource.data, trackingCode) &&
+        isOwnerOrCashier(resource.data.ownerUid) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        areImmutableFieldsUnchanged(['ownerUid', 'trackingCode', 'orderNumber', 'createdAt']);
+      allow delete: if isOwner(resource.data.ownerUid);
     }
 
     // ===============================================================
@@ -821,15 +1007,80 @@ service cloud.firestore {
       }
 
       // -------------------------------------------------------------
-      // POS Transactions
+      // POS Transactions (Immutable Audit Trail; Void-Only Update by Owner)
       // -------------------------------------------------------------
       match /transactions/{transactionId} {
         allow read: if isOwnerOrCashier(userId);
         allow create: if isOwnerOrCashier(userId) && isValidTransaction(request.resource.data);
         allow update: if isOwner(userId) &&
           isValidTransaction(request.resource.data) &&
+          resource.data.status != 'cancelled' &&
+          request.resource.data.status == 'cancelled' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'voidReason', 'voidedAt', 'voidedBy', 'updatedAt'
+          ]) &&
+          areImmutableFieldsUnchanged([
+            'invoiceNumber', 'totalAmount', 'subtotal', 'items', 'date',
+            'paymentMethod', 'totalCost', 'grossProfit', 'createdAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // Cashier Shifts & Cash Drawer Reconciliation (Audit Trail — No Delete)
+      // -------------------------------------------------------------
+      match /shifts/{shiftId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) &&
+          isValidCashierShift(request.resource.data) &&
+          request.resource.data.status == 'open';
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidCashierShift(request.resource.data) &&
+          resource.data.status == 'open' &&
+          areImmutableFieldsUnchanged(['openedAt', 'openingCash', 'createdAt']);
+        allow delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // Open Bills / Hold Cart & Split Bill
+      // -------------------------------------------------------------
+      match /open_bills/{billId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidOpenBill(request.resource.data);
+        allow update: if isOwnerOrCashier(userId) &&
+          isValidOpenBill(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwnerOrCashier(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Stock Opname & Inventory Movement Audit Log (Append-Only Immutable)
+      // -------------------------------------------------------------
+      match /stock_logs/{logId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidStockLog(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // -------------------------------------------------------------
+      // Promos, Vouchers & Bundling Engine
+      // -------------------------------------------------------------
+      match /promos/{promoId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidPromoRule(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidPromoRule(request.resource.data) &&
           createdAtUnchanged();
         allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Salon Stylist Commissions Log (Append-Only Immutable)
+      // -------------------------------------------------------------
+      match /stylist_commissions/{commissionId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwnerOrCashier(userId) && isValidStylistCommission(request.resource.data);
+        allow update, delete: if false;
       }
 
       // -------------------------------------------------------------

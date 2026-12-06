@@ -12,6 +12,15 @@ import {
   deductRawMaterialsForTransaction,
   subscribeIncomingOrders,
   updateOrderStatus,
+  getActiveShift,
+  recordShiftSale,
+  subscribeOpenBills,
+  updateOpenBill,
+  deleteOpenBill,
+  getPromos,
+  addLoyaltyStamp,
+  subscribeStylists,
+  recordStylistCommission,
 } from "@/services/firestore";
 import {
   Product,
@@ -20,6 +29,10 @@ import {
   CartItem,
   Transaction,
   IncomingOrder,
+  CashierShift,
+  OpenBill,
+  PromoRule,
+  Stylist,
 } from "@/types";
 import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -43,19 +56,32 @@ import {
   ChevronUp,
   X,
   BellRing,
+  Wallet,
+  ClipboardList,
+  Tag,
 } from "lucide-react";
 import { CheckoutModal } from "@/components/pos/CheckoutModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { IncomingOrdersModal } from "@/components/pos/IncomingOrdersModal";
+import { CashDrawerModal } from "@/components/pos/CashDrawerModal";
+import { OpenBillsModal } from "@/components/pos/OpenBillsModal";
+import { ProductVariantPickerModal } from "@/components/pos/ProductVariantPickerModal";
+import { PromoManagerModal } from "@/components/pos/PromoManagerModal";
 import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import { toast } from "sonner";
 import Link from "next/link";
 
 export default function PosPage() {
-  const { user, storeOwnerUid, shopProfile } = useAuth();
+  const { user, storeOwnerUid, shopProfile, activeCashier, activeRole, activeIndustry } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [stylists, setStylists] = useState<Stylist[]>([]);
+  const [promos, setPromos] = useState<PromoRule[]>([]);
+  const [activeShift, setActiveShift] = useState<CashierShift | null>(null);
+  const [openBills, setOpenBills] = useState<OpenBill[]>([]);
+  const [activeOpenBillId, setActiveOpenBillId] = useState<string | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<PromoRule | null>(null);
   const [loading, setLoading] = useState(true);
 
   const activeUid = storeOwnerUid || user?.uid;
@@ -92,6 +118,11 @@ export default function PosPage() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [completedTransaction, setCompletedTransaction] = useState<Transaction | null>(null);
+  const [receiptCustomerPhone, setReceiptCustomerPhone] = useState<string | undefined>(undefined);
+  const [isCashDrawerOpen, setIsCashDrawerOpen] = useState(false);
+  const [isOpenBillsModalOpen, setIsOpenBillsModalOpen] = useState(false);
+  const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
+  const [variantPickerProduct, setVariantPickerProduct] = useState<Product | null>(null);
 
   // Incoming Digital Orders Radar (Real-time 100% In-App)
   const [incomingOrders, setIncomingOrders] = useState<IncomingOrder[]>([]);
@@ -187,19 +218,23 @@ export default function PosPage() {
     }
   }, [incomingOrders, products, activeProcessingOrder, addToCart]);
 
-  // Fetch initial products and categories
+  // Fetch initial products, categories, customers, shift, and promos
   const loadData = async () => {
     if (!activeUid) return;
     try {
       setLoading(true);
-      const [prodList, catList, custList] = await Promise.all([
+      const [prodList, catList, custList, shiftData, promoList] = await Promise.all([
         getProducts(activeUid),
         getCategories(activeUid),
         getCustomers(activeUid),
+        getActiveShift(activeUid).catch(() => null),
+        getPromos(activeUid).catch(() => []),
       ]);
       setProducts(prodList);
       setCategories(catList);
       setCustomers(custList);
+      setActiveShift(shiftData);
+      setPromos(promoList);
     } catch (err) {
       console.error("Error loading POS data:", err);
       toast.error("Gagal memuat data produk kasir.");
@@ -211,6 +246,20 @@ export default function PosPage() {
   useEffect(() => {
     loadData();
   }, [activeUid]);
+
+  // Subscribe Open Bills & Stylists (untuk Salon)
+  useEffect(() => {
+    if (!activeUid) return;
+    const unsubBills = subscribeOpenBills(activeUid, setOpenBills);
+    const unsubStylists =
+      activeIndustry === "salon"
+        ? subscribeStylists(activeUid, (list) => setStylists(list as Stylist[]))
+        : () => {};
+    return () => {
+      unsubBills();
+      unsubStylists();
+    };
+  }, [activeUid, activeIndustry]);
 
   // Keyboard shortcuts kasir desktop/tablet: '/' atau F2 fokus cari, F4 buka Checkout, Esc bersihkan pencarian
   useEffect(() => {
@@ -366,6 +415,61 @@ export default function PosPage() {
       }
     }
 
+    // Catat penjualan ke Shift Laci Kasir aktif (jika sedang dibuka)
+    if (activeShift) {
+      try {
+        await recordShiftSale(activeUid, activeShift.id, trxData.paymentMethod, trxData.totalAmount);
+      } catch (err) {
+        console.warn("Shift sale sync warning:", err);
+      }
+    }
+
+    // Tutup Open Bill jika transaksi berasal dari Open Bill penuh
+    if (activeOpenBillId) {
+      try {
+        await deleteOpenBill(activeUid, activeOpenBillId);
+        setActiveOpenBillId(null);
+      } catch (err) {
+        console.warn("Open bill cleanup warning:", err);
+      }
+    }
+
+    // Auto-Stamp Loyalty untuk pelanggan Coffee Shop / F&B
+    if (
+      trxData.customerId &&
+      trxData.customerName &&
+      (activeIndustry === "coffeeshop" || activeIndustry === "fnb")
+    ) {
+      try {
+        const custPhone = customers.find((c) => c.id === trxData.customerId)?.phone;
+        await addLoyaltyStamp(activeUid, trxData.customerId, trxData.customerName, 1, custPhone);
+        toast.success(`🎁 +1 Stempel Loyalty otomatis ditambahkan untuk ${trxData.customerName}!`, {
+          duration: 3500,
+        });
+      } catch (err) {
+        console.warn("Loyalty stamp non-blocking warning:", err);
+      }
+    }
+
+    // Auto-Komisi Kapster untuk Salon & Barbershop
+    if (trxData.stylistId && trxData.stylistName && trxData.stylistCommission) {
+      try {
+        const matchedStylist = stylists.find((s) => s.id === trxData.stylistId);
+        await recordStylistCommission(activeUid, {
+          stylistId: trxData.stylistId,
+          stylistName: trxData.stylistName,
+          transactionId: result.id,
+          invoiceNumber: result.invoiceNumber,
+          serviceTotal: trxData.totalAmount,
+          commissionRate: matchedStylist?.commissionRate || 0,
+          commissionAmount: trxData.stylistCommission,
+          date: trxData.date,
+        });
+      } catch (err) {
+        console.warn("Stylist commission non-blocking warning:", err);
+      }
+    }
+
     // Auto-deduct raw materials from inventory!
     try {
       const lowStockAlerts = await deductRawMaterialsForTransaction(
@@ -385,6 +489,7 @@ export default function PosPage() {
 
     await loadData();
     clearCart();
+    setAppliedPromo(null);
     setMobileCartSheetOpen(false);
     return result;
   };
@@ -437,57 +542,74 @@ export default function PosPage() {
             </p>
           </div>
         ) : (
-          cart.map((item) => (
-            <div
-              key={item.product.id}
-              className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 transition-all"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 truncate">
-                    {item.product.name}
-                  </h4>
-                  <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-700">
-                    {formatRupiah(item.product.sellingPrice)}
-                  </p>
+          cart.map((item) => {
+            const itemKey = item.cartItemId || item.product.id;
+            const unitDisplayPrice = item.unitPrice ?? item.product.sellingPrice;
+            return (
+              <div
+                key={itemKey}
+                className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 transition-all"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-xs font-bold text-slate-900 truncate">
+                      {item.product.name}
+                      {item.variantName ? (
+                        <span className="text-emerald-700 font-semibold"> ({item.variantName})</span>
+                      ) : null}
+                    </h4>
+                    {item.modifiers && item.modifiers.length > 0 && (
+                      <p className="text-[10px] text-slate-500 truncate">
+                        + {item.modifiers.map((m) => m.name).join(", ")}
+                      </p>
+                    )}
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-700">
+                      {formatRupiah(unitDisplayPrice)}
+                      {unitDisplayPrice < item.product.sellingPrice && !item.variantName ? (
+                        <span className="ml-1 rounded bg-blue-100 px-1 text-[9px] font-bold text-blue-700">
+                          Grosir
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => removeFromCart(itemKey)}
+                    className="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
 
-                <button
-                  onClick={() => removeFromCart(item.product.id)}
-                  className="text-slate-400 hover:text-rose-600 transition-colors p-1"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
+                {/* Quantity Controls & Subtotal */}
+                <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/50">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(itemKey, -1)}
+                      className="touch-press flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 active:scale-95 text-xs font-bold"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="w-7 text-center text-xs font-bold text-slate-900">
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(itemKey, 1)}
+                      className="touch-press flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 active:scale-95 text-xs font-bold"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
 
-              {/* Quantity Controls & Subtotal */}
-              <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/50">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => updateQuantity(item.product.id, -1)}
-                    className="touch-press flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 active:scale-95 text-xs font-bold"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <span className="w-7 text-center text-xs font-bold text-slate-900">
-                    {item.quantity}
+                  <span className="text-xs font-black text-slate-900">
+                    {formatRupiah(item.subtotal)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => updateQuantity(item.product.id, 1)}
-                    className="touch-press flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 active:scale-95 text-xs font-bold"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
                 </div>
-
-                <span className="text-xs font-black text-slate-900">
-                  {formatRupiah(item.subtotal)}
-                </span>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -501,16 +623,26 @@ export default function PosPage() {
             </span>
           </div>
 
-          {/* Diskon Manual */}
+          {/* Diskon Manual & Voucher Promo */}
           <div className="flex items-center justify-between text-slate-500">
-            <button
-              type="button"
-              onClick={() => setShowDiscountInput(!showDiscountInput)}
-              className="flex items-center gap-1 text-emerald-600 hover:underline font-medium text-[11px]"
-            >
-              <Percent className="h-3 w-3" />
-              <span>{cartDiscount > 0 ? "Edit Diskon" : "+ Diskon"}</span>
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowDiscountInput(!showDiscountInput)}
+                className="flex items-center gap-1 text-emerald-600 hover:underline font-medium text-[11px]"
+              >
+                <Percent className="h-3 w-3" />
+                <span>{cartDiscount > 0 ? "Edit Diskon" : "+ Diskon"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPromoModalOpen(true)}
+                className="flex items-center gap-1 text-amber-700 hover:underline font-semibold text-[11px]"
+              >
+                <Tag className="h-3 w-3" />
+                <span>{appliedPromo ? appliedPromo.name : "Promo / Voucher"}</span>
+              </button>
+            </div>
             {cartDiscount > 0 && (
               <span className="font-semibold text-emerald-600 text-xs">
                 -{formatRupiah(cartDiscount)}
@@ -597,6 +729,41 @@ export default function PosPage() {
                   </button>
                 )}
               </div>
+
+              {/* Laci Shift Kasir Button */}
+              <Button
+                type="button"
+                onClick={() => setIsCashDrawerOpen(true)}
+                variant="outline"
+                size="sm"
+                className={`touch-press h-10 px-2.5 sm:px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold ${
+                  activeShift
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                }`}
+                title="Buka / Tutup Laci Shift Kasir"
+              >
+                <Wallet className="h-4 w-4" />
+                <span className="hidden xl:inline">{activeShift ? "Shift Aktif" : "Buka Laci"}</span>
+              </Button>
+
+              {/* Open Bill / Split Bill Button */}
+              <Button
+                type="button"
+                onClick={() => setIsOpenBillsModalOpen(true)}
+                variant="outline"
+                size="sm"
+                className="touch-press h-10 px-2.5 sm:px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold border-slate-200 text-slate-700 hover:bg-slate-100"
+                title="Simpan Pesanan (Open Bill) & Split Bill"
+              >
+                <ClipboardList className="h-4 w-4 text-indigo-600" />
+                <span className="hidden xl:inline">Open Bill</span>
+                {openBills.length > 0 && (
+                  <span className="bg-indigo-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black">
+                    {openBills.length}
+                  </span>
+                )}
+              </Button>
 
               {/* Live Order Radar Button */}
               <Button
@@ -734,7 +901,14 @@ export default function PosPage() {
                           );
                           return;
                         }
-                        addToCart(product);
+                        if (
+                          (product.variants && product.variants.length > 0) ||
+                          (product.modifiers && product.modifiers.length > 0)
+                        ) {
+                          setVariantPickerProduct(product);
+                        } else {
+                          addToCart(product);
+                        }
                       }}
                       className={`touch-press group relative flex flex-col justify-between rounded-2xl p-3 transition-all text-left select-none border ${
                         isOutOfStock
@@ -921,9 +1095,16 @@ export default function PosPage() {
           customers={customers}
           userId={activeUid}
           shopProfile={shopProfile}
+          cashierName={activeCashier?.name || shopProfile?.ownerName || "Owner"}
+          activeShiftId={activeShift?.id}
+          promoCode={appliedPromo?.code || appliedPromo?.name}
+          promoDiscount={appliedPromo ? cartDiscount : undefined}
+          stylists={stylists}
+          activeIndustry={activeIndustry}
           onProcessCheckout={handleProcessCheckout}
-          onSuccess={(trx) => {
+          onSuccess={(trx, custPhone) => {
             setCompletedTransaction(trx);
+            setReceiptCustomerPhone(custPhone);
             setIsReceiptOpen(true);
           }}
         />
@@ -935,6 +1116,96 @@ export default function PosPage() {
         onClose={() => setIsReceiptOpen(false)}
         transaction={completedTransaction}
         shopProfile={shopProfile}
+        customerPhone={receiptCustomerPhone}
+      />
+
+      {/* Laci Shift Kasir Modal */}
+      {activeUid && (
+        <CashDrawerModal
+          open={isCashDrawerOpen}
+          onOpenChange={setIsCashDrawerOpen}
+          activeUid={activeUid}
+          activeShift={activeShift}
+          cashierName={activeCashier?.name || shopProfile?.ownerName || "Owner"}
+          role={activeRole || "owner"}
+          shopProfile={shopProfile}
+          onShiftChanged={loadData}
+        />
+      )}
+
+      {/* Open Bill / Split Bill Modal */}
+      {activeUid && (
+        <OpenBillsModal
+          open={isOpenBillsModalOpen}
+          onOpenChange={setIsOpenBillsModalOpen}
+          activeUid={activeUid}
+          openBills={openBills}
+          currentCart={cart}
+          currentDiscount={cartDiscount}
+          activeBillId={activeOpenBillId}
+          onLoadBill={(bill) => {
+            setZustandItems(bill.items);
+            setCartDiscount(bill.discount || 0);
+            setActiveOpenBillId(bill.id);
+            toast.success(`Open Bill "${bill.label}" dimuat ke keranjang.`);
+          }}
+          onSplitBillToCheckout={async (selectedItems, sourceBill) => {
+            const remaining = sourceBill.items.filter((it) => !selectedItems.includes(it));
+            if (remaining.length > 0) {
+              await updateOpenBill(activeUid, sourceBill.id, { items: remaining });
+              setActiveOpenBillId(null);
+            } else {
+              setActiveOpenBillId(sourceBill.id);
+            }
+            setZustandItems(selectedItems);
+            setCartDiscount(0);
+            setIsCheckoutOpen(true);
+            toast.info(`Split Bill "${sourceBill.label}": ${selectedItems.length} item siap dibayar.`);
+          }}
+          onSavedCurrentBill={() => {
+            clearCart();
+            setActiveOpenBillId(null);
+            setAppliedPromo(null);
+          }}
+        />
+      )}
+
+      {/* Promo & Voucher Modal */}
+      {activeUid && (
+        <PromoManagerModal
+          open={isPromoModalOpen}
+          onOpenChange={setIsPromoModalOpen}
+          activeUid={activeUid}
+          promos={promos}
+          cartSubtotal={subtotal}
+          appliedPromoId={appliedPromo?.id || null}
+          canManage={activeRole !== "cashier"}
+          onApplyPromo={(promo, disc) => {
+            setAppliedPromo(promo);
+            setCartDiscount(disc);
+          }}
+          onRefresh={loadData}
+        />
+      )}
+
+      {/* Product Variant & Modifier Picker Modal */}
+      <ProductVariantPickerModal
+        open={Boolean(variantPickerProduct)}
+        onOpenChange={(open) => {
+          if (!open) setVariantPickerProduct(null);
+        }}
+        product={variantPickerProduct}
+        onConfirm={(sel) => {
+          if (!variantPickerProduct) return;
+          addToCart(variantPickerProduct, {
+            quantity: sel.quantity,
+            variantName: sel.variantName,
+            unitPrice: sel.unitPrice,
+            unitCost: sel.unitCost,
+            modifiers: sel.modifiers,
+            notes: sel.notes,
+          });
+        }}
       />
 
       {/* Incoming Orders Modal (Live Radar) */}

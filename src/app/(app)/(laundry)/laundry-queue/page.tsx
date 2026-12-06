@@ -7,6 +7,7 @@ import {
   subscribeLaundryOrders,
   updateLaundryStatus,
   createLaundryOrder,
+  syncPublicLaundryTracking,
 } from "@/services/firestore";
 import { LaundryOrder, LaundryServiceType } from "@/types";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -26,7 +27,7 @@ import { toast } from "sonner";
 import { Search, Plus, Loader2 } from "lucide-react";
 
 export default function LaundryQueuePage() {
-  const { user, storeOwnerUid } = useAuth();
+  const { user, storeOwnerUid, shopProfile } = useAuth();
   const activeUid = storeOwnerUid || user?.uid;
 
   const [orders, setOrders] = useState<LaundryOrder[]>([]);
@@ -63,7 +64,7 @@ export default function LaundryQueuePage() {
       setIsSubmitting(true);
       const orderNumber = `LDR-${Date.now().toString().slice(-5)}`;
       const weight = Number(weightKg) || 1;
-      await createLaundryOrder(activeUid, {
+      const orderData = {
         orderNumber,
         customerName: customerName.trim(),
         ...(customerPhone.trim() ? { customerPhone: customerPhone.trim() } : {}),
@@ -72,9 +73,18 @@ export default function LaundryQueuePage() {
         totalItems: serviceType !== "kiloan" ? weight : undefined,
         pricePerKgOrItem: Math.round((Number(totalAmount) || 0) / Math.max(1, weight)),
         totalAmount: Number(totalAmount) || 0,
-        status: "pending",
+        status: "pending" as const,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-      });
+      };
+      await createLaundryOrder(activeUid, orderData);
+      if (shopProfile?.storeCode) {
+        syncPublicLaundryTracking({
+          ownerUid: activeUid,
+          storeCode: shopProfile.storeCode,
+          storeName: shopProfile.shopName || "Laundry UMKM",
+          order: orderData,
+        }).catch(() => {});
+      }
       toast.success(`Nota laundry ${orderNumber} berhasil ditambahkan ke antrean!`);
       setCustomerName("");
       setCustomerPhone("");
@@ -91,7 +101,16 @@ export default function LaundryQueuePage() {
     if (!activeUid) return;
     try {
       await updateLaundryStatus(activeUid, orderId, status);
-      toast.success("Status laundry diperbarui.");
+      const targetOrder = orders.find((o) => o.id === orderId);
+      if (targetOrder && shopProfile?.storeCode) {
+        syncPublicLaundryTracking({
+          ownerUid: activeUid,
+          storeCode: shopProfile.storeCode,
+          storeName: shopProfile.shopName || "Laundry UMKM",
+          order: { ...targetOrder, status: status as any },
+        }).catch(() => {});
+      }
+      toast.success("Status laundry diperbarui & link tracking pelanggan disinkronkan.");
     } catch {
       toast.error("Gagal mengubah status.");
     }
@@ -153,6 +172,8 @@ export default function LaundryQueuePage() {
               orders={pendingOrders}
               emptyMessage="Tidak ada antrean baru."
               onUpdateStatus={handleUpdateStatus}
+              storeCode={shopProfile?.storeCode}
+              shopName={shopProfile?.shopName}
             />
             <LaundryKanbanColumn
               variant="washing"
@@ -162,6 +183,8 @@ export default function LaundryQueuePage() {
               orders={washingOrders}
               emptyMessage="Mesin cuci sedang kosong."
               onUpdateStatus={handleUpdateStatus}
+              storeCode={shopProfile?.storeCode}
+              shopName={shopProfile?.shopName}
             />
             <LaundryKanbanColumn
               variant="ironing"
@@ -171,6 +194,8 @@ export default function LaundryQueuePage() {
               orders={ironingOrders}
               emptyMessage="Tidak ada yang disetrika."
               onUpdateStatus={handleUpdateStatus}
+              storeCode={shopProfile?.storeCode}
+              shopName={shopProfile?.shopName}
             />
             <LaundryKanbanColumn
               variant="ready"
@@ -180,6 +205,8 @@ export default function LaundryQueuePage() {
               orders={readyOrders}
               emptyMessage="Semua laundry sudah diambil."
               onUpdateStatus={handleUpdateStatus}
+              storeCode={shopProfile?.storeCode}
+              shopName={shopProfile?.shopName}
             />
           </div>
         </div>

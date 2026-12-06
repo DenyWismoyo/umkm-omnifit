@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
-import { subscribeStylists, createStylist } from "@/services/firestore";
-import { Stylist } from "@/types";
+import { subscribeStylists, createStylist, getStylistCommissions } from "@/services/firestore";
+import { Stylist, StylistCommission } from "@/types";
+import { formatRupiah } from "@/lib/utils";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FeatureGate } from "@/components/common/FeatureGate";
 import { StylistCard } from "@/components/salon/StylistCard";
@@ -25,6 +26,7 @@ export default function StylistsPage() {
   const activeUid = storeOwnerUid || user?.uid;
 
   const [stylists, setStylists] = useState<Stylist[]>([]);
+  const [commissions, setCommissions] = useState<StylistCommission[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -39,8 +41,21 @@ export default function StylistsPage() {
       setStylists(list as Stylist[]);
       setLoading(false);
     });
+    getStylistCommissions(activeUid, 200)
+      .then(setCommissions)
+      .catch(() => {});
     return () => unsub();
   }, [activeUid]);
+
+  const commissionByStylist = useMemo(() => {
+    const map: Record<string, { count: number; total: number }> = {};
+    commissions.forEach((c) => {
+      if (!map[c.stylistId]) map[c.stylistId] = { count: 0, total: 0 };
+      map[c.stylistId].count += 1;
+      map[c.stylistId].total += c.commissionAmount || 0;
+    });
+    return map;
+  }, [commissions]);
 
   const handleAddStylist = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,7 +126,19 @@ export default function StylistsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {filtered.map((s) => (
-              <StylistCard key={s.id} stylist={s} />
+              <div key={s.id} className="space-y-1.5">
+                <StylistCard stylist={s} />
+                {commissionByStylist[s.id] && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between text-xs">
+                    <span className="text-emerald-800 font-semibold">
+                      Komisi ({commissionByStylist[s.id].count} layanan)
+                    </span>
+                    <span className="font-black text-emerald-700">
+                      {formatRupiah(commissionByStylist[s.id].total)}
+                    </span>
+                  </div>
+                )}
+              </div>
             ))}
             {!loading && filtered.length === 0 && (
               <div className="col-span-full py-12 text-center text-slate-500">
@@ -119,6 +146,44 @@ export default function StylistsPage() {
               </div>
             )}
           </div>
+
+          {commissions.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
+              <h3 className="font-extrabold text-sm text-slate-900">
+                Riwayat Komisi Otomatis dari Kasir POS ({commissions.length})
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <tr>
+                      <th className="p-2 text-left">Tanggal</th>
+                      <th className="p-2 text-left">Faktur</th>
+                      <th className="p-2 text-left">Kapster</th>
+                      <th className="p-2 text-right">Nilai Transaksi</th>
+                      <th className="p-2 text-right">Rate</th>
+                      <th className="p-2 text-right">Komisi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {commissions.slice(0, 25).map((c) => (
+                      <tr key={c.id}>
+                        <td className="p-2 text-slate-600">
+                          {new Date(c.date).toLocaleDateString("id-ID")}
+                        </td>
+                        <td className="p-2 font-mono font-bold text-slate-800">{c.invoiceNumber}</td>
+                        <td className="p-2 font-bold text-slate-900">{c.stylistName}</td>
+                        <td className="p-2 text-right">{formatRupiah(c.serviceTotal)}</td>
+                        <td className="p-2 text-right text-slate-500">{c.commissionRate}%</td>
+                        <td className="p-2 text-right font-black text-emerald-700">
+                          {formatRupiah(c.commissionAmount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
 
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
