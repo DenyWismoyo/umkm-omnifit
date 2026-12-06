@@ -16,6 +16,15 @@ env:
     secret: GEMINI_API_KEY
     availability:
       - RUNTIME
+  # Binding V2 memastikan Secret Manager versi terbaru tidak tertimpa override plaintext lama di Console
+  - variable: MAYAR_API_KEY_V2
+    secret: MAYAR_API_KEY
+    availability:
+      - RUNTIME
+  - variable: MAYAR_WEBHOOK_SECRET_V2
+    secret: MAYAR_WEBHOOK_SECRET
+    availability:
+      - RUNTIME
   - variable: MAYAR_API_KEY
     secret: MAYAR_API_KEY
     availability:

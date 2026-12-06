@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import {
   INDUSTRY_METADATA,
@@ -22,6 +23,7 @@ import {
   Crown,
   Clock,
   Zap,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -45,6 +47,12 @@ export function UpgradePricingView({
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier>("pro");
   const [isProcessing, setIsProcessing] = useState(false);
   const [qrisUrl, setQrisUrl] = useState<string | null>(null);
+  const [activePayment, setActivePayment] = useState<{
+    txId: string;
+    paymentLink: string;
+    amount: number;
+    planName: string;
+  } | null>(null);
 
   const meta = INDUSTRY_METADATA[industry] || INDUSTRY_METADATA.fnb;
 
@@ -120,9 +128,17 @@ export function UpgradePricingView({
         console.warn("Could not record pending payment transaction:", txErr);
       }
 
-      toast.success("Membuka halaman pembayaran Mayar...", { id: "mayar-checkout" });
+      toast.success("Link pembayaran Mayar V2 siap! Membuka halaman pembayaran...", {
+        id: "mayar-checkout",
+      });
       if (data.paymentLink) {
-        window.location.href = data.paymentLink;
+        setActivePayment({
+          txId,
+          paymentLink: data.paymentLink,
+          amount: Number(data.amount || selectedPlan.price),
+          planName: selectedPlan.name,
+        });
+        window.open(data.paymentLink, "_blank", "noopener,noreferrer");
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Gagal memproses pembayaran.";
@@ -406,6 +422,51 @@ export function UpgradePricingView({
                 <span>{feat}</span>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Active Mayar V2 Payment Link & Instant Verification Card */}
+      {activePayment && (
+        <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 p-4 space-y-3 animate-in fade-in shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                Tagihan Mayar V2 Aktif · {activePayment.txId}
+              </span>
+              <h4 className="text-sm font-black text-slate-900 mt-0.5">
+                {activePayment.planName} — {formatRupiah(activePayment.amount)}
+              </h4>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Selesaikan pembayaran di halaman Mayar (QRIS, Transfer VA, E-Wallet), lalu klik tombol verifikasi di bawah.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <a
+              href={activePayment.paymentLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1"
+            >
+              <Button
+                type="button"
+                className="w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs gap-1.5 rounded-xl"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>Buka Halaman Bayar Mayar</span>
+              </Button>
+            </a>
+            <Link href={`/checkout/${encodeURIComponent(activePayment.txId)}`} className="flex-1">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-10 border-emerald-400 bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-xs gap-1.5 rounded-xl"
+              >
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span>Saya Sudah Bayar · Cek Status</span>
+              </Button>
+            </Link>
           </div>
         </div>
       )}

@@ -5,9 +5,9 @@ import { SubscriptionPlanId } from "@/types";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { transactionId, planId, userId, amount, userEmail, userName } = body;
+    const { transactionId, planId, amount } = body;
 
-    const mayarApiKey = process.env.MAYAR_API_KEY;
+    const mayarApiKey = process.env.MAYAR_API_KEY_V2 || process.env.MAYAR_API_KEY;
 
     if (!mayarApiKey) {
       return NextResponse.json(
@@ -26,46 +26,41 @@ export async function POST(request: Request) {
       );
     }
 
-    // Call Mayar API to create Dynamic QRIS
-    const response = await fetch("https://api.mayar.id/hl/v1/qrcode/create", {
+    // Mayar Headless API V2 Dynamic QRIS endpoint (/hl/v2/qr-codes/create)
+    const response = await fetch("https://api.mayar.id/hl/v2/qr-codes/create", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${mayarApiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: verifiedAmount,
-        extraData: {
-          userId: userId || "",
-          planId: planId || "",
-          transactionId: transactionId || "",
-        },
-        reference_id: transactionId,
-        referenceId: transactionId,
-        customField: transactionId,
-        email: userEmail || "owner@posumkm.id",
-        name: userName || "Pelanggan POS UMKM",
+        amount: Math.round(verifiedAmount),
       }),
     });
 
-    const mayarData = await response.json();
+    const mayarData = await response.json().catch(() => ({}));
 
     if (!response.ok || (mayarData.statusCode && mayarData.statusCode !== 200)) {
-      console.error("Mayar QRIS Error:", mayarData);
+      console.error("Mayar V2 QRIS Error:", response.status, mayarData);
+      const errDetail =
+        mayarData?.messages ||
+        mayarData?.message ||
+        "Gagal membuat QRIS Mayar.";
       return NextResponse.json(
-        { error: mayarData.message || "Gagal membuat QRIS Mayar." },
+        { error: typeof errDetail === "string" ? errDetail : "Gagal membuat QRIS Mayar." },
         { status: 400 }
       );
     }
 
     const qrUrl = mayarData.data?.url || mayarData.data?.qrcodeUrl || null;
-    const mayarTransactionId = mayarData.data?.id || null;
+    const qrString = mayarData.data?.qrString || null;
 
     return NextResponse.json({
       success: true,
+      apiVersion: "v2",
       transactionId,
-      mayarTransactionId,
       qrUrl,
+      qrString,
       amount: verifiedAmount,
     });
   } catch (error: any) {

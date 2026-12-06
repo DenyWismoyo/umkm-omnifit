@@ -21,7 +21,9 @@ export async function POST(request: Request) {
       request.headers.get("x-mayar-signature") ||
       request.headers.get("x-webhook-signature");
 
-    if (!verifyMayarSignature(rawBody, signature, process.env.MAYAR_WEBHOOK_SECRET)) {
+    const webhookSecret =
+      process.env.MAYAR_WEBHOOK_SECRET_V2 || process.env.MAYAR_WEBHOOK_SECRET;
+    if (!verifyMayarSignature(rawBody, signature, webhookSecret)) {
       return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
     }
 
@@ -81,8 +83,8 @@ export async function POST(request: Request) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(process.env.MAYAR_WEBHOOK_SECRET
-              ? { "x-internal-webhook-secret": process.env.MAYAR_WEBHOOK_SECRET }
+            ...(webhookSecret
+              ? { "x-internal-webhook-secret": webhookSecret }
               : {}),
           },
           body: JSON.stringify(payload),

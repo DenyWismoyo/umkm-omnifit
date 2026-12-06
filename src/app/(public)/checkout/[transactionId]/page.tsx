@@ -64,10 +64,16 @@ export default function CheckoutReturnPage({
         return;
       }
 
-      // 2. Verifikasi langsung ke server Mayar melalui API route server-side (anti-bypass client)
-      const qs = new URLSearchParams({ transactionId });
+      // 2. Verifikasi langsung ke server Mayar V2 melalui API route server-side (anti-bypass + auto aktivasi)
+      const qs = new URLSearchParams({
+        transactionId,
+        userId: user.uid,
+      });
       if (txDoc?.mayarTransactionId) {
         qs.set("mayarId", txDoc.mayarTransactionId);
+      }
+      if (txDoc?.planId) {
+        qs.set("planId", txDoc.planId);
       }
 
       const res = await fetch(`/api/payment/verify?${qs.toString()}`, {
