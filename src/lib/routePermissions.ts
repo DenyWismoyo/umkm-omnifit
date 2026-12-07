@@ -129,8 +129,8 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermissionRule> = {
     allowedTiers: ["pro", "enterprise"],
     allowedIndustries: ["fnb", "coffeeshop", "universal"],
     trialAllowed: true,
-    featureName: "Manajemen Meja",
-    featureDescription: "Denah meja real-time, status keterisian meja, dan integrasi pesanan dine-in",
+    featureName: "Manajemen Meja & QR Menu",
+    featureDescription: "Denah meja real-time, cetak QR/barcode meja, dan manajemen menu self-order",
   },
   "/inventory": {
     requiresAuth: true,

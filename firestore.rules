@@ -56,7 +56,7 @@ rules_version = '2';
 //    - subscription/{docId}: trial & pro plan state (owner/cashier read only; all writes server/Admin SDK only
 //      via /api/trial/evaluate, /api/trial/register-device, and paymentWebhook)
 //    - products/{productId}: public read (QR menu); owner full write (incl. variants, modifiers, wholesaleTiers);
-//      anon cashier stock-only update
+//      anon cashier stock & availability-only update
 //    - categories/{categoryId}: public read (QR menu); owner write
 //    - transactions/{transactionId}: owner/cashier read & create; owner void-only update; delete denied
 //    - shifts/{shiftId}: owner/cashier read/create/update (open -> closed); delete denied (audit trail)
@@ -591,17 +591,29 @@ service cloud.firestore {
 
     function isValidFnbTable(data) {
       return hasOnlyAllowedFields(data, [
-          'id', 'tableNumber', 'capacity', 'status', 'currentOrderId',
-          'customerName', 'notes', 'createdAt', 'updatedAt'
+          'id', 'tableNumber', 'capacity', 'status', 'zone', 'shape', 'colorAccent',
+          'minimumSpend', 'currentOrderId', 'customerName', 'customerPhone',
+          'reservedTime', 'occupiedSince', 'notes', 'qrHeadline', 'qrSubtext',
+          'order', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['tableNumber', 'capacity', 'status']) &&
         isOptionalString(data, 'id', 0, 128) &&
         isString(data.tableNumber, 1, 64) &&
         data.capacity is number && data.capacity >= 1 && data.capacity <= 500 &&
-        data.status in ['available', 'occupied', 'reserved'] &&
+        data.status in ['available', 'occupied', 'reserved', 'cleaning'] &&
+        isOptionalString(data, 'zone', 0, 64) &&
+        isOptionalEnum(data, 'shape', ['square', 'round', 'rect', 'booth']) &&
+        isOptionalEnum(data, 'colorAccent', ['emerald', 'amber', 'indigo', 'rose', 'slate']) &&
+        isOptionalNumber(data, 'minimumSpend', 0, 1000000000) &&
         isOptionalString(data, 'currentOrderId', 0, 128) &&
         isOptionalString(data, 'customerName', 0, 150) &&
+        isOptionalString(data, 'customerPhone', 0, 40) &&
+        isOptionalString(data, 'reservedTime', 0, 64) &&
+        isOptionalString(data, 'occupiedSince', 0, 64) &&
         isOptionalString(data, 'notes', 0, 500) &&
+        isOptionalString(data, 'qrHeadline', 0, 120) &&
+        isOptionalString(data, 'qrSubtext', 0, 200) &&
+        isOptionalNumber(data, 'order', 0, 100000) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -1067,7 +1079,8 @@ service cloud.firestore {
 
       // -------------------------------------------------------------
       // Products & Inventory (Public Read for QR Menu)
-      // Anon Cashier may ONLY update `stock` & `updatedAt` on checkout.
+      // Anon Cashier may ONLY update `stock`, `isAvailable`, & `updatedAt`
+      // (POS checkout stock deduction & QR Menu Sold Out toggle).
       // -------------------------------------------------------------
       match /products/{productId} {
         allow read: if true;
@@ -1077,7 +1090,7 @@ service cloud.firestore {
           (
             isOwner(userId) ||
             (isAnonCashier() &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt']))
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'isAvailable', 'updatedAt']))
           );
         allow delete: if isOwner(userId);
       }

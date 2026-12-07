@@ -78,8 +78,34 @@ export default function PublicMenuPage({
   // Customer Order Information
   const [customerName, setCustomerName] = useState("");
   const [tableNumber, setTableNumber] = useState("Meja 01");
+  const [isQrTableDetected, setIsQrTableDetected] = useState(false);
+  const [isEditingTable, setIsEditingTable] = useState(false);
   const [orderType, setOrderType] = useState<"dine-in" | "takeaway">("dine-in");
   const [generalNotes, setGeneralNotes] = useState("");
+
+  // Auto-detect ?table=... from scanned Table QR Code URL
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const scannedTable = params.get("table")?.trim();
+    if (scannedTable) {
+      setTableNumber(scannedTable);
+      setOrderType("dine-in");
+      setIsQrTableDetected(true);
+      setIsEditingTable(false);
+    }
+  }, []);
+
+  const tableOptions = useMemo(() => {
+    const defaults = Array.from({ length: 20 }).map((_, i) => {
+      const num = i + 1 < 10 ? `0${i + 1}` : `${i + 1}`;
+      return `Meja ${num}`;
+    });
+    if (tableNumber && !defaults.includes(tableNumber)) {
+      return [tableNumber, ...defaults];
+    }
+    return defaults;
+  }, [tableNumber]);
 
   // Cart State
   const [cart, setCart] = useState<MenuCartItem[]>([]);
@@ -436,21 +462,43 @@ export default function PublicMenuPage({
             </div>
 
             {orderType === "dine-in" ? (
-              <select
-                value={tableNumber}
-                onChange={(e) => setTableNumber(e.target.value)}
-                className="flex-1 h-7 bg-slate-900 border border-slate-700/80 rounded-lg px-2 text-[11px] font-bold appearance-none cursor-pointer"
-                style={{ color: brand.secondary }}
-              >
-                {Array.from({ length: 20 }).map((_, i) => {
-                  const num = i + 1 < 10 ? `0${i + 1}` : `${i + 1}`;
-                  return (
-                    <option key={num} value={`Meja ${num}`}>
-                      📍 Meja {num}
+              isQrTableDetected && !isEditingTable ? (
+                <div className="flex-1 flex items-center justify-between gap-1.5 bg-slate-900 border border-emerald-500/40 rounded-lg px-2.5 h-7 min-w-0">
+                  <span
+                    className="text-[11px] font-extrabold truncate flex items-center gap-1"
+                    style={{ color: brand.secondary }}
+                  >
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{tableNumber}</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 shrink-0">
+                      QR Meja
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingTable(true)}
+                    className="text-[10px] font-bold text-slate-400 hover:text-white underline shrink-0 cursor-pointer"
+                  >
+                    Ubah
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={tableNumber}
+                  onChange={(e) => {
+                    setTableNumber(e.target.value);
+                    setIsEditingTable(false);
+                  }}
+                  className="flex-1 h-7 bg-slate-900 border border-slate-700/80 rounded-lg px-2 text-[11px] font-bold appearance-none cursor-pointer"
+                  style={{ color: brand.secondary }}
+                >
+                  {tableOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      📍 {opt}
                     </option>
-                  );
-                })}
-              </select>
+                  ))}
+                </select>
+              )
             ) : (
               <span className="text-[11px] text-slate-400 px-2 font-medium">
                 🥡 Bawa Pulang

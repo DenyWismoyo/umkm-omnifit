@@ -1,4 +1,4 @@
-import { LayoutDashboard, ShoppingCart, BellRing, Calculator, PackageCheck, Boxes, TrendingDown, Users, FileBarChart2, Settings, GraduationCap, Calendar, Scissors, Sparkles, Scale, Truck } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, BellRing, Calculator, PackageCheck, Boxes, TrendingDown, Users, FileBarChart2, Settings, GraduationCap, Calendar, Scissors, Sparkles, Scale, Truck, QrCode } from "lucide-react";
 import { IndustryPack } from "@/types";
 
 export interface NavItemDef {
@@ -24,7 +24,7 @@ export const NAV_ITEM_REGISTRY: Record<string, NavItemDef> = {
   "fnb-orders": { href: "/orders", title: "Antrean Pesanan", icon: BellRing, badge: "Live", roles: ["owner", "supervisor", "cashier"] },
   "fnb-inventory": { href: "/inventory", title: "Stok Bahan Baku", icon: Boxes, badge: "Auto", roles: ["owner", "supervisor"] },
   "fnb-hpp": { href: "/hpp", title: "Kalkulator HPP", icon: Calculator, badge: "Cerdas", roles: ["owner"] },
-  "fnb-tables": { href: "/tables", title: "Manajemen Meja", icon: LayoutDashboard, badge: "Pro", roles: ["owner", "supervisor", "cashier"] }, // Assuming LayoutDashboard for now, change later if needed
+  "fnb-tables": { href: "/tables", title: "Meja & QR Menu", icon: QrCode, badge: "QR", roles: ["owner", "supervisor", "cashier"] },
 
   // --- COFFEESHOP EXCLUSIVE ---
   "coffee-barista": { href: "/barista-queue", title: "Antrian Barista", icon: BellRing, badge: "Live", roles: ["owner", "supervisor", "cashier"] },
@@ -66,7 +66,7 @@ export const INDUSTRY_NAV_CONFIG: Record<string, NavSection[]> = {
   ],
   coffeeshop: [
     { section: "Utama", items: ["dashboard", "pos", "products"] },
-    { section: "Coffee Shop", items: ["coffee-barista", "coffee-recipes", "coffee-loyalty", "fnb-inventory"] },
+    { section: "Coffee Shop", items: ["coffee-barista", "fnb-tables", "coffee-recipes", "coffee-loyalty", "fnb-inventory"] },
     { section: "Keuangan", items: ["reports", "expenses", "debts"] },
     { section: "Lainnya", items: ["academy", "settings"] },
   ],
@@ -90,7 +90,7 @@ export const INDUSTRY_NAV_CONFIG: Record<string, NavSection[]> = {
   ],
   universal: [
     { section: "Utama", items: ["dashboard", "pos", "products"] },
-    { section: "Operasional", items: ["fnb-orders", "fnb-inventory"] },
+    { section: "Operasional", items: ["fnb-orders", "fnb-tables", "fnb-inventory"] },
     { section: "Keuangan", items: ["reports", "expenses", "debts"] },
     { section: "Lainnya", items: ["academy", "settings"] },
   ],

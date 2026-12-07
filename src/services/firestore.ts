@@ -1682,13 +1682,35 @@ export function subscribeTables(
 export async function addTable(ownerUid: string, tableData: any) {
   if (!ownerUid) return;
   const colRef = collection(db, "users", ownerUid, "fnb_tables");
+  const now = new Date().toISOString();
   await addDoc(
     colRef,
     sanitizeForFirestore({
       ...tableData,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     })
   );
+}
+
+export async function batchAddTables(ownerUid: string, tables: any[]): Promise<number> {
+  if (!ownerUid || tables.length === 0) return 0;
+  const colRef = collection(db, "users", ownerUid, "fnb_tables");
+  const batch = writeBatch(db);
+  const now = new Date().toISOString();
+  for (const t of tables) {
+    const docRef = doc(colRef);
+    batch.set(
+      docRef,
+      sanitizeForFirestore({
+        ...t,
+        createdAt: now,
+        updatedAt: now,
+      })
+    );
+  }
+  await batch.commit();
+  return tables.length;
 }
 
 export async function updateTableStatus(
@@ -1698,7 +1720,19 @@ export async function updateTableStatus(
 ) {
   if (!ownerUid || !tableId) return;
   const ref = doc(db, "users", ownerUid, "fnb_tables", tableId);
-  await updateDoc(ref, sanitizeForFirestore(updates));
+  await updateDoc(
+    ref,
+    sanitizeForFirestore({
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    })
+  );
+}
+
+export async function deleteTable(ownerUid: string, tableId: string) {
+  if (!ownerUid || !tableId) return;
+  const ref = doc(db, "users", ownerUid, "fnb_tables", tableId);
+  await deleteDoc(ref);
 }
 
 // ----------------------------------------------------------------------

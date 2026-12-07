@@ -324,6 +324,8 @@ export interface Transaction {
   voidReason?: string;
   voidedAt?: string;
   voidedBy?: string;
+  orderId?: string;
+  tableNumber?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -684,18 +686,32 @@ export interface PurchaseOrder {
 }
 
 // ----------------------------------------------------------------------
-// RESTAURANT TABLE MANAGEMENT (FnB)
+// RESTAURANT TABLE MANAGEMENT (FnB / Coffee Shop / Universal)
 // ----------------------------------------------------------------------
-export type TableStatus = "available" | "occupied" | "reserved";
+export type TableStatus = "available" | "occupied" | "reserved" | "cleaning";
+export type TableShape = "square" | "round" | "rect" | "booth";
+export type TableAccentColor = "emerald" | "amber" | "indigo" | "rose" | "slate";
 
 export interface RestaurantTable {
   id: string;
   tableNumber: string;
   capacity: number;
   status: TableStatus;
+  zone?: string; // e.g. "Indoor", "Outdoor", "VIP", "Lantai 2", "Bar"
+  shape?: TableShape;
+  colorAccent?: TableAccentColor;
+  minimumSpend?: number; // Minimal order khusus meja VIP/sofa (opsional)
   currentOrderId?: string; // ID of the IncomingOrder occupying this table
   customerName?: string;
+  customerPhone?: string;
+  reservedTime?: string; // e.g. "19:30"
+  occupiedSince?: string; // ISO timestamp untuk live durasi duduk
   notes?: string;
+  qrHeadline?: string;
+  qrSubtext?: string;
+  order?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 // ----------------------------------------------------------------------

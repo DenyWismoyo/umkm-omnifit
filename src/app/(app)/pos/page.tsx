@@ -73,6 +73,8 @@ import {
   UserPlus,
   Users,
   Crown,
+  QrCode,
+  MapPin,
 } from "lucide-react";
 import { CheckoutModal } from "@/components/pos/CheckoutModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
@@ -159,6 +161,7 @@ export default function PosPage() {
   const [incomingOrders, setIncomingOrders] = useState<IncomingOrder[]>([]);
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState(false);
   const [activeProcessingOrder, setActiveProcessingOrder] = useState<IncomingOrder | null>(null);
+  const [activeTableNumber, setActiveTableNumber] = useState<string | null>(null);
   const knownOrderIdsRef = useRef<Set<string>>(new Set());
 
   // Web Audio Chime Sound
@@ -221,12 +224,19 @@ export default function PosPage() {
     return () => unsub();
   }, [activeUid]);
 
-  // Auto load order atau scanned barcode from URL query param (?loadOrder=... / ?scan=...)
+  // Auto load order, table shortcut, atau scanned barcode from URL query param (?loadOrder=... / ?table=... / ?scan=...)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const targetId = params.get("loadOrder");
+    const targetTable = params.get("table")?.trim();
     const scannedBarcode = params.get("scan");
+
+    if (targetTable) {
+      setActiveTableNumber(targetTable);
+      toast.info(`📍 Melayani ${targetTable} di kasir.`, { duration: 3000 });
+      window.history.replaceState({}, "", "/pos");
+    }
 
     if (targetId && incomingOrders.length > 0 && products.length > 0) {
       const targetOrder = incomingOrders.find((o) => o.id === targetId);
@@ -465,6 +475,9 @@ export default function PosPage() {
     setZustandItems(newCartItems);
     setCartDiscount(0);
     setActiveProcessingOrder(order);
+    if (order.orderType === "dine-in" && order.tableNumber) {
+      setActiveTableNumber(order.tableNumber);
+    }
 
     if (activeUid) {
       try {
@@ -483,7 +496,13 @@ export default function PosPage() {
   // Handle Checkout Process
   const handleProcessCheckout = async (trxData: Omit<Transaction, "id">) => {
     if (!activeUid) throw new Error("Sesi kasir tidak valid");
-    const result = await createTransaction(activeUid, trxData);
+    const enrichedTrxData: Omit<Transaction, "id"> = {
+      ...trxData,
+      ...(activeTableNumber && !trxData.tableNumber
+        ? { tableNumber: activeTableNumber }
+        : {}),
+    };
+    const result = await createTransaction(activeUid, enrichedTrxData);
 
     // Auto-complete the incoming order if it was loaded from radar
     if (activeProcessingOrder) {
@@ -571,6 +590,7 @@ export default function PosPage() {
     clearCart();
     setAppliedPromo(null);
     setSelectedCustomer(null);
+    setActiveTableNumber(null);
     setMobileCartSheetOpen(false);
     return result;
   };
@@ -601,6 +621,7 @@ export default function PosPage() {
             onClick={() => {
               clearCart();
               setSelectedCustomer(null);
+              setActiveTableNumber(null);
             }}
             className="touch-press text-[11px] text-rose-600 hover:bg-rose-50 h-7 sm:h-8 px-2"
             title="Kosongkan Keranjang"
@@ -610,6 +631,29 @@ export default function PosPage() {
           </Button>
         )}
       </div>
+
+      {/* Active Table Chip (dari /tables atau QR Meja) */}
+      {activeTableNumber && (
+        <div className="pt-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs">
+            <Link
+              href="/tables"
+              className="flex items-center gap-1.5 min-w-0 font-bold text-indigo-900 hover:underline"
+            >
+              <MapPin className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+              <span className="truncate">Meja Aktif: {activeTableNumber}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setActiveTableNumber(null)}
+              className="text-indigo-400 hover:text-rose-600 p-0.5 cursor-pointer"
+              title="Lepas meja dari transaksi"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Quick Customer / Member Bar (Semua Metode Bayar) */}
       {customerConfig.enabled && (
@@ -1022,6 +1066,20 @@ export default function PosPage() {
                   </span>
                 )}
               </button>
+
+              {/* Meja & QR Menu Shortcut (FnB / Coffee Shop / Universal) */}
+              {(activeIndustry === "fnb" ||
+                activeIndustry === "coffeeshop" ||
+                activeIndustry === "universal") && (
+                <Link
+                  href="/tables"
+                  className="touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 text-[11px] font-bold shrink-0 transition-colors cursor-pointer"
+                  title="Buka Manajemen Meja, Denah & Cetak QR Menu"
+                >
+                  <QrCode className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>Meja &amp; QR</span>
+                </Link>
+              )}
 
               {/* Live Order Radar Button */}
               <button
