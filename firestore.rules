@@ -39,8 +39,8 @@ rules_version = '2';
 //
 // 4. Collection: users/{userId}
 //    Document ID: Owner's Firebase Auth UID
-//    Fields: ShopProfile (userId, industry, shopName, ownerName, email, phoneNumber, address,
-//            operatingHours, receiptFooter, taxPercentage, currency, paperSize, logoUrl,
+//    Fields: ShopProfile (userId, systemRole, industry, shopName, ownerName, email, phoneNumber,
+//            address, operatingHours, receiptFooter, taxPercentage, currency, paperSize, logoUrl,
 //            bannerUrl, tagline, instagram, tiktok, brandThemePreset, brandColorPrimary,
 //            brandColorSecondary, hideWatermark, whiteLabelMode, customDomain,
 //            customDomainLandingMode, customDomainVerified, customDomainVerifiedAt,
@@ -48,8 +48,8 @@ rules_version = '2';
 //            bankAccountName, storeCode, ownerPin, trialWelcomeSeen, onboardingCompleted,
 //            initialCashierCount, tableCount, posConfig, customerConfig, createdAt, updatedAt)
 //    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
-//          `customDomain`, `customDomainVerified`, and `customDomainVerifiedAt` are server-managed
-//          via Admin SDK (/api/domains/manage, /api/domains/verify) and immutable to clients.
+//          `systemRole`, `customDomain`, `customDomainVerified`, and `customDomainVerifiedAt`
+//          are server-managed via Admin SDK and strictly immutable to clients (anti-privilege-escalation).
 //
 // 5. Subcollections under users/{userId}/:
 //    - cashiers/{cashierId}: staff accounts & PINs (owner/cashier read; owner write; never public)
@@ -317,7 +317,7 @@ service cloud.firestore {
 
     function isValidShopProfile(data, userId) {
       return hasOnlyAllowedFields(data, [
-          'id', 'userId', 'industry', 'shopName', 'ownerName', 'email', 'phoneNumber',
+          'id', 'userId', 'systemRole', 'industry', 'shopName', 'ownerName', 'email', 'phoneNumber',
           'address', 'operatingHours', 'receiptFooter', 'taxPercentage', 'currency', 'paperSize',
           'logoUrl', 'bannerUrl', 'tagline', 'instagram', 'tiktok',
           'brandThemePreset', 'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
@@ -332,6 +332,7 @@ service cloud.firestore {
         hasRequiredFields(data, ['userId']) &&
         data.userId == userId &&
         isOptionalString(data, 'id', 0, 128) &&
+        isOptionalEnum(data, 'systemRole', ['owner', 'super_admin']) &&
         (!('industry' in data) || data.industry == null || isValidIndustryValue(data.industry)) &&
         isOptionalString(data, 'shopName', 0, 150) &&
         isOptionalString(data, 'ownerName', 0, 150) &&
@@ -1029,12 +1030,13 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isOwner(userId) &&
         isValidShopProfile(request.resource.data, userId) &&
+        (!('systemRole' in request.resource.data) || request.resource.data.systemRole == null || request.resource.data.systemRole == 'owner') &&
         (!('customDomainVerified' in request.resource.data) || request.resource.data.customDomainVerified != true) &&
         (!('customDomain' in request.resource.data) || request.resource.data.customDomain == null || request.resource.data.customDomain == '') &&
         (!('customDomainVerifiedAt' in request.resource.data) || request.resource.data.customDomainVerifiedAt == null || request.resource.data.customDomainVerifiedAt == '');
       allow update: if isOwner(userId) &&
         isValidShopProfile(request.resource.data, userId) &&
-        areImmutableFieldsUnchanged(['userId', 'customDomain', 'customDomainVerified', 'customDomainVerifiedAt']) &&
+        areImmutableFieldsUnchanged(['userId', 'systemRole', 'customDomain', 'customDomainVerified', 'customDomainVerifiedAt']) &&
         createdAtUnchanged();
       allow delete: if false;
 

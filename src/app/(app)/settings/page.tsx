@@ -69,6 +69,7 @@ function SettingsPageContent() {
     storeOwnerUid,
     shopProfile,
     activeIndustry,
+    isSuperAdmin,
     cashiers,
     refreshShopProfile,
     refreshCashiers,
@@ -375,35 +376,6 @@ function SettingsPageContent() {
         customerConfig: formData.customerConfig,
         email: user?.email || "",
       });
-
-      // Jika toko punya customDomain aktif, sinkronkan juga logo/warna/nama terbaru ke custom_domains
-      if (shopProfile?.customDomain) {
-        try {
-          const token = await user?.getIdToken();
-          if (token) {
-            await fetch("/api/domains/manage", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({
-                customDomain: shopProfile.customDomain,
-                landingMode: shopProfile.customDomainLandingMode || "login",
-                shopName: formData.shopName.trim(),
-                tagline: formData.tagline.trim(),
-                logoUrl: formData.logoUrl.trim(),
-                bannerUrl: formData.bannerUrl.trim(),
-                brandColorPrimary: formData.brandColorPrimary,
-                brandColorSecondary: formData.brandColorSecondary,
-                hideWatermark: formData.hideWatermark,
-              }),
-            });
-          }
-        } catch {
-          // non-blocking domain sync
-        }
-      }
       await refreshShopProfile();
       setInitialFormSnapshot(JSON.stringify(formData));
       toast.success("Seluruh pengaturan toko, kasir POS, struk & branding berhasil disimpan!");
@@ -565,12 +537,14 @@ function SettingsPageContent() {
                 isUploadingLogo={isUploadingLogo}
                 isUploadingBanner={isUploadingBanner}
               />
-              <CustomDomainCard
-                shopProfile={shopProfile}
-                formData={formData}
-                setFormData={setFormData}
-                onRefreshProfile={refreshShopProfile}
-              />
+              {isSuperAdmin && (
+                <CustomDomainCard
+                  shopProfile={shopProfile}
+                  formData={formData}
+                  setFormData={setFormData}
+                  onRefreshProfile={refreshShopProfile}
+                />
+              )}
             </div>
           )}
           {activeTab === "profile" && (

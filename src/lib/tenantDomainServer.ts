@@ -55,24 +55,47 @@ export async function resolveTenantByHost(
     if (snap.exists) {
       const data = snap.data() as CustomDomainMapping;
       if (data && data.isActive !== false && data.ownerUid) {
-        const shopName = data.shopName?.trim() || envBrand.appName;
+        // Ambil aset branding terbaru dari profil toko owner agar perubahan logo/warna langsung tercermin
+        let ownerBrand: Record<string, any> = {};
+        try {
+          const ownerSnap = await db.collection("users").doc(data.ownerUid).get();
+          if (ownerSnap.exists) {
+            ownerBrand = ownerSnap.data() || {};
+          }
+        } catch {
+          // fallback ke snapshot custom_domains
+        }
+
+        const shopName =
+          String(ownerBrand.shopName || data.shopName || envBrand.appName).trim() ||
+          envBrand.appName;
+        const logoUrl = String(ownerBrand.logoUrl || data.logoUrl || "").trim() || undefined;
+        const bannerUrl = String(ownerBrand.bannerUrl || data.bannerUrl || "").trim() || undefined;
+
         const resolved: ResolvedBrandConfig = {
           mode: "custom_domain",
           isWhiteLabel: true,
-          hidePlatformBranding: data.hideWatermark !== false,
+          hidePlatformBranding:
+            typeof ownerBrand.hideWatermark === "boolean"
+              ? ownerBrand.hideWatermark
+              : data.hideWatermark !== false,
           hostname: data.hostname || hostname,
           ownerUid: data.ownerUid,
-          storeCode: data.storeCode?.trim().toUpperCase() || undefined,
+          storeCode: String(ownerBrand.storeCode || data.storeCode || "")
+            .trim()
+            .toUpperCase() || undefined,
           appName: shopName,
           shortName: shopName.slice(0, 14),
           companyName: shopName,
-          tagline: data.tagline?.trim() || "Sistem Kasir & Layanan Digital Resmi",
+          tagline:
+            String(ownerBrand.tagline || data.tagline || "").trim() ||
+            "Sistem Kasir & Layanan Digital Resmi",
           appUrl: `https://${hostname}`,
-          primaryColor: data.brandColorPrimary || "#059669",
-          secondaryColor: data.brandColorSecondary || "#10b981",
-          logoUrl: data.logoUrl || undefined,
-          bannerUrl: data.bannerUrl || undefined,
-          faviconUrl: data.logoUrl || undefined,
+          primaryColor: ownerBrand.brandColorPrimary || data.brandColorPrimary || "#059669",
+          secondaryColor: ownerBrand.brandColorSecondary || data.brandColorSecondary || "#10b981",
+          logoUrl,
+          bannerUrl,
+          faviconUrl: logoUrl,
           landingMode: data.landingMode === "menu" ? "menu" : "login",
           domainVerified: Boolean(data.verified),
         };

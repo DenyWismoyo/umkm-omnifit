@@ -73,6 +73,7 @@ export interface ShopCustomerConfig {
 export interface ShopProfile {
   id?: string;
   userId: string;
+  systemRole?: "owner" | "super_admin";
   industry?: IndustryPack;
   shopName: string;
   ownerName: string;

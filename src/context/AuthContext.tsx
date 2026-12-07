@@ -42,6 +42,8 @@ interface AuthContextType {
   cashiers: Cashier[];
   activeCashier: Cashier | null;
   activeRole: UserRole;
+  systemRole: "owner" | "super_admin";
+  isSuperAdmin: boolean;
   activeIndustry: IndustryPack;
   activeTier: SubscriptionTier;
   isAnonymousCashier: boolean;
@@ -89,10 +91,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [cashiers, setCashiers] = useState<Cashier[]>([]);
   const [activeCashier, setActiveCashier] = useState<Cashier | null>(null);
   const [activeRole, setActiveRole] = useState<UserRole>("owner");
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAnonymousCashier, setIsAnonymousCashier] = useState(false);
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // Verifikasi & promosi otomatis hak akses super_admin (via server /api/auth/role + custom claims)
+  useEffect(() => {
+    let cancelled = false;
+    if (!user || user.isAnonymous) {
+      setIsSuperAdmin(false);
+      return;
+    }
+
+    const verifyRole = async () => {
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        const claimIsSuperAdmin =
+          tokenResult.claims?.role === "super_admin" ||
+          tokenResult.claims?.superAdmin === true;
+
+        if (claimIsSuperAdmin || shopProfile?.systemRole === "super_admin") {
+          if (!cancelled) setIsSuperAdmin(true);
+        }
+
+        const res = await fetch("/api/auth/role", {
+          headers: { Authorization: `Bearer ${tokenResult.token}` },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!cancelled) {
+          const nextIsSuperAdmin = Boolean(json?.isSuperAdmin);
+          setIsSuperAdmin(nextIsSuperAdmin);
+          if (nextIsSuperAdmin && !claimIsSuperAdmin) {
+            // Refresh token agar custom claim super_admin langsung aktif di sesi saat ini
+            user.getIdToken(true).catch(() => {});
+          }
+        }
+      } catch {
+        // Fallback aman: gunakan claim token / Firestore systemRole jika jaringan lambat
+      }
+    };
+
+    void verifyRole();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, shopProfile?.systemRole]);
 
   // Ref untuk mencegah race condition & double fetch saat login/restore sesi
   const syncingUserRef = useRef<string | null>(null);
@@ -785,6 +831,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cashiers,
         activeCashier,
         activeRole,
+        systemRole: isSuperAdmin ? "super_admin" : "owner",
+        isSuperAdmin,
         activeIndustry,
         activeTier,
         isAnonymousCashier,

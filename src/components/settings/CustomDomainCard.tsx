@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/context/AuthContext";
 import { auth } from "@/lib/firebase";
 import {
   CNAME_TARGET_HOST,
   isValidCustomDomain,
   normalizeHostname,
 } from "@/lib/whitelabelConfig";
+import type { SuperAdminTenantItem } from "@/app/api/domains/tenants/route";
 import {
   Globe,
   CheckCircle2,
@@ -21,7 +23,9 @@ import {
   Loader2,
   ShieldCheck,
   Server,
-  Sparkles,
+  Crown,
+  Search,
+  Building2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -36,7 +40,6 @@ function extractDnsHostLabel(hostname: string): string {
   const clean = normalizeHostname(hostname);
   const parts = clean.split(".");
   if (parts.length <= 2) return "@";
-  // Handle second-level Indonesian/UK TLDs like .co.id, .or.id, .my.id, .biz.id
   const lastTwo = `${parts[parts.length - 2]}.${parts[parts.length - 1]}`;
   if (
     ["co.id", "or.id", "ac.id", "go.id", "my.id", "biz.id", "web.id", "co.uk", "com.au"].includes(
@@ -55,6 +58,14 @@ export function CustomDomainCard({
   setFormData,
   onRefreshProfile,
 }: CustomDomainCardProps) {
+  const { user, isSuperAdmin } = useAuth();
+
+  // Defense-in-depth: panel ini mutlak hanya tampil untuk super_admin
+  const [tenants, setTenants] = useState<SuperAdminTenantItem[]>([]);
+  const [loadingTenants, setLoadingTenants] = useState(false);
+  const [tenantSearch, setTenantSearch] = useState("");
+  const [selectedUid, setSelectedUid] = useState<string>(user?.uid || "");
+
   const [domainInput, setDomainInput] = useState<string>(shopProfile?.customDomain || "");
   const [landingMode, setLandingMode] = useState<"login" | "menu">(
     shopProfile?.customDomainLandingMode === "menu" ? "menu" : "login"
@@ -70,15 +81,98 @@ export function CustomDomainCard({
   } | null>(null);
   const [showModelBPanel, setShowModelBPanel] = useState(false);
 
-  const savedDomain = normalizeHostname(shopProfile?.customDomain || "");
-  const isVerified = Boolean(shopProfile?.customDomainVerified);
-  const activePreviewDomain = normalizeHostname(domainInput || savedDomain);
-  const dnsHostLabel = activePreviewDomain ? extractDnsHostLabel(activePreviewDomain) : "pos";
-
-  const getBearerHeader = async (): Promise<Record<string, string>> => {
+  const getBearerHeader = useCallback(async (): Promise<Record<string, string>> => {
     const token = await auth.currentUser?.getIdToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
-  };
+  }, []);
+
+  const loadTenants = useCallback(async () => {
+    if (!isSuperAdmin) return;
+    try {
+      setLoadingTenants(true);
+      const authHeaders = await getBearerHeader();
+      const res = await fetch("/api/domains/tenants", { headers: authHeaders });
+      const json = await res.json();
+      if (res.ok && Array.isArray(json.tenants)) {
+        setTenants(json.tenants);
+      }
+    } catch {
+      // ignore non-blocking list failure
+    } finally {
+      setLoadingTenants(false);
+    }
+  }, [isSuperAdmin, getBearerHeader]);
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      if (!selectedUid && user?.uid) {
+        setSelectedUid(user.uid);
+      }
+      void loadTenants();
+    }
+  }, [isSuperAdmin, user?.uid, selectedUid, loadTenants]);
+
+  const activeTargetTenant = useMemo(() => {
+    const found = tenants.find((t) => t.uid === selectedUid);
+    if (found) return found;
+    if (user?.uid && (!selectedUid || selectedUid === user.uid)) {
+      return {
+        uid: user.uid,
+        shopName: formData.shopName || shopProfile?.shopName || "Toko Anda",
+        ownerName: formData.ownerName || shopProfile?.ownerName || "",
+        email: user.email || "",
+        storeCode: shopProfile?.storeCode || "",
+        industry: shopProfile?.industry || "universal",
+        customDomain: shopProfile?.customDomain || "",
+        customDomainLandingMode:
+          shopProfile?.customDomainLandingMode === "menu" ? ("menu" as const) : ("login" as const),
+        customDomainVerified: Boolean(shopProfile?.customDomainVerified),
+        whiteLabelMode: Boolean(formData.whiteLabelMode),
+        logoUrl: formData.logoUrl || "",
+        tagline: formData.tagline || "",
+        brandColorPrimary: formData.brandColorPrimary || "#059669",
+        brandColorSecondary: formData.brandColorSecondary || "#10b981",
+        hideWatermark: Boolean(formData.hideWatermark),
+      };
+    }
+    return null;
+  }, [tenants, selectedUid, user, formData, shopProfile]);
+
+  useEffect(() => {
+    if (activeTargetTenant) {
+      setDomainInput(activeTargetTenant.customDomain || "");
+      setLandingMode(activeTargetTenant.customDomainLandingMode === "menu" ? "menu" : "login");
+      setDnsDiagnostics(null);
+    }
+  }, [activeTargetTenant?.uid, activeTargetTenant?.customDomain, activeTargetTenant?.customDomainLandingMode]);
+
+  const filteredTenants = useMemo(() => {
+    const q = tenantSearch.trim().toLowerCase();
+    if (!q) return tenants;
+    return tenants.filter(
+      (t) =>
+        t.shopName.toLowerCase().includes(q) ||
+        t.email.toLowerCase().includes(q) ||
+        t.storeCode.toLowerCase().includes(q) ||
+        t.customDomain.toLowerCase().includes(q)
+    );
+  }, [tenants, tenantSearch]);
+
+  const activeCustomDomainTenants = useMemo(
+    () => tenants.filter((t) => Boolean(t.customDomain)),
+    [tenants]
+  );
+
+  if (!isSuperAdmin) {
+    return null;
+  }
+
+  const targetUid = activeTargetTenant?.uid || user?.uid || "";
+  const isEditingOwnStore = targetUid === user?.uid;
+  const savedDomain = normalizeHostname(activeTargetTenant?.customDomain || "");
+  const isVerified = Boolean(activeTargetTenant?.customDomainVerified);
+  const activePreviewDomain = normalizeHostname(domainInput || savedDomain);
+  const dnsHostLabel = activePreviewDomain ? extractDnsHostLabel(activePreviewDomain) : "pos";
 
   const handleSaveDomain = async () => {
     const clean = normalizeHostname(domainInput);
@@ -99,15 +193,20 @@ export function CustomDomainCard({
           ...authHeaders,
         },
         body: JSON.stringify({
+          targetOwnerUid: targetUid,
           customDomain: clean,
           landingMode,
-          shopName: formData.shopName,
-          tagline: formData.tagline,
-          logoUrl: formData.logoUrl,
-          bannerUrl: formData.bannerUrl,
-          brandColorPrimary: formData.brandColorPrimary,
-          brandColorSecondary: formData.brandColorSecondary,
-          hideWatermark: formData.hideWatermark,
+          ...(isEditingOwnStore
+            ? {
+                shopName: formData.shopName,
+                tagline: formData.tagline,
+                logoUrl: formData.logoUrl,
+                bannerUrl: formData.bannerUrl,
+                brandColorPrimary: formData.brandColorPrimary,
+                brandColorSecondary: formData.brandColorSecondary,
+                hideWatermark: formData.hideWatermark,
+              }
+            : {}),
         }),
       });
       const json = await res.json();
@@ -115,10 +214,13 @@ export function CustomDomainCard({
         throw new Error(json?.error || "Gagal menyimpan custom domain.");
       }
       setDomainInput(clean);
-      setFormData((prev: any) => ({ ...prev, whiteLabelMode: true }));
-      await onRefreshProfile();
+      if (isEditingOwnStore) {
+        setFormData((prev: any) => ({ ...prev, whiteLabelMode: true }));
+        await onRefreshProfile();
+      }
+      await loadTenants();
       toast.success(
-        `Domain "${clean}" berhasil didaftarkan! Pasang DNS CNAME lalu klik Verifikasi DNS.`
+        `Domain "${clean}" berhasil dipasang untuk ${activeTargetTenant?.shopName || "toko target"}!`
       );
     } catch (err: any) {
       toast.error(err?.message || "Gagal menyimpan domain.");
@@ -137,6 +239,7 @@ export function CustomDomainCard({
           "Content-Type": "application/json",
           ...authHeaders,
         },
+        body: JSON.stringify({ targetOwnerUid: targetUid }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -148,7 +251,10 @@ export function CustomDomainCard({
         detectedCnames: json.detectedCnames,
         detectedIps: json.detectedIps,
       });
-      await onRefreshProfile();
+      if (isEditingOwnStore) {
+        await onRefreshProfile();
+      }
+      await loadTenants();
       if (json.verified) {
         toast.success(json.message);
       } else {
@@ -165,17 +271,23 @@ export function CustomDomainCard({
     try {
       setIsRemovingDomain(true);
       const authHeaders = await getBearerHeader();
-      const res = await fetch("/api/domains/manage", {
-        method: "DELETE",
-        headers: authHeaders,
-      });
+      const res = await fetch(
+        `/api/domains/manage?targetOwnerUid=${encodeURIComponent(targetUid)}`,
+        {
+          method: "DELETE",
+          headers: authHeaders,
+        }
+      );
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json?.error || "Gagal melepas domain.");
       }
       setDomainInput("");
       setDnsDiagnostics(null);
-      await onRefreshProfile();
+      if (isEditingOwnStore) {
+        await onRefreshProfile();
+      }
+      await loadTenants();
       toast.success("Custom Domain berhasil dilepas.");
     } catch (err: any) {
       toast.error(err?.message || "Gagal melepas domain.");
@@ -190,7 +302,8 @@ export function CustomDomainCard({
   };
 
   const buildModelBEnvTemplate = () => {
-    const appName = formData.shopName || "Nama Usaha Anda";
+    const t = activeTargetTenant;
+    const appName = t?.shopName || "Nama Usaha Klien";
     const domainUrl = activePreviewDomain
       ? `https://${activePreviewDomain}`
       : "https://pos.namausaha.com";
@@ -199,88 +312,160 @@ export function CustomDomainCard({
       `NEXT_PUBLIC_WL_APP_NAME="${appName}"`,
       `NEXT_PUBLIC_WL_SHORT_NAME="${appName.slice(0, 14)}"`,
       `NEXT_PUBLIC_WL_COMPANY_NAME="${appName}"`,
-      `NEXT_PUBLIC_WL_TAGLINE="${formData.tagline || "Sistem Kasir & Manajemen Outlet Resmi"}"`,
+      `NEXT_PUBLIC_WL_TAGLINE="${t?.tagline || "Sistem Kasir & Manajemen Outlet Resmi"}"`,
       `NEXT_PUBLIC_WL_APP_URL="${domainUrl}"`,
-      `NEXT_PUBLIC_WL_PRIMARY_COLOR="${formData.brandColorPrimary || "#059669"}"`,
-      `NEXT_PUBLIC_WL_SECONDARY_COLOR="${formData.brandColorSecondary || "#10b981"}"`,
-      formData.logoUrl ? `NEXT_PUBLIC_WL_LOGO_URL="${formData.logoUrl}"` : `# NEXT_PUBLIC_WL_LOGO_URL=`,
-      formData.logoUrl ? `NEXT_PUBLIC_WL_FAVICON_URL="${formData.logoUrl}"` : `# NEXT_PUBLIC_WL_FAVICON_URL=`,
+      `NEXT_PUBLIC_WL_PRIMARY_COLOR="${t?.brandColorPrimary || "#059669"}"`,
+      `NEXT_PUBLIC_WL_SECONDARY_COLOR="${t?.brandColorSecondary || "#10b981"}"`,
+      t?.logoUrl ? `NEXT_PUBLIC_WL_LOGO_URL="${t.logoUrl}"` : `# NEXT_PUBLIC_WL_LOGO_URL=`,
+      t?.logoUrl ? `NEXT_PUBLIC_WL_FAVICON_URL="${t.logoUrl}"` : `# NEXT_PUBLIC_WL_FAVICON_URL=`,
       `NEXT_PUBLIC_WL_HIDE_PLATFORM_BRANDING=true`,
       `NEXT_PUBLIC_WL_LANDING_MODE=${landingMode}`,
-      shopProfile?.storeCode
-        ? `NEXT_PUBLIC_WL_DEFAULT_STORE_CODE=${shopProfile.storeCode}`
+      t?.storeCode
+        ? `NEXT_PUBLIC_WL_DEFAULT_STORE_CODE=${t.storeCode}`
         : `# NEXT_PUBLIC_WL_DEFAULT_STORE_CODE=`,
     ].join("\n");
   };
 
   return (
     <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
-      <CardHeader className="pb-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white">
+      <CardHeader className="pb-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white">
         <CardTitle className="text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-black">
             <Globe className="h-4 w-4 text-emerald-400" />
-            <span>Custom Domain &amp; White-Label Penuh (Model A &amp; B)</span>
+            <span>Panel Custom Domain &amp; White-Label (Model A &amp; B)</span>
           </div>
-          {savedDomain ? (
-            isVerified ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2.5 py-0.5 text-[10.5px] font-bold">
-                <CheckCircle2 className="h-3 w-3" />
-                Aktif: {savedDomain}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 px-2.5 py-0.5 text-[10.5px] font-bold">
-                <Clock className="h-3 w-3" />
-                Menunggu DNS: {savedDomain}
-              </span>
-            )
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 text-slate-200 px-2.5 py-0.5 text-[10.5px] font-bold">
-              <Sparkles className="h-3 w-3 text-amber-300" />
-              Siap Pakai Domain Sendiri
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+            <Crown className="h-3 w-3" />
+            Super Admin Only
+          </span>
         </CardTitle>
         <CardDescription className="text-xs text-slate-300">
-          Gunakan domain milik usaha Anda sendiri (mis. <code className="text-emerald-300">pos.namausaha.com</code>) untuk halaman Login, Dashboard, Menu QR, Tracking Laundry, hingga ikon aplikasi PWA di HP.
+          Eksklusif Super Admin ({user?.email}). Owner biasa tidak dapat melihat atau mengubah pengaturan Custom Domain. Anda dapat memasang domain untuk toko Anda maupun toko klien mana saja.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="pt-5 space-y-5 text-xs">
-        {/* Toggle White-Label Dashboard */}
-        <label className="flex items-start gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 cursor-pointer hover:bg-indigo-50/70 transition-colors">
-          <input
-            type="checkbox"
-            checked={Boolean(formData.whiteLabelMode)}
-            onChange={(e) =>
-              setFormData((prev: any) => ({
-                ...prev,
-                whiteLabelMode: e.target.checked,
-                hideWatermark: e.target.checked ? true : prev.hideWatermark,
-              }))
-            }
-            className="mt-0.5 h-4 w-4 rounded accent-indigo-600 cursor-pointer shrink-0"
-          />
-          <div className="space-y-0.5">
-            <span className="font-extrabold text-slate-900 block">
-              Aktifkan Mode White-Label di Seluruh Dashboard
-            </span>
-            <span className="text-[11px] text-slate-600 leading-relaxed block">
-              Menampilkan logo &amp; warna brand usaha Anda di Navbar atas, menerapkan tema warna brand, dan menyembunyikan watermark/badge platform di struk, menu QR, dan layar kasir.
-            </span>
+        {/* PILIH TARGET TOKO / KLIEN (MULTI-TENANT ADMIN CONTROL) */}
+        <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-extrabold text-indigo-950">
+              <Building2 className="h-4 w-4 text-indigo-600" />
+              <span>Pilih Toko Target ({tenants.length} Tenant Terdaftar)</span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={loadingTenants}
+              onClick={loadTenants}
+              className="h-7 px-2.5 text-[10.5px] font-bold bg-white gap-1"
+            >
+              {loadingTenants ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3 w-3" />
+              )}
+              <span>Refresh</span>
+            </Button>
           </div>
-        </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div className="sm:col-span-5 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                value={tenantSearch}
+                onChange={(e) => setTenantSearch(e.target.value)}
+                placeholder="Cari nama toko / email / domain..."
+                className="pl-8 h-9 text-xs bg-white"
+              />
+            </div>
+            <div className="sm:col-span-7">
+              <select
+                value={selectedUid}
+                onChange={(e) => setSelectedUid(e.target.value)}
+                className="w-full h-9 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {filteredTenants.length === 0 ? (
+                  <option value={user?.uid || ""}>
+                    {formData.shopName || "Toko Anda"} ({user?.email})
+                  </option>
+                ) : (
+                  filteredTenants.map((t) => (
+                    <option key={t.uid} value={t.uid}>
+                      {t.shopName} {t.email ? `(${t.email})` : ""}
+                      {t.customDomain
+                        ? ` — 🌐 ${t.customDomain}${t.customDomainVerified ? " ✓" : " ⏳"}`
+                        : ""}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
+
+          {activeTargetTenant && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 pt-0.5">
+              <span>
+                Target aktif: <strong className="text-slate-900">{activeTargetTenant.shopName}</strong>
+              </span>
+              {activeTargetTenant.storeCode && (
+                <span className="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[10px]">
+                  Kode: {activeTargetTenant.storeCode}
+                </span>
+              )}
+              {savedDomain && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    isVerified
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {isVerified ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                  {isVerified ? `Terverifikasi: ${savedDomain}` : `Menunggu DNS: ${savedDomain}`}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Toggle White-Label Dashboard (khusus saat mengedit toko sendiri) */}
+        {isEditingOwnStore && (
+          <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 cursor-pointer hover:bg-slate-100/60 transition-colors">
+            <input
+              type="checkbox"
+              checked={Boolean(formData.whiteLabelMode)}
+              onChange={(e) =>
+                setFormData((prev: any) => ({
+                  ...prev,
+                  whiteLabelMode: e.target.checked,
+                  hideWatermark: e.target.checked ? true : prev.hideWatermark,
+                }))
+              }
+              className="mt-0.5 h-4 w-4 rounded accent-indigo-600 cursor-pointer shrink-0"
+            />
+            <div className="space-y-0.5">
+              <span className="font-extrabold text-slate-900 block">
+                Aktifkan Mode White-Label di Dashboard Toko Ini
+              </span>
+              <span className="text-[11px] text-slate-600 leading-relaxed block">
+                Menampilkan logo &amp; warna brand di Navbar atas serta menyembunyikan watermark/badge platform.
+              </span>
+            </div>
+          </label>
+        )}
 
         {/* MODEL A: MULTI-TENANT CUSTOM DOMAIN */}
         <div className="space-y-3">
           <div className="flex items-center gap-1.5 font-extrabold text-slate-900">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            <span>Model A — Hubungkan Domain Kustom (Multi-Tenant Otomatis)</span>
+            <span>Model A — Hubungkan Domain Kustom untuk {activeTargetTenant?.shopName || "Toko Target"}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-7 space-y-1">
               <label className="font-bold text-slate-700 block">
-                Nama Domain / Subdomain Usaha Anda
+                Nama Domain / Subdomain Klien
               </label>
               <Input
                 value={domainInput}
@@ -292,7 +477,7 @@ export function CustomDomainCard({
 
             <div className="md:col-span-5 space-y-1">
               <label className="font-bold text-slate-700 block">
-                Halaman Depan saat Domain Dibuka (<code className="font-mono">/</code>)
+                Halaman Depan Domain (<code className="font-mono">/</code>)
               </label>
               <select
                 value={landingMode}
@@ -309,7 +494,7 @@ export function CustomDomainCard({
             <Button
               type="button"
               size="sm"
-              disabled={isSavingDomain || !domainInput.trim()}
+              disabled={isSavingDomain || !domainInput.trim() || !targetUid}
               onClick={handleSaveDomain}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 h-9 rounded-xl"
             >
@@ -318,7 +503,7 @@ export function CustomDomainCard({
               ) : (
                 <Globe className="h-3.5 w-3.5" />
               )}
-              <span>{savedDomain ? "Perbarui Domain" : "Daftarkan Domain"}</span>
+              <span>{savedDomain ? "Perbarui Domain" : "Pasang Domain"}</span>
             </Button>
 
             {savedDomain && (
@@ -336,7 +521,7 @@ export function CustomDomainCard({
                   ) : (
                     <RefreshCw className="h-3.5 w-3.5" />
                   )}
-                  <span>Verifikasi DNS Sekarang</span>
+                  <span>Verifikasi DNS</span>
                 </Button>
 
                 {isVerified && (
@@ -394,7 +579,7 @@ export function CustomDomainCard({
           {/* DNS Setup Guide Table */}
           <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
             <p className="font-bold text-slate-800 text-[11.5px]">
-              Panduan Pengaturan DNS (Cloudflare / Niagahoster / Rumahweb / Namecheap):
+              Panduan Record DNS untuk Diberikan ke Klien:
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px] border-collapse">
@@ -428,17 +613,57 @@ export function CustomDomainCard({
               </table>
             </div>
             <p className="text-[10.5px] text-slate-500 leading-relaxed">
-              💡 <strong>Catatan Aktivasi SSL &amp; Login Google:</strong> Setelah DNS CNAME diarahkan, daftarkan domain di <em>Firebase App Hosting → Custom Domains</em> (atau <em>Cloudflare for SaaS Custom Hostnames</em> untuk 100+ domain otomatis). Untuk tombol Login Google di domain baru, tambahkan pula domain pada <em>Firebase Auth → Authorized Domains</em> (Login Kasir via PIN langsung berjalan tanpa perlu daftar OAuth).
+              💡 <strong>Aktivasi SSL &amp; Login Google:</strong> Daftarkan domain klien di <em>Firebase App Hosting → Custom Domains</em> (atau <em>Cloudflare for SaaS Custom Hostnames</em>) dan tambahkan ke <em>Firebase Auth → Authorized Domains</em> untuk tombol Login Google.
             </p>
           </div>
         </div>
+
+        {/* DAFTAR DOMAIN AKTIF SELURUH TENANT */}
+        {activeCustomDomainTenants.length > 0 && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2">
+            <p className="font-extrabold text-slate-900 text-xs">
+              Daftar Custom Domain Terdaftar ({activeCustomDomainTenants.length})
+            </p>
+            <div className="divide-y divide-slate-100">
+              {activeCustomDomainTenants.map((t) => (
+                <div
+                  key={t.uid}
+                  className="py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-slate-900">{t.customDomain}</span>
+                    <span className="text-slate-500 ml-2">→ {t.shopName}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        t.customDomainVerified
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {t.customDomainVerified ? "Aktif" : "Pending DNS"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUid(t.uid)}
+                      className="text-indigo-600 font-bold hover:underline cursor-pointer"
+                    >
+                      Kelola
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* MODEL B: DEDICATED SINGLE-TENANT ENV GENERATOR */}
         <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-extrabold text-slate-900">
               <Server className="h-4 w-4 text-indigo-600" />
-              <span>Model B — Export Konfigurasi Deploy Dedicated (Enterprise)</span>
+              <span>Model B — Export Konfigurasi Deploy Dedicated ({activeTargetTenant?.shopName || "Klien"})</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -462,7 +687,7 @@ export function CustomDomainCard({
             </div>
           </div>
           <p className="text-[11px] text-slate-600 leading-relaxed">
-            Untuk klien korporat yang membutuhkan server &amp; database Firebase terpisah 100% tanpa mengubah kode: salin variabel <code className="font-mono bg-white px-1 rounded border border-slate-200">NEXT_PUBLIC_WL_*</code> di atas lalu tempel pada environment project Firebase App Hosting milik klien (lihat juga <code className="font-mono">.env.whitelabel.example</code>).
+            Salin variabel <code className="font-mono bg-white px-1 rounded border border-slate-200">NEXT_PUBLIC_WL_*</code> untuk menerbitkan instance Firebase &amp; App Hosting dedicated bagi klien Enterprise tanpa mengubah kode.
           </p>
           {showModelBPanel && (
             <pre className="rounded-xl bg-slate-950 text-emerald-300 p-3 text-[10.5px] font-mono overflow-x-auto leading-relaxed">

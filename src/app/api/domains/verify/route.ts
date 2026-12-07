@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import dns from "node:dns/promises";
-import { getAdminDb, verifyRequestAuth } from "@/lib/firebaseAdmin";
+import { getAdminDb } from "@/lib/firebaseAdmin";
+import { verifySuperAdmin } from "@/lib/superAdmin";
 import {
   CNAME_TARGET_HOST,
   isValidCustomDomain,
@@ -10,20 +11,30 @@ import { invalidateDomainCache } from "@/lib/tenantDomainServer";
 
 export async function POST(request: NextRequest) {
   try {
-    const decoded = await verifyRequestAuth(request);
-    if (!decoded || decoded.firebase?.sign_in_provider === "anonymous") {
-      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
+    const admin = await verifySuperAdmin(request);
+    if (!admin) {
+      return NextResponse.json(
+        { error: "Akses ditolak. Hanya Super Admin yang dapat memverifikasi Custom Domain." },
+        { status: 403 }
+      );
     }
 
+    let body: Record<string, any> = {};
+    try {
+      body = await request.json();
+    } catch {
+      body = {};
+    }
+    const targetOwnerUid = String(body?.targetOwnerUid || admin.uid).trim();
+
     const db = getAdminDb();
-    const uid = decoded.uid;
-    const userRef = db.collection("users").doc(uid);
+    const userRef = db.collection("users").doc(targetOwnerUid);
     const userSnap = await userRef.get();
     const hostname = normalizeHostname(userSnap.data()?.customDomain || "");
 
     if (!hostname || !isValidCustomDomain(hostname)) {
       return NextResponse.json(
-        { error: "Simpan nama Custom Domain Anda terlebih dahulu sebelum verifikasi DNS." },
+        { error: "Simpan nama Custom Domain untuk toko ini terlebih dahulu sebelum verifikasi DNS." },
         { status: 400 }
       );
     }
@@ -87,6 +98,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       verified,
       hostname,
+      targetOwnerUid,
       expectedTarget,
       detectedCnames: cnames,
       detectedIps: aRecords,
