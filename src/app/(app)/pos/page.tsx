@@ -912,14 +912,14 @@ export default function PosPage() {
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 lg:h-[calc(100dvh-8rem)] pb-32 sm:pb-36 lg:pb-0">
+      <div className="flex flex-col md:flex-row gap-3 sm:gap-4 lg:gap-5 md:h-[calc(100dvh-6.25rem)] pb-28 md:pb-0">
         {/* LEFT COLUMN: Product Catalog & Fast Search */}
-        <div className="flex-1 flex flex-col min-w-0 borderless-card p-3.5 sm:p-5 overflow-hidden">
-          {/* Header Controls */}
-          <div className="space-y-2.5 pb-3 border-b border-slate-100 shrink-0">
-            <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center justify-between">
-              {/* Search Bar */}
-              <div className="relative flex-1 min-w-[200px]">
+        <div className="flex-1 flex flex-col min-w-0 borderless-card p-3 sm:p-4 overflow-hidden">
+          {/* Header Controls — 2-Baris Rapi & Jelas di HP & Tablet */}
+          <div className="space-y-2 pb-2.5 border-b border-slate-100 shrink-0">
+            {/* Row 1: Full-width Search / Barcode + Quick Add Product */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input
                   ref={searchInputRef}
@@ -927,44 +927,54 @@ export default function PosPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
-                  placeholder="Cari produk / scan barcode (Enter)..."
-                  className="pl-9 pr-8 h-10 bg-slate-50/80 border-slate-200/80 focus:bg-white text-xs rounded-xl"
+                  placeholder="Cari menu, produk, atau scan barcode..."
+                  className="pl-9 pr-8 h-10 bg-slate-50/90 border-slate-200/80 focus:bg-white text-xs sm:text-[13px] rounded-xl"
                 />
                 {searchQuery && (
                   <button
+                    type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
 
+              <Link href="/products" className="shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="touch-press h-10 px-3 gap-1.5 rounded-xl text-xs font-bold border-slate-200 bg-white hover:bg-slate-50"
+                  title="Kelola / Tambah Produk"
+                >
+                  <Plus className="h-4 w-4 text-emerald-600" />
+                  <span className="hidden sm:inline">Produk</span>
+                </Button>
+              </Link>
+            </div>
+
+            {/* Row 2: Action Pill Strip Horizontal (Semua Tombol Punya Label Jelas di HP & Tablet) */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               {/* Bluetooth Thermal Printer Always-Ready Trigger */}
-              <Button
+              <button
                 type="button"
                 onClick={() => setIsPrinterModalOpen(true)}
-                variant="outline"
-                size="sm"
-                className={`touch-press h-10 px-2.5 sm:px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold ${
+                className={`touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 transition-colors cursor-pointer ${
                   btPrinterState.status === "connected" || btPrinterState.status === "printing"
                     ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                     : btPrinterState.lastKnownName
                     ? "border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
-                title={
-                  btPrinterState.status === "connected"
-                    ? `Printer Bluetooth Siap: ${btPrinterState.deviceName}`
-                    : btPrinterState.lastKnownName
-                    ? `Printer Siaga: ${btPrinterState.lastKnownName} (Klik untuk sambung/atur)`
-                    : "Atur & Sambungkan Printer Struk Bluetooth"
-                }
+                title="Atur & Sambungkan Printer Struk Bluetooth"
               >
                 <span className="relative flex items-center">
-                  <Bluetooth className="h-4 w-4" />
+                  <Bluetooth className="h-3.5 w-3.5" />
                   <span
-                    className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                    className={`absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ring-2 ring-white ${
                       btPrinterState.status === "connected" || btPrinterState.status === "printing"
                         ? "bg-emerald-500 animate-pulse"
                         : btPrinterState.lastKnownName
@@ -973,78 +983,64 @@ export default function PosPage() {
                     }`}
                   />
                 </span>
-                <span className="hidden xl:inline max-w-[96px] truncate">
+                <span className="max-w-[88px] truncate">
                   {btPrinterState.status === "connected"
-                    ? btPrinterState.deviceName || "Printer Siap"
+                    ? btPrinterState.deviceName || "BT Siap"
                     : btPrinterState.lastKnownName
-                    ? "Siaga"
+                    ? "BT Siaga"
                     : "Printer"}
                 </span>
-              </Button>
+              </button>
 
               {/* Laci Shift Kasir Button */}
-              <Button
+              <button
                 type="button"
                 onClick={() => setIsCashDrawerOpen(true)}
-                variant="outline"
-                size="sm"
-                className={`touch-press h-10 px-2.5 sm:px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold ${
+                className={`touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 transition-colors cursor-pointer ${
                   activeShift
                     ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                     : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
                 }`}
                 title="Buka / Tutup Laci Shift Kasir"
               >
-                <Wallet className="h-4 w-4" />
-                <span className="hidden xl:inline">{activeShift ? "Shift Aktif" : "Buka Laci"}</span>
-              </Button>
+                <Wallet className="h-3.5 w-3.5" />
+                <span>{activeShift ? "Shift Aktif" : "Buka Shift"}</span>
+              </button>
 
               {/* Open Bill / Split Bill Button */}
-              <Button
+              <button
                 type="button"
                 onClick={() => setIsOpenBillsModalOpen(true)}
-                variant="outline"
-                size="sm"
-                className="touch-press h-10 px-2.5 sm:px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold border-slate-200 text-slate-700 hover:bg-slate-100"
+                className="touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[11px] font-bold shrink-0 transition-colors cursor-pointer"
                 title="Simpan Pesanan (Open Bill) & Split Bill"
               >
-                <ClipboardList className="h-4 w-4 text-indigo-600" />
-                <span className="hidden xl:inline">Open Bill</span>
+                <ClipboardList className="h-3.5 w-3.5 text-indigo-600" />
+                <span>Open Bill</span>
                 {openBills.length > 0 && (
-                  <span className="bg-indigo-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black">
+                  <span className="bg-indigo-600 text-white text-[9.5px] px-1.5 py-0.2 rounded-full font-black">
                     {openBills.length}
                   </span>
                 )}
-              </Button>
+              </button>
 
               {/* Live Order Radar Button */}
-              <Button
+              <button
                 type="button"
                 onClick={() => setIsOrdersModalOpen(true)}
-                variant={incomingOrders.some((o) => o.status === "PENDING") ? "default" : "outline"}
-                size="sm"
-                className={`touch-press h-10 px-3 gap-1.5 shrink-0 rounded-xl text-xs font-black transition-all ${
+                className={`touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 transition-all cursor-pointer ${
                   incomingOrders.some((o) => o.status === "PENDING")
-                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30 animate-pulse"
-                    : "border-slate-200 text-slate-700 hover:bg-slate-100"
+                    ? "border-emerald-600 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm animate-pulse"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                <BellRing className="h-4 w-4" />
-                <span className="hidden sm:inline">Pesanan Meja</span>
+                <BellRing className="h-3.5 w-3.5" />
+                <span>Pesanan</span>
                 {incomingOrders.filter((o) => o.status === "PENDING").length > 0 && (
-                  <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black ml-0.5">
+                  <span className="bg-rose-500 text-white text-[9.5px] px-1.5 py-0.2 rounded-full font-black">
                     {incomingOrders.filter((o) => o.status === "PENDING").length}
                   </span>
                 )}
-              </Button>
-
-              {/* Add Product Shortcut */}
-              <Link href="/products">
-                <Button variant="outline" size="sm" className="touch-press h-10 px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold">
-                  <Plus className="h-3.5 w-3.5 text-emerald-600" />
-                  <span className="hidden sm:inline">Tambah Produk</span>
-                </Button>
-              </Link>
+              </button>
             </div>
 
             {/* Category Filter Pills (Mobile Swipeable) */}
@@ -1130,12 +1126,12 @@ export default function PosPage() {
               </div>
             ) : (
               <div
-                className={`grid gap-2.5 sm:gap-3 pb-10 lg:pb-0 ${
+                className={`grid gap-2.5 sm:gap-3 pb-8 md:pb-2 ${
                   posConfig.posGridDensity === "compact"
-                    ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5"
+                    ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
                     : posConfig.posGridDensity === "comfortable"
                     ? "grid-cols-2 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-3"
-                    : "grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4"
+                    : "grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                 }`}
               >
                 {filteredProducts.map((product) => {
@@ -1146,7 +1142,16 @@ export default function PosPage() {
                     isAvailable &&
                     product.stock > 0 &&
                     product.stock <= (product.minStockAlert || posConfig.defaultMinStockAlert || 5);
-                  const cartItem = cart.find((i) => i.product.id === product.id);
+                  const hasOptions = Boolean(
+                    (product.variants && product.variants.length > 0) ||
+                      (product.modifiers && product.modifiers.length > 0)
+                  );
+                  const matchingCartItems = cart.filter((i) => i.product.id === product.id);
+                  const totalProductQtyInCart = matchingCartItems.reduce(
+                    (acc, it) => acc + it.quantity,
+                    0
+                  );
+                  const simpleCartItem = !hasOptions ? matchingCartItems[0] : undefined;
 
                   return (
                     <div
@@ -1162,48 +1167,23 @@ export default function PosPage() {
                           );
                           return;
                         }
-                        if (
-                          (product.variants && product.variants.length > 0) ||
-                          (product.modifiers && product.modifiers.length > 0)
-                        ) {
+                        if (hasOptions) {
                           setVariantPickerProduct(product);
                         } else {
                           addToCart(product);
                           if (posConfig.soundFeedbackEnabled) playPosBeep("add");
                         }
                       }}
-                      className={`touch-press group relative flex flex-col justify-between rounded-2xl p-3 transition-all text-left select-none border ${
+                      className={`touch-press group relative flex flex-col justify-between rounded-2xl p-2.5 sm:p-3 transition-all text-left select-none border ${
                         isOutOfStock
                           ? "border-rose-200/70 bg-rose-50/25 opacity-60 cursor-not-allowed"
-                          : "border-slate-200/60 bg-white/95 hover:border-emerald-500/40 shadow-2xs hover:shadow-sm cursor-pointer"
+                          : totalProductQtyInCart > 0
+                          ? "border-emerald-500 bg-emerald-50/25 ring-1 ring-emerald-500/30 shadow-xs cursor-pointer"
+                          : "border-slate-200/75 bg-white hover:border-emerald-400/70 shadow-2xs hover:shadow-sm cursor-pointer"
                       }`}
                     >
-                      {/* Top Badges */}
-                      <div className="flex items-start justify-between gap-1 mb-1.5">
-                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider truncate">
-                          {product.categoryName || "Umum"}
-                        </span>
-                        {!isAvailable ? (
-                          <span className="bg-rose-100 text-rose-800 text-[8px] font-extrabold px-1.5 py-0.5 rounded-md">
-                            Habis
-                          </span>
-                        ) : product.stock <= 0 ? (
-                          <span className="bg-rose-100 text-rose-800 text-[8px] font-extrabold px-1.5 py-0.5 rounded-md">
-                            Stok 0
-                          </span>
-                        ) : isLowStock ? (
-                          <span className="bg-amber-100 text-amber-900 text-[8px] font-extrabold px-1.5 py-0.5 rounded-md">
-                            Sisa {product.stock}
-                          </span>
-                        ) : (
-                          <span className="text-[9px] font-semibold text-slate-400">
-                            Stok {product.stock}
-                          </span>
-                        )}
-                      </div>
-
                       {/* Product Thumbnail & Name */}
-                      <div className="flex gap-2.5 items-start mb-2">
+                      <div className="flex gap-2.5 items-start mb-2.5">
                         <div className="relative shrink-0">
                           {product.imageUrl ? (
                             <img
@@ -1215,9 +1195,15 @@ export default function PosPage() {
                               loading="lazy"
                             />
                           ) : (
-                            <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-slate-100/90 border border-slate-200/40 flex items-center justify-center text-slate-400 ${
-                              isOutOfStock ? "opacity-60" : "group-hover:bg-emerald-50 group-hover:text-emerald-600"
-                            } transition-colors`}>
+                            <div
+                              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl border flex items-center justify-center transition-colors ${
+                                totalProductQtyInCart > 0
+                                  ? "bg-emerald-100/70 border-emerald-200 text-emerald-700"
+                                  : isOutOfStock
+                                  ? "bg-slate-100 border-slate-200/40 text-slate-400 opacity-60"
+                                  : "bg-slate-100/80 border-slate-200/40 text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-600"
+                              }`}
+                            >
                               <Package className="h-5 w-5" />
                             </div>
                           )}
@@ -1228,28 +1214,77 @@ export default function PosPage() {
                           )}
                         </div>
 
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
+                        <div className="flex-1 min-w-0 space-y-0.5">
+                          <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 line-clamp-2 leading-snug">
                             {product.name}
                           </h4>
-                          {product.description && (
-                            <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5 hidden sm:block">
-                              {product.description}
-                            </p>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            {!isAvailable || product.stock <= 0 ? (
+                              <span className="text-[9.5px] font-bold text-rose-600">
+                                {!isAvailable ? "Habis" : "Stok 0"}
+                              </span>
+                            ) : isLowStock ? (
+                              <span className="text-[9.5px] font-bold text-amber-700">
+                                Sisa {product.stock}
+                              </span>
+                            ) : (
+                              <span className="text-[9.5px] font-medium text-slate-400">
+                                Stok {product.stock}
+                              </span>
+                            )}
+                            {hasOptions && (
+                              <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 px-1 rounded">
+                                Varian
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
-                      {/* Price & Cart Quantity Indicator */}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100/80">
-                        <span className="text-xs sm:text-sm font-black text-emerald-800">
+                      {/* Price & Inline Quick Stepper */}
+                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100/90">
+                        <span className="text-xs sm:text-[13px] font-black text-emerald-800 truncate">
                           {formatRupiah(product.sellingPrice)}
                         </span>
-                        {cartItem && (
-                          <span className="flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-[10px] sm:text-[11px] font-black text-white shadow-sm shadow-emerald-600/30 scale-105">
-                            {cartItem.quantity}
+
+                        {simpleCartItem ? (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white p-0.5 shadow-xs shrink-0"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQuantity(
+                                  simpleCartItem.cartItemId || simpleCartItem.product.id,
+                                  -1
+                                )
+                              }
+                              aria-label="Kurangi jumlah"
+                              className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-emerald-700 active:scale-90 transition-all cursor-pointer"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="min-w-[18px] text-center text-[11px] font-black">
+                              {simpleCartItem.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addToCart(product);
+                                if (posConfig.soundFeedbackEnabled) playPosBeep("add");
+                              }}
+                              aria-label="Tambah jumlah"
+                              className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-emerald-700 active:scale-90 transition-all cursor-pointer"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ) : totalProductQtyInCart > 0 ? (
+                          <span className="flex h-6 min-w-[24px] px-1.5 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-black text-white shadow-xs shrink-0">
+                            {totalProductQtyInCart}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   );
@@ -1259,33 +1294,33 @@ export default function PosPage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Tablet Landscape & Desktop Cart Sidebar */}
-        <div className="hidden lg:flex lg:w-[320px] xl:w-[385px] flex-col shrink-0 borderless-card p-4 xl:p-5 overflow-hidden">
+        {/* RIGHT COLUMN: True Tablet (md+) & Desktop Split-Screen Cart Sidebar */}
+        <div className="hidden md:flex md:w-[290px] lg:w-[335px] xl:w-[385px] flex-col shrink-0 borderless-card p-3.5 lg:p-4 xl:p-5 overflow-hidden">
           {CartContent}
         </div>
       </div>
 
       {/* ========================================================
-       * MOBILE & TABLET PORTRAIT FLOATING CART BAR & BOTTOM SHEET
+       * MOBILE (< 768px) FLOATING CART BAR & BOTTOM SHEET
        * ======================================================== */}
       {cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-[calc(4.15rem+env(safe-area-inset-bottom))] md:bottom-5 left-0 md:left-[78px] right-0 z-[35] px-3 sm:px-6 max-w-xl mx-auto pointer-events-auto">
-          <div className="rounded-2xl bg-slate-950/95 text-white p-3 sm:p-3.5 shadow-2xl flex items-center justify-between border border-slate-800/90 backdrop-blur-md">
+        <div className="md:hidden fixed bottom-[calc(4.35rem+env(safe-area-inset-bottom))] left-0 right-0 z-[35] px-3 max-w-md mx-auto pointer-events-auto">
+          <div className="rounded-2xl bg-slate-950/95 text-white p-2.5 pl-3 shadow-2xl flex items-center justify-between gap-2 border border-slate-800/90 backdrop-blur-md">
             <div
               onClick={() => setMobileCartSheetOpen(true)}
-              className="flex items-center gap-2.5 cursor-pointer flex-1"
+              className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0"
             >
-              <div className="relative">
+              <div className="relative shrink-0">
                 <div className="h-9 w-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black">
                   <ShoppingCart className="h-4 w-4" />
                 </div>
-                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
                   {totalCartQty}
                 </span>
               </div>
-              <div>
-                <span className="text-[10px] text-slate-400 font-medium block">
-                  {totalCartQty} item • Ketuk rincian
+              <div className="min-w-0">
+                <span className="text-[10px] text-slate-400 font-medium block truncate">
+                  {selectedCustomer ? selectedCustomer.name : `${totalCartQty} item`} • Ketuk rincian
                 </span>
                 <span className="text-sm font-black text-white">
                   {formatRupiah(totalAmount)}
@@ -1296,7 +1331,7 @@ export default function PosPage() {
             <Button
               size="sm"
               onClick={openCheckoutWithShiftGuard}
-              className="touch-press bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs h-9 px-3.5 rounded-xl shadow-xs"
+              className="touch-press bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs h-9 px-3.5 rounded-xl shadow-xs shrink-0"
             >
               <span>Bayar</span>
               <Sparkles className="h-3.5 w-3.5 ml-1" />
@@ -1305,10 +1340,10 @@ export default function PosPage() {
         </div>
       )}
 
-      {/* Mobile & Tablet Portrait Cart Bottom Sheet Modal */}
+      {/* Mobile Cart Bottom Sheet Modal */}
       {mobileCartSheetOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-150"
+          className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-150"
           onClick={() => setMobileCartSheetOpen(false)}
         >
           <div

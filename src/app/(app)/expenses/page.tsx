@@ -264,14 +264,14 @@ export default function ExpensesPage() {
           </div>
 
           {/* Expenses Display */}
-          <div className="bg-white rounded-2xl shadow-2xs border border-slate-200/80 p-1">
+          <div className="bg-transparent sm:bg-white rounded-2xl sm:shadow-2xs sm:border sm:border-slate-200/80 sm:p-2">
             {loading ? (
               <div className="p-12 flex justify-center items-center gap-2 text-slate-400 text-sm">
                 <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
                 <span>Memuat data pengeluaran...</span>
               </div>
             ) : filteredExpenses.length === 0 ? (
-              <div className="p-10 text-center">
+              <div className="p-10 text-center bg-white rounded-2xl border border-slate-200/80">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 mb-3">
                   <FileText className="h-6 w-6" />
                 </div>
@@ -299,6 +299,58 @@ export default function ExpensesPage() {
                 data={filteredExpenses}
                 searchKey="description"
                 searchPlaceholder="Cari keterangan..."
+                renderMobileCard={(exp) => (
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-700">
+                            {exp.category}
+                          </span>
+                          <span className="text-[10.5px] text-slate-400">
+                            {new Date(exp.date).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                            })}
+                          </span>
+                        </div>
+                        <p className="font-bold text-slate-900 text-xs sm:text-sm leading-snug">
+                          {exp.description}
+                        </p>
+                      </div>
+                      <span className="font-black text-rose-600 text-sm shrink-0">
+                        -{formatRupiah(exp.amount)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <span className="text-[10.5px] uppercase font-semibold text-slate-400">
+                        {exp.paymentMethod || "Tunai"}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingExpense(exp);
+                            setIsModalOpen(true);
+                          }}
+                          className="touch-press h-8 px-2.5 text-[11px] font-bold border-slate-200 rounded-xl gap-1"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                          <span>Edit</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteExpense(exp.id, exp.description)}
+                          className="touch-press h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               />
             )}
           </div>

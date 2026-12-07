@@ -55,7 +55,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-14 sm:h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 backdrop-blur-md">
+      <header className="sticky top-0 z-40 flex h-14 sm:h-15 w-full items-center justify-between border-b border-slate-200/75 bg-white/95 px-3 sm:px-5 backdrop-blur-md">
         {/* Left: Hamburger (Mobile) + Brand & Store Name */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Hamburger Trigger for Mobile & Tablet */}
@@ -95,7 +95,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 leading-tight">
-                <span className="text-xs sm:text-sm font-extrabold tracking-tight text-slate-900 truncate max-w-[120px] sm:max-w-[200px]">
+                <span className="text-[13px] sm:text-sm font-extrabold tracking-tight text-slate-900 truncate max-w-[165px] sm:max-w-[220px]">
                   {shopProfile?.shopName || brand.appName}
                 </span>
                 {brand.mode !== "dedicated" && !brand.hidePlatformBranding && (
@@ -105,7 +105,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
                       e.preventDefault();
                       openUpgradeModal();
                     }}
-                    className={`touch-press inline-flex items-center rounded-full px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold shrink-0 ${
+                    className={`hidden sm:inline-flex touch-press items-center rounded-full px-1.5 py-0.2 text-[10px] font-bold shrink-0 ${
                       isTrialActive
                         ? "bg-amber-100 text-amber-900 border border-amber-300"
                         : activeTier === "basic"
@@ -131,14 +131,14 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Upgrade PRO Button (hidden for cashier or dedicated white-label deployments) */}
-          {!isCashier && brand.mode !== "dedicated" && (
+          {/* Upgrade PRO Button (hanya di desktop lebar xl+; tablet sudah punya di rail kiri) */}
+          {!isCashier && brand.mode !== "dedicated" && !brand.hidePlatformBranding && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={openUpgradeModal}
-              className="hidden sm:inline-flex touch-press gap-1 text-xs font-black h-9 px-3 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300 text-amber-950 hover:bg-amber-100 shadow-2xs"
+              className="hidden xl:inline-flex touch-press gap-1 text-xs font-black h-9 px-3 bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300 text-amber-950 hover:bg-amber-100 shadow-2xs rounded-xl"
             >
               <Crown className="h-3.5 w-3.5 text-amber-600" />
               <span>Upgrade PRO</span>
@@ -151,28 +151,28 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
             variant="outline"
             size="sm"
             onClick={() => setIsShiftModalOpen(true)}
-            className={`touch-press gap-1 text-[11px] sm:text-xs font-bold h-8 sm:h-9 px-2 sm:px-3 border-slate-200 ${
+            className={`touch-press gap-1.5 text-[11px] sm:text-xs font-bold h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-xl ${
               isCashier
                 ? "bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100"
-                : "bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100"
+                : "bg-emerald-50/80 text-emerald-900 border-emerald-200 hover:bg-emerald-100"
             }`}
           >
-            <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
-            <span className="hidden sm:inline">
-              {isCashier ? `Kasir: ${activeCashier?.name || "Kasir"}` : "Mode: Owner"}
+            <UserCheck className={`h-3.5 w-3.5 ${isCashier ? "text-amber-600" : "text-emerald-600"}`} />
+            <span className="hidden sm:inline max-w-[120px] truncate">
+              {isCashier ? activeCashier?.name || "Kasir" : "Owner"}
             </span>
-            <span className="sm:hidden text-[10px]">
+            <span className="sm:hidden text-[11px]">
               {isCashier ? "Kasir" : "Owner"}
             </span>
           </Button>
 
-          {/* Desktop POS Quick Open */}
+          {/* Desktop POS Quick Open (xl+; tablet & HP sudah ada di sidebar/bottom nav) */}
           {pathname !== "/pos" && (
-            <Link href="/pos" className="hidden md:inline-flex">
+            <Link href="/pos" className="hidden xl:inline-flex">
               <Button
                 size="sm"
                 variant="default"
-                className="touch-press items-center gap-2 bg-emerald-600 hover:bg-emerald-700 font-bold h-9 text-xs shadow-xs"
+                className="touch-press items-center gap-2 bg-emerald-600 hover:bg-emerald-700 font-bold h-9 text-xs shadow-xs rounded-xl"
               >
                 <ShoppingCart className="h-4 w-4" />
                 <span>Buka Kasir POS</span>

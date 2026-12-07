@@ -566,7 +566,7 @@ export default function DebtsPage() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-2xs border border-slate-200/80 p-1">
+          <div className="bg-transparent sm:bg-white rounded-2xl sm:shadow-2xs sm:border sm:border-slate-200/80 sm:p-2">
             {loading ? (
               <div className="p-12 flex justify-center items-center gap-2 text-slate-400 text-sm">
                 <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
@@ -578,6 +578,33 @@ export default function DebtsPage() {
                 data={payments}
                 searchKey="customerName"
                 searchPlaceholder="Cari nama pelanggan..."
+                renderMobileCard={(p) => (
+                  <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 text-sm truncate">{p.customerName}</p>
+                        <p className="text-[11px] text-slate-400">
+                          {new Date(p.date).toLocaleString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                      <span className="font-black text-emerald-600 text-sm shrink-0">
+                        +{formatRupiah(p.amount)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[11px]">
+                      <Badge variant="outline" className="text-[9.5px] uppercase font-bold text-slate-600">
+                        {p.paymentMethod}
+                      </Badge>
+                      <span className="text-slate-500 truncate">{p.notes || "Pelunasan"}</span>
+                    </div>
+                  </div>
+                )}
               />
             ) : (
               <DataTable
@@ -585,6 +612,97 @@ export default function DebtsPage() {
                 data={filteredCustomers}
                 searchKey="name"
                 searchPlaceholder="Cari nama pelanggan..."
+                renderMobileCard={(c) => {
+                  const tier = resolveCustomerTier(c, customerConfig);
+                  return (
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-extrabold text-slate-900 text-sm">{c.name}</span>
+                            {tier && (
+                              <span
+                                className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[9.5px] font-extrabold ${getTierBadgeClasses(
+                                  tier.color
+                                )}`}
+                              >
+                                {tier.name}
+                                {tier.discountPct > 0 ? ` -${tier.discountPct}%` : ""}
+                              </span>
+                            )}
+                          </div>
+                          {c.phone && (
+                            <p className="text-[11px] font-mono text-slate-500">{c.phone}</p>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          {c.totalDebt > 0 ? (
+                            <span className="font-black text-amber-700 text-xs block">
+                              Kasbon {formatRupiah(c.totalDebt)}
+                            </span>
+                          ) : (
+                            <Badge className="text-[9.5px] bg-emerald-100 text-emerald-800">
+                              Lunas
+                            </Badge>
+                          )}
+                          <span className="text-[10.5px] font-bold text-purple-700 block mt-0.5">
+                            ✨ {c.loyaltyPoints || 0} Poin
+                          </span>
+                        </div>
+                      </div>
+
+                      {c.preferences && (
+                        <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200/70 rounded-lg px-2 py-1">
+                          {c.preferences}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <span className="text-[11px] text-slate-500">
+                          Belanja <strong className="text-slate-800">{formatRupiah(c.totalSpent)}</strong> • {c.visitCount || 0}x
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingCustomer(c);
+                              setIsAddCustModalOpen(true);
+                            }}
+                            className="touch-press h-8 px-2.5 text-[11px] font-bold border-slate-200 rounded-xl gap-1"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                            <span>Edit</span>
+                          </Button>
+                          {c.totalDebt > 0 && c.phone && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSendReminder(c)}
+                              className="touch-press h-8 px-2.5 text-[11px] font-bold text-emerald-700 border-emerald-300 rounded-xl gap-1"
+                            >
+                              <MessageCircle className="h-3 w-3" />
+                              <span>WA</span>
+                            </Button>
+                          )}
+                          {c.totalDebt > 0 && (
+                            <Button
+                              variant="default"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedCustomer(c);
+                                setIsSettleModalOpen(true);
+                              }}
+                              className="touch-press h-8 px-2.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl"
+                            >
+                              Lunas
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }}
               />
             )}
           </div>

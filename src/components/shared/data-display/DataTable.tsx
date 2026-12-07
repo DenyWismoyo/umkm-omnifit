@@ -26,6 +26,8 @@ interface DataTableProps<TData, TValue> {
   emptyTitle?: string;
   emptyDescription?: string;
   isLoading?: boolean;
+  /** Render kartu native khusus layar HP (< sm) agar tidak perlu geser tabel ke samping */
+  renderMobileCard?: (item: TData) => React.ReactNode;
 }
 
 export function DataTable<TData, TValue>({
@@ -36,6 +38,7 @@ export function DataTable<TData, TValue>({
   emptyTitle = "Tidak ada data",
   emptyDescription = "Data yang Anda cari belum tersedia atau kosong.",
   isLoading = false,
+  renderMobileCard,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -76,8 +79,41 @@ export function DataTable<TData, TValue>({
         </div>
       )}
 
-      {/* Table Container */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs">
+      {/* Native Mobile Card List (< sm) bila renderMobileCard disediakan */}
+      {renderMobileCard && (
+        <div className="sm:hidden space-y-2.5 px-1">
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-2xl border border-slate-200/70 bg-white p-3.5 space-y-2 animate-pulse"
+              >
+                <div className="h-4 bg-slate-100 rounded w-1/2" />
+                <div className="h-3 bg-slate-100 rounded w-3/4" />
+              </div>
+            ))
+          ) : table.getRowModel().rows?.length ? (
+            table.getRowModel().rows.map((row) => (
+              <div key={row.id}>{renderMobileCard(row.original)}</div>
+            ))
+          ) : (
+            <EmptyState
+              icon={Inbox}
+              title={emptyTitle}
+              description={emptyDescription}
+              className="border-none bg-transparent py-8"
+            />
+          )}
+        </div>
+      )}
+
+      {/* Table Container (Tablet sm+ & Desktop, atau selalu jika renderMobileCard tidak disediakan) */}
+      <div
+        className={cn(
+          "rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs",
+          renderMobileCard ? "hidden sm:block" : "block"
+        )}
+      >
         <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
           <table className="w-full text-xs text-left">
             <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] sm:text-[10.5px] tracking-wider">
@@ -85,7 +121,7 @@ export function DataTable<TData, TValue>({
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => {
                     return (
-                      <th key={header.id} className="px-4 py-3 align-middle whitespace-nowrap">
+                      <th key={header.id} className="px-3 py-2.5 sm:px-4 sm:py-3 align-middle whitespace-nowrap">
                         {header.isPlaceholder ? null : (
                           <div
                             className={cn(
@@ -128,7 +164,7 @@ export function DataTable<TData, TValue>({
                     data-state={row.getIsSelected() && "selected"}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-3 align-middle">
+                      <td key={cell.id} className="px-3 py-2.5 sm:px-4 sm:py-3 align-middle">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}

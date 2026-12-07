@@ -81,42 +81,42 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 sm:space-y-6">
-        {/* Welcome Banner - Mobile Borderless Optimized */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-950 to-slate-950 p-5 sm:p-8 text-white shadow-md border-0 sm:border border-emerald-800/40">
+        {/* Welcome Banner - Compact & Elegant on Mobile & Tablet */}
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-950 to-slate-950 p-4 sm:p-6 md:p-7 text-white shadow-md border-0 sm:border border-emerald-800/40">
           <div className="absolute top-0 right-0 -mt-10 -mr-10 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="space-y-1.5 sm:space-y-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-semibold text-emerald-200 backdrop-blur-sm">
-                <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                <span>Panel Manajemen Usaha Terisolasi</span>
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
+            <div className="space-y-1 sm:space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10.5px] sm:text-xs font-semibold text-emerald-200 backdrop-blur-sm">
+                <Sparkles className="h-3 w-3" />
+                <span>Ringkasan Operasional Real-Time</span>
               </div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight leading-tight">
+              <h1 className="text-base sm:text-xl md:text-2xl font-black tracking-tight leading-tight">
                 Halo, {shopProfile?.ownerName || user?.displayName || "Pengusaha Sukses"}! 👋
               </h1>
-              <p className="text-xs sm:text-[13px] text-emerald-100/80 max-w-xl leading-relaxed">
-                Pantau performa harian toko <strong className="text-white">{shopProfile?.shopName || "POS UMKM"}</strong> secara real-time.
+              <p className="text-[11.5px] sm:text-[13px] text-emerald-100/80 max-w-xl leading-relaxed">
+                Pantau performa harian <strong className="text-white">{shopProfile?.shopName || "POS UMKM"}</strong> dengan cepat.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href="/hpp" className="w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+              <Link href="/pos" className="sm:order-2">
                 <Button
-                  size="lg"
-                  variant="outline"
-                  className="touch-press w-full sm:w-auto border-emerald-400/50 bg-emerald-800/40 text-emerald-100 hover:bg-emerald-800/60 font-bold gap-2 text-xs sm:text-sm h-10 sm:h-11"
+                  size="default"
+                  className="touch-press w-full sm:w-auto bg-white text-emerald-950 hover:bg-emerald-50 font-black shadow-md gap-1.5 text-xs sm:text-sm h-10 sm:h-10.5 rounded-xl"
                 >
-                  <Calculator className="h-4 w-4 text-amber-300" />
-                  <span>Kalkulator HPP</span>
+                  <ShoppingCart className="h-4 w-4 text-emerald-700" />
+                  <span>Buka Kasir</span>
                 </Button>
               </Link>
 
-              <Link href="/pos" className="w-full sm:w-auto">
+              <Link href="/hpp" className="sm:order-1">
                 <Button
-                  size="lg"
-                  className="touch-press w-full sm:w-auto bg-white text-emerald-950 hover:bg-emerald-50 font-black shadow-md gap-2 text-xs sm:text-sm h-10 sm:h-11"
+                  size="default"
+                  variant="outline"
+                  className="touch-press w-full sm:w-auto border-emerald-400/50 bg-emerald-800/40 text-emerald-100 hover:bg-emerald-800/60 font-bold gap-1.5 text-xs sm:text-sm h-10 sm:h-10.5 rounded-xl"
                 >
-                  <ShoppingCart className="h-4 w-4 text-emerald-700" />
-                  <span>Buka Kasir POS</span>
+                  <Calculator className="h-4 w-4 text-amber-300" />
+                  <span>Hitung HPP</span>
                 </Button>
               </Link>
             </div>
@@ -228,8 +228,8 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* KPI Stats Cards - Borderless & Touch-Optimized */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {/* KPI Stats Cards - 2-col Mobile, 4-col Tablet & Desktop */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
           {/* Omzet Hari Ini */}
           <div className="borderless-card p-3.5 sm:p-4 touch-press hover-lift flex flex-col justify-between bg-gradient-to-br from-white to-emerald-50/30">
             <div className="flex items-center justify-between mb-2">

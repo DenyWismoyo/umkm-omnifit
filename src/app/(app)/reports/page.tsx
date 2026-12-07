@@ -968,14 +968,14 @@ export default function ReportsPage() {
 
           {/* TAB 3: RIWAYAT TRANSAKSI + VOID */}
           {activeTab === "transactions" && (
-            <div className="bg-white rounded-2xl shadow-2xs border border-slate-200/80 p-1">
+            <div className="bg-transparent sm:bg-white rounded-2xl sm:shadow-2xs sm:border sm:border-slate-200/80 sm:p-2">
               {loading ? (
                 <div className="p-12 flex justify-center items-center gap-2 text-slate-400 text-sm">
                   <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
                   <span>Memuat data laporan...</span>
                 </div>
               ) : filteredTransactions.length === 0 ? (
-                <div className="p-10 text-center text-xs text-slate-400">
+                <div className="p-10 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200/80">
                   Tidak ada transaksi ditemukan pada rentang tanggal ini.
                 </div>
               ) : (
@@ -984,6 +984,94 @@ export default function ReportsPage() {
                   data={filteredTransactions}
                   searchKey="invoiceNumber"
                   searchPlaceholder="Cari no. faktur..."
+                  renderMobileCard={(trx) => {
+                    const isVoid = trx.status === "cancelled";
+                    return (
+                      <div
+                        className={`rounded-2xl border p-3.5 shadow-2xs space-y-2 ${
+                          isVoid
+                            ? "border-rose-200 bg-rose-50/40"
+                            : "border-slate-200/80 bg-white"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono font-extrabold text-xs text-slate-900">
+                                {trx.invoiceNumber}
+                              </span>
+                              {isVoid && (
+                                <Badge variant="destructive" className="text-[9px] px-1.5 py-0">
+                                  VOID
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                              {new Date(trx.date).toLocaleString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}{" "}
+                              • {trx.itemCount} item
+                              {trx.customerName ? ` • ${trx.customerName}` : ""}
+                            </p>
+                          </div>
+                          <span
+                            className={`font-black text-sm shrink-0 ${
+                              isVoid ? "text-rose-500 line-through" : "text-slate-900"
+                            }`}
+                          >
+                            {formatRupiah(trx.totalAmount)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant="outline"
+                              className="text-[9.5px] uppercase font-bold text-slate-600 bg-slate-50"
+                            >
+                              {trx.paymentMethod}
+                            </Badge>
+                            {trx.cashierName && (
+                              <span className="text-[10.5px] text-slate-400 truncate max-w-[110px]">
+                                {trx.cashierName}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedTrx(trx);
+                                setIsReceiptOpen(true);
+                              }}
+                              className="touch-press h-8 px-2.5 text-[11px] font-bold border-emerald-200 bg-emerald-50/60 text-emerald-800 rounded-xl gap-1"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>Struk</span>
+                            </Button>
+                            {!isVoid && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setVoidTargetTrx(trx);
+                                  setIsVoidOpen(true);
+                                }}
+                                className="touch-press h-8 px-2 text-[11px] font-bold text-rose-600 hover:bg-rose-50 rounded-xl gap-1"
+                              >
+                                <Ban className="h-3.5 w-3.5" />
+                                <span>Void</span>
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }}
                 />
               )}
             </div>
