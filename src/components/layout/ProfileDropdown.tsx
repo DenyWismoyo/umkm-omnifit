@@ -243,8 +243,8 @@ export function ProfileDropdown() {
                       <RefreshCw className="h-4 w-4" />
                     </div>
                     <div>
-                      <span className="block font-bold text-slate-900">Ganti Jenis Industri</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Sesuaikan modul bisnis (FnB, Salon, dll)</span>
+                      <span className="block font-bold text-slate-900">Setup Awal Usaha & Industri</span>
+                      <span className="text-[10px] text-slate-400 font-normal">Nama toko, jumlah kasir, jenis usaha & struk</span>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-slate-400" />

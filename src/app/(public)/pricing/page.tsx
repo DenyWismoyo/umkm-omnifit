@@ -67,7 +67,7 @@ export default function PricingPage() {
                     Masuk
                   </Button>
                 </Link>
-                <Link href="/login">
+                <Link href={`/onboarding?mode=trial&industry=${selectedIndustry}`}>
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
                     Coba Gratis 30 Hari
                   </Button>

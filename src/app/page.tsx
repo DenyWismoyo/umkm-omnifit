@@ -283,7 +283,7 @@ export default function LandingPage() {
                     Masuk Akun
                   </Button>
                 </Link>
-                <Link href="/login">
+                <Link href="/onboarding?mode=trial">
                   <Button className="h-9 sm:h-11 px-3 sm:px-5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-600 hover:to-teal-500 text-slate-950 font-black rounded-xl shadow-lg shadow-emerald-500/25 text-xs sm:text-sm">
                     <span>Coba 30 Hari Gratis</span>
                     <ChevronRight className="h-4 w-4 ml-1 hidden sm:inline-block" />
@@ -324,7 +324,7 @@ export default function LandingPage() {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 pt-2">
-            <Link href="/login" className="w-full sm:w-auto">
+            <Link href="/onboarding?mode=trial" className="w-full sm:w-auto">
               <Button
                 size="lg"
                 className="w-full sm:w-auto h-13 sm:h-14 px-8 text-base font-black bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400 hover:from-emerald-600 hover:to-teal-500 text-slate-950 rounded-2xl shadow-xl shadow-emerald-500/30 transition-all hover:scale-[1.02]"
@@ -333,7 +333,7 @@ export default function LandingPage() {
                 <ArrowRight className="h-5 w-5 ml-2" />
               </Button>
             </Link>
-            <Link href="/login" className="w-full sm:w-auto">
+            <Link href="/login?tab=cashier" className="w-full sm:w-auto">
               <Button
                 size="lg"
                 variant="outline"
@@ -505,7 +505,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="pt-4">
-                  <Link href="/login">
+                  <Link href={`/onboarding?mode=trial&industry=${activeIndustry.id}`}>
                     <Button className="h-12 px-6 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl shadow-lg shadow-emerald-500/20">
                       <span>Gunakan Modul {activeIndustry.name}</span>
                       <ArrowRight className="h-4 w-4 ml-2" />
@@ -686,7 +686,7 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <Link href="/login" className="pt-6 block">
+              <Link href="/onboarding?mode=trial" className="pt-6 block">
                 <button
                   type="button"
                   className="w-full h-12 rounded-xl font-bold bg-slate-800/90 hover:bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 hover:border-emerald-400 transition-all cursor-pointer shadow-sm text-sm"

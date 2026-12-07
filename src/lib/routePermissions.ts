@@ -18,6 +18,7 @@ export interface RoutePermissionRule {
 
 export const PUBLIC_ROUTES = [
   "/login",
+  "/onboarding",
   "/pricing",
   "/upgrade",
   "/menu",
@@ -29,8 +30,9 @@ export const PUBLIC_ROUTES = [
 ];
 
 export const ROUTE_PERMISSIONS: Record<string, RoutePermissionRule> = {
-  // Public Landing / Auth / Customer views
+  // Public Landing / Auth / Trial Onboarding / Customer views
   "/login": { isPublic: true },
+  "/onboarding": { isPublic: true },
   "/pricing": { isPublic: true },
   "/upgrade": { isPublic: true },
   "/menu": { isPublic: true },

@@ -1,28 +1,36 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import { BusinessSelector } from "@/components/shared/business/BusinessSelector";
-import { IndustryPack } from "@/types";
+import { StepIdentity } from "@/components/onboarding/StepIdentity";
+import { StepCashiers } from "@/components/onboarding/StepCashiers";
+import { StepOperations } from "@/components/onboarding/StepOperations";
+import { OnboardingSuccessCard } from "@/components/onboarding/OnboardingSuccessCard";
+import { IndustryPack, OnboardingCashierDraft } from "@/types";
+import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
+import {
+  INDUSTRY_ONBOARDING_PRESETS,
+  generateDefaultPin,
+} from "@/data/onboardingPresets";
+import { OnboardingApplyResult } from "@/services/firestore";
 import { toast } from "sonner";
+import confetti from "canvas-confetti";
 import {
   Store,
-  User,
-  Phone,
-  MapPin,
   Loader2,
-  LogOut,
-  Sparkles,
   CheckCircle2,
   ShieldCheck,
   Crown,
   ChevronRight,
   ArrowLeft,
+  Sparkles,
+  LogIn,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -31,63 +39,310 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
+
+const VALID_INDUSTRIES: IndustryPack[] = [
+  "fnb",
+  "retail",
+  "salon",
+  "laundry",
+  "universal",
+  "coffeeshop",
+];
+
+const DRAFT_STORAGE_KEY = "pos_onboarding_trial_draft_v1";
+
+type WizardStep = 1 | 2 | 3 | 4;
+
+const STEP_LABELS: Array<{ id: WizardStep; short: string; label: string }> = [
+  { id: 1, short: "Usaha", label: "1. Identitas Usaha" },
+  { id: 2, short: "Industri", label: "2. Jenis Usaha" },
+  { id: 3, short: "Kasir", label: "3. Jumlah Kasir" },
+  { id: 4, short: "Operasional", label: "4. Struk & Data" },
+];
 
 function OnboardingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isEditMode = searchParams.get("edit") === "true";
+  const isTrialEntry = searchParams.get("mode") === "trial";
+  const queryIndustryRaw = searchParams.get("industry") as IndustryPack | null;
+  const queryIndustry =
+    queryIndustryRaw && VALID_INDUSTRIES.includes(queryIndustryRaw)
+      ? queryIndustryRaw
+      : null;
 
   const {
     user,
-    storeOwnerUid,
     shopProfile,
+    cashiers: existingCashiers,
+    activeRole,
     loading,
+    signInWithGoogle,
     signOut,
     completeOnboarding,
   } = useAuth();
 
-  // Profile Form State
+  // Step 1: Identitas Usaha
   const [ownerName, setOwnerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [shopName, setShopName] = useState("");
   const [address, setAddress] = useState("");
-  const [selectedIndustry, setSelectedIndustry] = useState<IndustryPack | null>(null);
+  const [tagline, setTagline] = useState("");
+
+  // Step 2: Jenis Industri
+  const [selectedIndustry, setSelectedIndustry] = useState<IndustryPack | null>(
+    queryIndustry
+  );
+
+  // Step 3: Jumlah Kasir & PIN
+  const [cashierCount, setCashierCount] = useState<number>(1);
+  const [cashierDrafts, setCashierDrafts] = useState<OnboardingCashierDraft[]>([
+    { name: "Kasir 1", pin: generateDefaultPin(0), role: "cashier" },
+  ]);
+  const [ownerPin, setOwnerPin] = useState("");
+
+  // Step 4: Operasional, Struk & Starter Data
+  const [paperSize, setPaperSize] = useState<"58mm" | "80mm">("58mm");
+  const [taxPercentage, setTaxPercentage] = useState<number>(0);
+  const [receiptFooter, setReceiptFooter] = useState("");
+  const [tableCount, setTableCount] = useState<number>(6);
+  const [includeIndustryCategories, setIncludeIndustryCategories] = useState(true);
+  const [includeSampleProducts, setIncludeSampleProducts] = useState(true);
+  const [bankName, setBankName] = useState("");
+  const [bankAccountNumber, setBankAccountNumber] = useState("");
+  const [bankAccountName, setBankAccountName] = useState("");
 
   // Flow State
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-  const [isAgreed, setIsAgreed] = useState(false);
+  const [isAgreed, setIsAgreed] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [completedSummary, setCompletedSummary] = useState<{
+    storeCode: string;
+    setupResult: OnboardingApplyResult;
+  } | null>(null);
 
-  // Back / Swipe-Back dari Step 2 otomatis mundur ke Step 1 (bukan keluar halaman)
-  useOverlayBackGuard(currentStep === 2, () => setCurrentStep(1));
+  const hydratedFromProfileRef = useRef(false);
+  const hydratedDraftRef = useRef(false);
 
+  // Back / Swipe-Back otomatis mundur 1 step (bukan keluar halaman)
+  useOverlayBackGuard(currentStep > 1 && !completedSummary, () => {
+    setCurrentStep((prev) => (prev > 1 ? ((prev - 1) as WizardStep) : 1));
+  });
+
+  // Restore draft dari sessionStorage (berguna saat belum login & refresh halaman)
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login");
+    if (hydratedDraftRef.current) return;
+    hydratedDraftRef.current = true;
+    try {
+      const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.ownerName) setOwnerName(draft.ownerName);
+      if (draft.phoneNumber) setPhoneNumber(draft.phoneNumber);
+      if (draft.shopName) setShopName(draft.shopName);
+      if (draft.address) setAddress(draft.address);
+      if (draft.tagline) setTagline(draft.tagline);
+      if (!queryIndustry && draft.selectedIndustry && VALID_INDUSTRIES.includes(draft.selectedIndustry)) {
+        setSelectedIndustry(draft.selectedIndustry);
+      }
+      if (Array.isArray(draft.cashierDrafts) && draft.cashierDrafts.length > 0) {
+        setCashierDrafts(draft.cashierDrafts);
+        setCashierCount(draft.cashierDrafts.length);
+      }
+      if (draft.ownerPin) setOwnerPin(draft.ownerPin);
+      if (draft.paperSize === "58mm" || draft.paperSize === "80mm") setPaperSize(draft.paperSize);
+      if (typeof draft.taxPercentage === "number") setTaxPercentage(draft.taxPercentage);
+      if (draft.receiptFooter) setReceiptFooter(draft.receiptFooter);
+      if (typeof draft.tableCount === "number") setTableCount(draft.tableCount);
+      if (typeof draft.includeIndustryCategories === "boolean") {
+        setIncludeIndustryCategories(draft.includeIndustryCategories);
+      }
+      if (typeof draft.includeSampleProducts === "boolean") {
+        setIncludeSampleProducts(draft.includeSampleProducts);
+      }
+      if (draft.bankName) setBankName(draft.bankName);
+      if (draft.bankAccountNumber) setBankAccountNumber(draft.bankAccountNumber);
+      if (draft.bankAccountName) setBankAccountName(draft.bankAccountName);
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
     }
-  }, [user, loading, router]);
+  }, [queryIndustry]);
 
-  // Pre-fill existing data if available
+  // Pre-fill dari shopProfile & existingCashiers saat user sudah login
   useEffect(() => {
-    if (user || shopProfile) {
-      setOwnerName(shopProfile?.ownerName || user?.displayName || "");
-      setPhoneNumber(shopProfile?.phoneNumber || "");
-      setShopName(shopProfile?.shopName || "");
-      setAddress(shopProfile?.address || "");
-      if (shopProfile?.industry) {
-        setSelectedIndustry(shopProfile.industry);
+    if (loading || !user || hydratedFromProfileRef.current) return;
+    if (!shopProfile && !user.displayName) return;
+
+    hydratedFromProfileRef.current = true;
+    setOwnerName((prev) => prev || shopProfile?.ownerName || user.displayName || "");
+    setPhoneNumber((prev) => prev || shopProfile?.phoneNumber || "");
+    setShopName((prev) => {
+      if (prev) return prev;
+      // Jangan timpa dengan placeholder generik "Toko Saya" bila belum selesai onboarding
+      if (shopProfile?.onboardingCompleted && shopProfile.shopName) return shopProfile.shopName;
+      if (shopProfile?.shopName && shopProfile.shopName !== "Toko Saya") return shopProfile.shopName;
+      return "";
+    });
+    setAddress((prev) =>
+      prev || (shopProfile?.address && shopProfile.address !== "Indonesia" ? shopProfile.address : "")
+    );
+    setTagline((prev) => prev || shopProfile?.tagline || "");
+    if (!queryIndustry && shopProfile?.industry) {
+      setSelectedIndustry((prev) => prev || shopProfile.industry || null);
+    }
+    if (shopProfile?.paperSize) setPaperSize(shopProfile.paperSize);
+    if (typeof shopProfile?.taxPercentage === "number") setTaxPercentage(shopProfile.taxPercentage);
+    if (shopProfile?.receiptFooter) setReceiptFooter((prev) => prev || shopProfile.receiptFooter || "");
+    if (typeof shopProfile?.tableCount === "number") setTableCount(shopProfile.tableCount);
+    if (shopProfile?.ownerPin) setOwnerPin((prev) => prev || shopProfile.ownerPin || "");
+    if (shopProfile?.bankName) setBankName((prev) => prev || shopProfile.bankName || "");
+    if (shopProfile?.bankAccountNumber) {
+      setBankAccountNumber((prev) => prev || shopProfile.bankAccountNumber || "");
+    }
+    if (shopProfile?.bankAccountName) {
+      setBankAccountName((prev) => prev || shopProfile.bankAccountName || "");
+    }
+
+    // Sinkronkan daftar kasir eksisting jika bukan sekadar default_cashier kosong
+    if (existingCashiers && existingCashiers.length > 0) {
+      const onlyUntouchedDefault =
+        existingCashiers.length === 1 &&
+        existingCashiers[0].id === "default_cashier" &&
+        !shopProfile?.onboardingCompleted;
+
+      if (!onlyUntouchedDefault) {
+        const mapped: OnboardingCashierDraft[] = existingCashiers.map((c) => ({
+          id: c.id,
+          name: c.name,
+          pin: c.pin,
+          role: c.role || "cashier",
+          isExisting: true,
+        }));
+        setCashierDrafts(mapped);
+        setCashierCount(mapped.length);
       }
     }
-  }, [user, shopProfile]);
 
-  // If already has industry and not edit mode, redirect to dashboard
+    // Jika sedang edit toko yang sudah aktif, matikan sample products secara default agar lebih relevan
+    if (isEditMode && shopProfile?.onboardingCompleted) {
+      setIncludeSampleProducts(false);
+    }
+  }, [loading, user, shopProfile, existingCashiers, queryIndustry, isEditMode]);
+
+  // Kasir tidak diizinkan mengakses halaman onboarding setup milik owner
   useEffect(() => {
-    if (!loading && shopProfile?.industry && shopProfile?.shopName && !isEditMode) {
+    if (!loading && user && activeRole === "cashier") {
+      router.replace("/pos");
+    }
+  }, [loading, user, activeRole, router]);
+
+  // Redirect ke /dashboard hanya jika user sudah selesai onboarding dan tidak sedang edit / klik trial
+  useEffect(() => {
+    if (
+      !loading &&
+      user &&
+      shopProfile?.industry &&
+      shopProfile?.shopName &&
+      shopProfile?.onboardingCompleted &&
+      !isEditMode &&
+      !isTrialEntry &&
+      !completedSummary
+    ) {
       router.replace("/dashboard");
     }
-  }, [shopProfile, loading, isEditMode, router]);
+  }, [user, shopProfile, loading, isEditMode, isTrialEntry, completedSummary, router]);
+
+  // Simpan draft otomatis ke sessionStorage saat user mengisi form
+  useEffect(() => {
+    if (completedSummary) return;
+    try {
+      sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          ownerName,
+          phoneNumber,
+          shopName,
+          address,
+          tagline,
+          selectedIndustry,
+          cashierDrafts,
+          ownerPin,
+          paperSize,
+          taxPercentage,
+          receiptFooter,
+          tableCount,
+          includeIndustryCategories,
+          includeSampleProducts,
+          bankName,
+          bankAccountNumber,
+          bankAccountName,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, [
+    ownerName,
+    phoneNumber,
+    shopName,
+    address,
+    tagline,
+    selectedIndustry,
+    cashierDrafts,
+    ownerPin,
+    paperSize,
+    taxPercentage,
+    receiptFooter,
+    tableCount,
+    includeIndustryCategories,
+    includeSampleProducts,
+    bankName,
+    bankAccountNumber,
+    bankAccountName,
+    completedSummary,
+  ]);
+
+  const handleSelectIndustry = (industry: IndustryPack) => {
+    setSelectedIndustry(industry);
+    const preset = INDUSTRY_ONBOARDING_PRESETS[industry];
+    if (preset) {
+      if (!receiptFooter || receiptFooter === "Terima kasih atas kunjungan Anda!") {
+        setReceiptFooter(preset.defaultReceiptFooter);
+      }
+      if (preset.supportsTables && tableCount === 0) {
+        setTableCount(preset.defaultTableCount);
+      }
+    }
+  };
+
+  const handleChangeCashierCount = (nextCount: number) => {
+    const clamped = Math.max(1, Math.min(10, nextCount));
+    const existingLocked = cashierDrafts.filter((c) => c.isExisting);
+    const safeCount = Math.max(clamped, existingLocked.length || 1);
+    setCashierCount(safeCount);
+
+    setCashierDrafts((prev) => {
+      if (safeCount > prev.length) {
+        const added: OnboardingCashierDraft[] = [];
+        for (let i = prev.length; i < safeCount; i++) {
+          // Pastikan PIN default belum dipakai kasir lain
+          let candidatePin = generateDefaultPin(i);
+          const usedPins = new Set([...prev, ...added].map((x) => x.pin));
+          while (usedPins.has(candidatePin)) {
+            candidatePin = String(Math.floor(1000 + Math.random() * 9000));
+          }
+          added.push({
+            name: `Kasir ${i + 1}`,
+            pin: candidatePin,
+            role: "cashier",
+          });
+        }
+        return [...prev, ...added];
+      }
+      return prev.slice(0, safeCount);
+    });
+  };
 
   const handleStep1Next = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,211 +354,305 @@ function OnboardingContent() {
       toast.error("Nama Pemilik Usaha wajib diisi!");
       return;
     }
+    if (!phoneNumber.trim()) {
+      toast.error("Nomor WhatsApp / HP Aktif wajib diisi!");
+      return;
+    }
     setCurrentStep(2);
   };
 
-  const handleOpenConfirm = () => {
+  const handleStep2Next = () => {
     if (!selectedIndustry) {
       toast.error("Pilih salah satu jenis usaha terlebih dahulu!");
       return;
     }
-    setIsAgreed(false);
+    setCurrentStep(3);
+  };
+
+  const handleStep3Next = () => {
+    if (cashierDrafts.length === 0) {
+      toast.error("Minimal harus ada 1 akun kasir.");
+      return;
+    }
+
+    const seenPins = new Set<string>();
+    for (let i = 0; i < cashierDrafts.length; i++) {
+      const c = cashierDrafts[i];
+      if (!c.name.trim()) {
+        toast.error(`Nama staf kasir #${i + 1} tidak boleh kosong.`);
+        return;
+      }
+      if (!/^\d{4,6}$/.test(c.pin.trim())) {
+        toast.error(`PIN untuk "${c.name}" harus berupa 4–6 digit angka.`);
+        return;
+      }
+      if (seenPins.has(c.pin.trim())) {
+        toast.error(`PIN "${c.pin}" digunakan lebih dari satu kasir. Gunakan PIN berbeda untuk setiap kasir.`);
+        return;
+      }
+      seenPins.add(c.pin.trim());
+    }
+
+    if (ownerPin.trim() && !/^\d{4,6}$/.test(ownerPin.trim())) {
+      toast.error("PIN Keamanan Pemilik harus 4–6 digit angka (atau kosongkan).");
+      return;
+    }
+
+    setCurrentStep(4);
+  };
+
+  const handleOpenConfirm = () => {
+    if (!selectedIndustry) {
+      toast.error("Pilih jenis usaha terlebih dahulu!");
+      setCurrentStep(2);
+      return;
+    }
+    setIsAgreed(true);
     setIsConfirmModalOpen(true);
   };
 
   const handleFinalSubmit = async () => {
-    if (!selectedIndustry || !storeOwnerUid || !isAgreed) return;
+    if (!selectedIndustry || !isAgreed) return;
 
     try {
       setIsSubmitting(true);
-      
-      await completeOnboarding(selectedIndustry, {
-        shopName: shopName.trim(),
-        ownerName: ownerName.trim(),
-        phoneNumber: phoneNumber.trim(),
-        address: address.trim(),
-        email: user?.email || "",
-      });
 
-      toast.success("Pengaturan profil & jenis usaha berhasil disimpan!");
+      // Jika user mengakses Trial Onboarding sebelum login, lakukan Google Sign-In terlebih dahulu
+      if (!user) {
+        try {
+          await signInWithGoogle();
+        } catch (authErr: any) {
+          if (authErr?.code === "auth/popup-closed-by-user") {
+            toast.info("Login dibatalkan. Data setup Anda tetap tersimpan di halaman ini.");
+          } else {
+            toast.error("Gagal menghubungkan akun Google: " + (authErr?.message || "Coba lagi"));
+          }
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      const preset = INDUSTRY_ONBOARDING_PRESETS[selectedIndustry];
+      const finalReceiptFooter =
+        receiptFooter.trim() || preset?.defaultReceiptFooter || "Terima kasih atas kunjungan Anda!";
+
+      const { storeCode, setupResult } = await completeOnboarding(
+        selectedIndustry,
+        {
+          shopName: shopName.trim(),
+          ownerName: ownerName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          address: address.trim(),
+          tagline: tagline.trim(),
+          paperSize,
+          taxPercentage: Number(taxPercentage) || 0,
+          receiptFooter: finalReceiptFooter,
+          ownerPin: ownerPin.trim() || undefined,
+          bankName: bankName.trim() || undefined,
+          bankAccountNumber: bankAccountNumber.trim() || undefined,
+          bankAccountName: bankAccountName.trim() || undefined,
+          initialCashierCount: cashierDrafts.length,
+          tableCount: preset?.supportsTables ? tableCount : 0,
+          trialWelcomeSeen: true,
+        },
+        {
+          cashiers: cashierDrafts,
+          tableCount: preset?.supportsTables ? tableCount : 0,
+          includeIndustryCategories,
+          includeSampleProducts,
+        }
+      );
+
+      // Bersihkan draft setelah berhasil tersimpan
+      try {
+        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+
       setIsConfirmModalOpen(false);
-      
-      // Redirect to dashboard
-      window.location.href = "/dashboard";
+      setCompletedSummary({ storeCode, setupResult });
+      toast.success("Setup awal usaha & Trial 30 Hari berhasil diaktifkan!");
+
+      try {
+        confetti({
+          particleCount: 70,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      } catch {
+        // ignore
+      }
     } catch (error: any) {
       console.error(error);
       toast.error("Terjadi kesalahan: " + (error.message || "Silakan coba lagi"));
+    } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (loading || !user) {
+  const selectedMeta = selectedIndustry ? INDUSTRY_METADATA[selectedIndustry] : null;
+  const selectedPreset = selectedIndustry
+    ? INDUSTRY_ONBOARDING_PRESETS[selectedIndustry]
+    : INDUSTRY_ONBOARDING_PRESETS.universal;
+
+  if (loading && !isTrialEntry) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
       </div>
     );
   }
 
-  const selectedMeta = selectedIndustry ? INDUSTRY_METADATA[selectedIndustry] : null;
-
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-slate-50 via-slate-100/50 to-slate-50 flex flex-col items-center py-8 sm:py-12 px-4 sm:px-6">
-      <div className="w-full max-w-4xl space-y-6 sm:space-y-8">
-        
-        {/* Header Branding */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white mb-2 shadow-md shadow-emerald-500/20">
-            <Store className="h-7 w-7 sm:h-8 sm:w-8" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            {isEditMode ? "Ubah Pengaturan Usaha & Profil" : "Setup Awal POS UMKM Pro"}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
-            {currentStep === 1
-              ? "Lengkapi identitas diri dan informasi usaha Anda untuk struk dan invoice kasir."
-              : "Pilih modul industri yang paling sesuai agar menu dan alur kasir disesuaikan secara otomatis."}
-          </p>
-
-          {/* Stepper Pill Indicator */}
-          <div className="flex items-center justify-center gap-2 pt-2">
-            <span
-              className={`text-xs font-black px-3 py-1 rounded-full transition-all ${
-                currentStep === 1
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-emerald-100 text-emerald-800"
-              }`}
+    <div className="min-h-dvh bg-gradient-to-b from-slate-50 via-emerald-50/20 to-slate-50 flex flex-col items-center py-6 sm:py-10 px-3 sm:px-6">
+      <div className="w-full max-w-4xl space-y-5 sm:space-y-6">
+        {/* Top Utility Bar (untuk guest / trial entry) */}
+        {!completedSummary && (
+          <div className="flex items-center justify-between text-xs">
+            <Link
+              href={user ? "/dashboard" : "/"}
+              className="inline-flex items-center gap-1.5 font-bold text-slate-500 hover:text-emerald-700 transition-colors"
             >
-              1. Identitas Usaha
-            </span>
-            <span className="text-slate-300">──</span>
-            <span
-              className={`text-xs font-black px-3 py-1 rounded-full transition-all ${
-                currentStep === 2
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-slate-200 text-slate-600"
-              }`}
-            >
-              2. Jenis Industri
-            </span>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{user ? "Kembali ke Dashboard" : "Beranda POS UMKM"}</span>
+            </Link>
+
+            {!user ? (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-xl transition-colors"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sudah Punya Akun? Masuk</span>
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                <Sparkles className="h-3 w-3 text-emerald-600" />
+                <span>{user.email || shopProfile?.ownerName || "Akun Terhubung"}</span>
+              </span>
+            )}
           </div>
-        </div>
-
-        {/* STEP 1: IDENTITAS PEMILIK & USAHA */}
-        {currentStep === 1 && (
-          <form
-            onSubmit={handleStep1Next}
-            className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200"
-          >
-            <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-              <User className="h-5 w-5 text-emerald-600" />
-              <h2 className="text-base font-bold text-slate-900">
-                Informasi Pemilik & Toko
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 block">
-                  Nama Pemilik Usaha <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    required
-                    value={ownerName}
-                    onChange={(e) => setOwnerName(e.target.value)}
-                    placeholder="Contoh: Deny Wismoyo"
-                    className="pl-10 h-11"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 block">
-                  Nomor WhatsApp / HP Aktif <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    required
-                    type="tel"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="081234567890"
-                    className="pl-10 h-11"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 block">
-                  Nama Toko / Outlet <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Store className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
-                  <Input
-                    required
-                    value={shopName}
-                    onChange={(e) => setShopName(e.target.value)}
-                    placeholder="Contoh: Kopi Kulo Kenangan"
-                    className="pl-10 h-11 font-semibold"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 block">
-                  Alamat Lengkap Toko / Lokasi (Opsional)
-                </label>
-                <div className="relative">
-                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Contoh: Jl. Diponegoro No. 18, Bandung"
-                    className="pl-10 h-11"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 flex items-center justify-between border-t border-slate-100">
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-slate-500 hover:text-slate-700"
-                onClick={signOut}
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                Keluar
-              </Button>
-
-              <Button
-                type="submit"
-                size="lg"
-                className="h-12 px-6 font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-md shadow-emerald-600/20"
-              >
-                <span>Lanjut Pilih Jenis Usaha</span>
-                <ChevronRight className="h-4 w-4 ml-1.5" />
-              </Button>
-            </div>
-          </form>
         )}
 
-        {/* STEP 2: PILIHAN INDUSTRI BISNIS */}
-        {currentStep === 2 && (
-          <div className="space-y-6 animate-in fade-in duration-200">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200">
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        {/* Header Branding */}
+        {!completedSummary && (
+          <div className="text-center space-y-2">
+            <div className="inline-flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/20">
+              <Store className="h-6 w-6 sm:h-7 sm:w-7" />
+            </div>
+
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 border border-amber-300 px-3 py-0.5 text-[10.5px] font-black text-amber-900">
+                <Crown className="h-3 w-3 text-amber-600" />
+                <span>
+                  {isEditMode
+                    ? "PENYESUAIAN SETUP USAHA"
+                    : "TRIAL PRO 30 HARI GRATIS • SETUP CEPAT 1 MENIT"}
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                {isEditMode
+                  ? "Atur Ulang Profil, Kasir & Modul Usaha"
+                  : "Siapkan Toko Anda Sebelum Memulai Trial"}
+              </h1>
+              <p className="text-xs sm:text-[13px] text-slate-600 max-w-xl mx-auto">
+                {currentStep === 1 &&
+                  "Isi identitas usaha agar struk, nota WhatsApp, dan kode toko Anda langsung siap pakai."}
+                {currentStep === 2 &&
+                  "Pilih jenis usaha agar menu kasir, kategori, dan fitur operasional otomatis disesuaikan."}
+                {currentStep === 3 &&
+                  "Tentukan berapa jumlah kasir yang dibutuhkan beserta PIN login masing-masing staf."}
+                {currentStep === 4 &&
+                  "Atur ukuran kertas struk, pajak, dan siapkan data awal agar bisa langsung tes transaksi."}
+              </p>
+            </div>
+
+            {/* 4-Step Interactive Stepper */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-2">
+              {STEP_LABELS.map((step, index) => {
+                const isActive = currentStep === step.id;
+                const isDone = currentStep > step.id;
+                const canJump = step.id < currentStep;
+
+                return (
+                  <React.Fragment key={step.id}>
+                    <button
+                      type="button"
+                      disabled={!canJump}
+                      onClick={() => canJump && setCurrentStep(step.id)}
+                      className={`text-[11px] font-black px-2.5 sm:px-3 py-1 rounded-full transition-all flex items-center gap-1 ${
+                        isActive
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : isDone
+                          ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer"
+                          : "bg-slate-200/80 text-slate-500 cursor-default"
+                      }`}
+                    >
+                      {isDone && <CheckCircle2 className="h-3 w-3" />}
+                      <span className="hidden sm:inline">{step.label}</span>
+                      <span className="sm:hidden">
+                        {step.id}. {step.short}
+                      </span>
+                    </button>
+                    {index < STEP_LABELS.length - 1 && (
+                      <span className="text-slate-300 text-xs select-none">—</span>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* SUCCESS SCREEN */}
+        {completedSummary && selectedIndustry && (
+          <OnboardingSuccessCard
+            shopName={shopName.trim()}
+            industry={selectedIndustry}
+            storeCode={completedSummary.storeCode}
+            cashiers={cashierDrafts}
+            setupResult={completedSummary.setupResult}
+            onGoToDashboard={() => {
+              window.location.href = "/dashboard";
+            }}
+            onGoToPos={() => {
+              window.location.href = "/pos";
+            }}
+          />
+        )}
+
+        {/* STEP 1: IDENTITAS USAHA */}
+        {!completedSummary && currentStep === 1 && (
+          <StepIdentity
+            ownerName={ownerName}
+            setOwnerName={setOwnerName}
+            phoneNumber={phoneNumber}
+            setPhoneNumber={setPhoneNumber}
+            shopName={shopName}
+            setShopName={setShopName}
+            address={address}
+            setAddress={setAddress}
+            tagline={tagline}
+            setTagline={setTagline}
+            shopPlaceholder={selectedPreset.sampleShopPlaceholder}
+            isAuthenticated={Boolean(user)}
+            onSignOut={signOut}
+            onNext={handleStep1Next}
+          />
+        )}
+
+        {/* STEP 2: JENIS INDUSTRI */}
+        {!completedSummary && currentStep === 2 && (
+          <div className="space-y-4 animate-in fade-in duration-200">
+            <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    Pilih Kategori Bisnis Anda
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+                    Pilih Jenis Usaha / Modul Industri Anda
                   </h2>
-                  <p className="text-xs text-slate-500">
-                    Tampilan dashboard, menu kasir, dan fitur operasional akan disesuaikan otomatis.
+                  <p className="text-[11px] text-slate-500">
+                    Menu sidebar, kategori produk, dan fitur eksklusif (Antrian Dapur, Barista, Timbangan Laundry, Booking Salon, Barcode Retail) akan aktif otomatis.
                   </p>
                 </div>
                 <Button
@@ -311,103 +660,166 @@ function OnboardingContent() {
                   variant="outline"
                   size="sm"
                   onClick={() => setCurrentStep(1)}
-                  className="rounded-xl text-xs gap-1"
+                  className="self-start sm:self-auto rounded-xl text-xs gap-1 h-8"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Ubah Identitas</span>
                 </Button>
               </div>
 
-              <BusinessSelector 
-                onSelect={setSelectedIndustry} 
+              <BusinessSelector
+                onSelect={handleSelectIndustry}
                 selectedIndustry={selectedIndustry}
                 isLoading={isSubmitting}
               />
-            </div>
 
-            {/* Action Bottom Bar */}
-            <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-2">
-              <Button 
-                type="button"
-                variant="ghost" 
-                className="text-slate-500"
-                onClick={() => setCurrentStep(1)}
-                disabled={isSubmitting}
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Kembali ke Data Usaha
-              </Button>
+              <div className="pt-5 mt-5 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-slate-500 w-full sm:w-auto"
+                  onClick={() => setCurrentStep(1)}
+                  disabled={isSubmitting}
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Kembali ke Identitas
+                </Button>
 
-              <Button 
-                type="button"
-                size="lg"
-                className="w-full sm:w-auto min-w-[220px] h-13 text-base font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25 rounded-2xl"
-                onClick={handleOpenConfirm}
-                disabled={!selectedIndustry || isSubmitting}
-              >
-                <span>Konfirmasi & Simpan</span>
-                <ChevronRight className="h-5 w-5 ml-2" />
-              </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full sm:w-auto h-11 px-6 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 rounded-xl"
+                  onClick={handleStep2Next}
+                  disabled={!selectedIndustry || isSubmitting}
+                  data-testid="onboarding-step2-next"
+                >
+                  <span>Lanjut: Atur Jumlah Kasir</span>
+                  <ChevronRight className="h-4 w-4 ml-1.5" />
+                </Button>
+              </div>
             </div>
           </div>
         )}
 
+        {/* STEP 3: JUMLAH KASIR & PIN */}
+        {!completedSummary && currentStep === 3 && (
+          <StepCashiers
+            cashierCount={cashierCount}
+            onChangeCashierCount={handleChangeCashierCount}
+            cashiers={cashierDrafts}
+            onChangeCashiers={setCashierDrafts}
+            ownerPin={ownerPin}
+            setOwnerPin={setOwnerPin}
+            cashierRoleHint={selectedPreset.cashierRoleHint}
+            isEditMode={isEditMode}
+            onBack={() => setCurrentStep(2)}
+            onNext={handleStep3Next}
+          />
+        )}
+
+        {/* STEP 4: OPERASIONAL, STRUK & DATA AWAL */}
+        {!completedSummary && currentStep === 4 && selectedIndustry && (
+          <StepOperations
+            industry={selectedIndustry}
+            paperSize={paperSize}
+            setPaperSize={setPaperSize}
+            taxPercentage={taxPercentage}
+            setTaxPercentage={setTaxPercentage}
+            receiptFooter={receiptFooter}
+            setReceiptFooter={setReceiptFooter}
+            tableCount={tableCount}
+            setTableCount={setTableCount}
+            includeIndustryCategories={includeIndustryCategories}
+            setIncludeIndustryCategories={setIncludeIndustryCategories}
+            includeSampleProducts={includeSampleProducts}
+            setIncludeSampleProducts={setIncludeSampleProducts}
+            bankName={bankName}
+            setBankName={setBankName}
+            bankAccountNumber={bankAccountNumber}
+            setBankAccountNumber={setBankAccountNumber}
+            bankAccountName={bankAccountName}
+            setBankAccountName={setBankAccountName}
+            isSubmitting={isSubmitting}
+            isAuthenticated={Boolean(user)}
+            onBack={() => setCurrentStep(3)}
+            onConfirm={handleOpenConfirm}
+          />
+        )}
       </div>
 
-      {/* MODAL KONFIRMASI PEMILIHAN DENGAN CHECKBOX PERSETUJUAN */}
+      {/* MODAL KONFIRMASI PENGATURAN AWAL & AKTIVASI TRIAL */}
       <Dialog open={isConfirmModalOpen} onOpenChange={setIsConfirmModalOpen}>
-        <DialogContent className="sm:max-w-md bg-white border-slate-200 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader className="text-left space-y-1.5">
+        <DialogContent className="sm:max-w-lg bg-white border-slate-200 rounded-3xl p-0 shadow-2xl flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] overflow-hidden">
+          <DialogHeader className="text-left space-y-1 p-5 sm:p-6 pb-3 border-b border-slate-100 shrink-0">
             <div className="flex items-center gap-2 text-emerald-600">
-              <ShieldCheck className="h-6 w-6" />
-              <DialogTitle className="text-lg font-black text-slate-900">
-                Konfirmasi Pengaturan Usaha
+              <ShieldCheck className="h-5 w-5" />
+              <DialogTitle className="text-base sm:text-lg font-black text-slate-900">
+                Konfirmasi Setup Awal & Trial 30 Hari
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-slate-500">
-              Pastikan data identitas dan jenis usaha Anda sudah sesuai sebelum memulai.
+              Periksa ringkasan konfigurasi usaha Anda. Semua pengaturan ini masih dapat diubah kapan saja di menu Pengaturan.
             </DialogDescription>
           </DialogHeader>
 
-          {/* Summary Card */}
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-3 my-2 text-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-              <span className="text-slate-500">Nama Toko:</span>
-              <span className="font-bold text-slate-900 text-right">{shopName}</span>
-            </div>
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
-              <span className="text-slate-500">Pemilik & WhatsApp:</span>
-              <span className="font-semibold text-slate-800 text-right">
-                {ownerName} ({phoneNumber})
-              </span>
-            </div>
-            {address && (
-              <div className="flex items-start justify-between pb-2 border-b border-slate-200/60">
-                <span className="text-slate-500">Alamat:</span>
-                <span className="font-medium text-slate-700 text-right max-w-[200px] truncate">
-                  {address}
+          {/* Scrollable Summary Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4">
+            {/* Summary Table */}
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 gap-2">
+                <span className="text-slate-500">Nama Usaha:</span>
+                <span className="font-bold text-slate-900 text-right">{shopName}</span>
+              </div>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 gap-2">
+                <span className="text-slate-500">Pemilik & WhatsApp:</span>
+                <span className="font-semibold text-slate-800 text-right">
+                  {ownerName} ({phoneNumber})
                 </span>
               </div>
-            )}
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-500">Modul Industri:</span>
-              <span className="font-black text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <span>{selectedMeta?.icon}</span>
-                <span>{selectedMeta?.name || selectedIndustry}</span>
-              </span>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 gap-2">
+                <span className="text-slate-500">Jenis Usaha:</span>
+                <span className="font-black text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <span>{selectedMeta?.icon}</span>
+                  <span>{selectedMeta?.shortName || selectedIndustry}</span>
+                </span>
+              </div>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 gap-2">
+                <span className="text-slate-500">Jumlah Akun Kasir:</span>
+                <span className="font-bold text-slate-900 text-right">
+                  {cashierDrafts.length} Kasir ({cashierDrafts.map((c) => c.name).slice(0, 3).join(", ")}
+                  {cashierDrafts.length > 3 ? ` +${cashierDrafts.length - 3}` : ""})
+                </span>
+              </div>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 gap-2">
+                <span className="text-slate-500">Struk & Pajak:</span>
+                <span className="font-semibold text-slate-800 text-right">
+                  Thermal {paperSize} • Pajak {taxPercentage}%
+                  {selectedPreset.supportsTables && tableCount > 0 ? ` • ${tableCount} Meja` : ""}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Data Otomatis:</span>
+                <span className="font-semibold text-emerald-700 text-right">
+                  {[
+                    includeIndustryCategories ? "Kategori Industri" : null,
+                    includeSampleProducts ? "Contoh Produk" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" + ") || "Mulai Kosong"}
+                </span>
+              </div>
             </div>
-          </div>
 
-          {/* Trial Benefit Notice */}
-          <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950 text-xs">
-            <Crown className="h-5 w-5 text-amber-600 shrink-0" />
-            <p className="leading-snug text-[11.5px]">
-              <strong>Trial PRO 30 Hari Aktif:</strong> Anda mendapatkan akses penuh tanpa batas ke seluruh fitur eksklusif modul <strong>{selectedMeta?.name}</strong>.
-            </p>
-          </div>
+            {/* Trial Benefit Notice */}
+            <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-950 text-xs">
+              <Crown className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <p className="leading-snug text-[11.5px]">
+                <strong>Trial PRO 30 Hari Gratis:</strong> Akses penuh seluruh fitur modul{" "}
+                <strong>{selectedMeta?.name}</strong>, multi-kasir, kalkulator HPP, laporan laba rugi, tanpa kartu kredit.
+              </p>
+            </div>
 
-          {/* Agreement Checkbox */}
-          <div className="pt-2">
+            {/* Agreement Checkbox */}
             <label className="flex items-start gap-3 cursor-pointer select-none group">
               <input
                 type="checkbox"
@@ -416,36 +828,47 @@ function OnboardingContent() {
                 className="mt-0.5 h-4 w-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer"
               />
               <span className="text-xs font-semibold text-slate-700 group-hover:text-slate-900 leading-snug">
-                Saya menyetujui konfigurasi identitas toko dan modul usaha di atas untuk memulai operasional POS UMKM.
+                Saya menyetujui konfigurasi usaha, akun kasir, dan modul industri di atas untuk memulai operasional POS UMKM Pro.
               </span>
             </label>
           </div>
 
-          <DialogFooter className="mt-4 pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row gap-2">
+          <DialogFooter className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 flex flex-col-reverse sm:flex-row gap-2 shrink-0">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsConfirmModalOpen(false)}
               disabled={isSubmitting}
-              className="w-full sm:w-auto rounded-xl font-semibold text-xs"
+              className="w-full sm:w-auto rounded-xl font-semibold text-xs bg-white"
             >
-              Batal / Koreksi
+              Koreksi Lagi
             </Button>
             <Button
               type="button"
               disabled={!isAgreed || isSubmitting}
               onClick={handleFinalSubmit}
-              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 text-xs"
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 text-xs gap-2"
+              data-testid="onboarding-final-submit"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Menyimpan Profil...
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{user ? "Menyiapkan Toko Anda..." : "Menghubungkan Google..."}</span>
+                </>
+              ) : user ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Simpan & Mulai Trial 30 Hari</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                  Konfirmasi & Mulai
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#fff" />
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#d1fae5" />
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#fde68a" />
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#fecdd3" />
+                  </svg>
+                  <span>Masuk dengan Google & Aktifkan Trial</span>
                 </>
               )}
             </Button>
@@ -460,7 +883,7 @@ export default function OnboardingPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="flex min-h-dvh items-center justify-center bg-slate-50">
           <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
         </div>
       }
@@ -469,4 +892,3 @@ export default function OnboardingPage() {
     </Suspense>
   );
 }
-

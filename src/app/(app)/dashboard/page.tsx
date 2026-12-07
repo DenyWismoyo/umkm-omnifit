@@ -26,6 +26,7 @@ import {
   Calculator,
   GraduationCap,
   BookOpen,
+  SlidersHorizontal,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -131,7 +132,17 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <Link href="/onboarding?edit=true" className="flex-1 sm:flex-none">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full text-xs font-bold border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 h-8 gap-1.5"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Setup Awal Usaha</span>
+                </Button>
+              </Link>
               <Link href="/hpp" className="flex-1 sm:flex-none">
                 <Button
                   size="sm"

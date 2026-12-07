@@ -38,8 +38,26 @@ export interface ShopProfile {
   storeCode?: string; // Kode unik toko untuk login kasir (e.g. TOKO-8492)
   ownerPin?: string; // PIN opsional pemilik untuk kembali dari mode kasir
   trialWelcomeSeen?: boolean;
+  onboardingCompleted?: boolean;
+  initialCashierCount?: number;
+  tableCount?: number;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface OnboardingCashierDraft {
+  id?: string;
+  name: string;
+  pin: string;
+  role: UserRole;
+  isExisting?: boolean;
+}
+
+export interface OnboardingSetupOptions {
+  cashiers?: OnboardingCashierDraft[];
+  tableCount?: number;
+  includeIndustryCategories?: boolean;
+  includeSampleProducts?: boolean;
 }
 
 export interface StoreCodeMapping {

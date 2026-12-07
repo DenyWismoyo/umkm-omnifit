@@ -19,6 +19,8 @@ import {
   verifyCashierLoginByStoreCode,
   getUserSubscription,
   updateUserIndustry,
+  applyOnboardingSetup,
+  OnboardingApplyResult,
 } from "@/services/firestore";
 import {
   ShopProfile,
@@ -27,6 +29,7 @@ import {
   UserSubscription,
   IndustryPack,
   SubscriptionTier,
+  OnboardingSetupOptions,
 } from "@/types";
 import { UpgradeProModal } from "@/components/subscription/UpgradeProModal";
 import { TrialWelcomeModal } from "@/components/subscription/TrialWelcomeModal";
@@ -61,8 +64,12 @@ interface AuthContextType {
   refreshCashiers: () => Promise<void>;
   completeOnboarding: (
     industry: IndustryPack,
-    profileData?: Partial<ShopProfile>
-  ) => Promise<void>;
+    profileData?: Partial<ShopProfile>,
+    setupOptions?: OnboardingSetupOptions
+  ) => Promise<{
+    storeCode: string;
+    setupResult: OnboardingApplyResult;
+  }>;
   loginCashierWithPin: (pin: string, cashierId?: string) => Promise<boolean>;
   logoutCashier: () => void;
   switchRoleToOwner: () => void;
@@ -553,43 +560,91 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const completeOnboarding = async (
     industry: IndustryPack,
-    profileData?: Partial<ShopProfile>
-  ) => {
-    if (!storeOwnerUid || !user) return;
-    
-    // 1. Update shop profile in state and Firestore
-    const newProfile: ShopProfile = {
-      ...(shopProfile || ({} as ShopProfile)),
-      ...profileData,
-      userId: storeOwnerUid,
-      industry,
-      shopName: profileData?.shopName || shopProfile?.shopName || "Toko Baru",
-      ownerName: profileData?.ownerName || shopProfile?.ownerName || user.displayName || "Pemilik Toko",
-      email: profileData?.email || shopProfile?.email || user.email || "",
-      phoneNumber: profileData?.phoneNumber || shopProfile?.phoneNumber || "",
-      address: profileData?.address || shopProfile?.address || "",
-    };
-    
-    setShopProfile(newProfile);
-    try {
-      await saveShopProfile(storeOwnerUid, newProfile);
-    } catch (e) {
-      console.warn("Could not save shop profile:", e);
-    }
-    
-    // 2. Update subscription local state
-    const updatedSub = { ...(subscription as any), industry };
-    setSubscription(updatedSub);
+    profileData?: Partial<ShopProfile>,
+    setupOptions?: OnboardingSetupOptions
+  ): Promise<{ storeCode: string; setupResult: OnboardingApplyResult }> => {
+    const activeAuthUser = user || auth.currentUser;
+    const effectiveUid = storeOwnerUid || activeAuthUser?.uid || "";
 
-    // 3. Update subscription doc in Firestore
-    try {
-      await updateUserIndustry(storeOwnerUid, industry);
-    } catch (e) {
-      console.warn("Could not update subscription doc:", e);
+    if (!effectiveUid || !activeAuthUser) {
+      throw new Error("Sesi pengguna belum aktif. Silakan masuk terlebih dahulu.");
     }
-    
-    // 4. Re-sync cookie via API
-    await syncSessionCookie(undefined, undefined, updatedSub, newProfile);
+
+    // 1. Pastikan profil eksisting & storeCode tersedia
+    const existingProfile = shopProfile || (await getShopProfile(effectiveUid));
+    let resolvedStoreCode = profileData?.storeCode || existingProfile?.storeCode || "";
+    const resolvedShopName = profileData?.shopName || existingProfile?.shopName || "Toko Baru";
+    const resolvedOwnerName =
+      profileData?.ownerName || existingProfile?.ownerName || activeAuthUser.displayName || "Pemilik Toko";
+
+    if (!resolvedStoreCode) {
+      try {
+        resolvedStoreCode = await generateStoreCodeForOwner(
+          effectiveUid,
+          resolvedShopName,
+          resolvedOwnerName
+        );
+      } catch (e) {
+        console.warn("Could not generate store code during onboarding:", e);
+      }
+    }
+
+    // 2. Update shop profile in state and Firestore
+    const newProfile: ShopProfile = {
+      ...(existingProfile || ({} as ShopProfile)),
+      ...profileData,
+      userId: effectiveUid,
+      industry,
+      shopName: resolvedShopName,
+      ownerName: resolvedOwnerName,
+      email: profileData?.email || existingProfile?.email || activeAuthUser.email || "",
+      phoneNumber: profileData?.phoneNumber ?? existingProfile?.phoneNumber ?? "",
+      address: profileData?.address ?? existingProfile?.address ?? "",
+      storeCode: resolvedStoreCode || existingProfile?.storeCode,
+      onboardingCompleted: true,
+      initialCashierCount:
+        setupOptions?.cashiers?.length ||
+        profileData?.initialCashierCount ||
+        existingProfile?.initialCashierCount ||
+        1,
+    };
+
+    setShopProfile(newProfile);
+    await saveShopProfile(effectiveUid, newProfile);
+
+    // 3. Pastikan subscription & industry tersimpan di Firestore (otomatis init trial 30 hari jika akun baru)
+    await updateUserIndustry(effectiveUid, industry);
+    const freshSub = (await getUserSubscription(effectiveUid)) || ({
+      ...(subscription as any),
+      industry,
+    } as UserSubscription);
+    const mergedSub: UserSubscription = { ...freshSub, industry };
+    setSubscription(mergedSub);
+
+    // 4. Terapkan batch setup kasir, kategori industri, produk starter, & meja
+    const setupResult = await applyOnboardingSetup(effectiveUid, industry, setupOptions);
+
+    // 5. Muat ulang daftar kasir terbaru ke state
+    try {
+      const latestCashiers = await getCashiers(effectiveUid);
+      setCashiers(latestCashiers);
+    } catch (e) {
+      console.warn("Could not refresh cashiers after onboarding:", e);
+    }
+
+    // 6. Re-sync session & plan cookies via API
+    let freshToken: string | undefined;
+    try {
+      freshToken = await activeAuthUser.getIdToken();
+    } catch {
+      freshToken = activeAuthUser.uid;
+    }
+    await syncSessionCookie(freshToken, "owner", mergedSub, newProfile, effectiveUid);
+
+    return {
+      storeCode: resolvedStoreCode || newProfile.storeCode || "",
+      setupResult,
+    };
   };
 
 

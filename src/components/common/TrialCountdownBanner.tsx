@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Clock, AlertTriangle, Crown } from "lucide-react";
+import { Clock, AlertTriangle, Crown, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface TrialCountdownBannerProps {
@@ -88,6 +88,16 @@ export function TrialCountdownBanner({
           <span>{expired ? "Aktifkan PRO Sekarang →" : "Pilih Paket PRO →"}</span>
         </Button>
       </Link>
+
+      {!expired && (
+        <Link
+          href="/onboarding?edit=true"
+          className="flex items-center justify-center gap-1 text-[10.5px] font-bold text-slate-600 hover:text-emerald-700 pt-0.5 transition-colors"
+        >
+          <SlidersHorizontal className="h-3 w-3" />
+          <span>Setup Awal Usaha & Kasir</span>
+        </Link>
+      )}
     </div>
   );
 }

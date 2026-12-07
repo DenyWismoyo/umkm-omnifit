@@ -56,6 +56,13 @@ export default function LoginPage() {
     if (savedLastCode) {
       setStoreCodeInput(savedLastCode);
     }
+    // Cek query ?tab=cashier dari halaman depan
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "cashier") {
+        setLoginTab("cashier");
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -347,10 +354,17 @@ export default function LoginPage() {
                 <span>{signingIn ? "Menghubungkan Akun Google..." : "Lanjutkan dengan Google"}</span>
               </button>
 
-              <div className="text-center pt-2">
-                <span className="text-[11px] text-slate-500">
+              <div className="text-center pt-2 space-y-1.5">
+                <span className="text-[11px] text-slate-500 block">
                   Pengguna baru otomatis mendapatkan <strong className="text-emerald-400">Trial 30 Hari PRO Gratis</strong>.
                 </span>
+                <Link
+                  href="/onboarding?mode=trial"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 hover:underline"
+                >
+                  <span>Baru mulai? Atur nama usaha, jenis bisnis & kasir dulu</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </TabsContent>
 

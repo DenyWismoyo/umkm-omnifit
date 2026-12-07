@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { saveShopProfile } from "@/services/firestore";
 import {
@@ -17,7 +17,7 @@ import {
   Clock,
   ArrowRight,
   ChefHat,
-  X,
+  SlidersHorizontal,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 
@@ -25,9 +25,11 @@ export function TrialWelcomeModal() {
   const { user, isTrialActive, trialDaysLeft, activeRole, shopProfile } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!user || !isTrialActive || activeRole === "cashier") return;
+    if (pathname?.startsWith("/onboarding")) return;
     if (shopProfile?.trialWelcomeSeen) return;
 
     // Check if user has already seen this trial welcome onboarding
@@ -52,7 +54,7 @@ export function TrialWelcomeModal() {
 
       return () => clearTimeout(timer);
     }
-  }, [user, isTrialActive, activeRole, shopProfile]);
+  }, [user, isTrialActive, activeRole, shopProfile, pathname]);
 
   const handleDismiss = () => {
     if (user) {
@@ -60,6 +62,11 @@ export function TrialWelcomeModal() {
       saveShopProfile(user.uid, { trialWelcomeSeen: true }).catch(() => {});
     }
     setIsOpen(false);
+  };
+
+  const handleGoToOnboarding = () => {
+    handleDismiss();
+    router.push("/onboarding?edit=true");
   };
 
   const handleGoToHpp = () => {
@@ -139,6 +146,27 @@ export function TrialWelcomeModal() {
             <label className="text-[11px] font-black uppercase tracking-wider text-slate-400 block px-0.5">
               Mulai Eksplorasi:
             </label>
+
+            <button
+              type="button"
+              onClick={handleGoToOnboarding}
+              className="touch-press w-full flex items-center justify-between p-3.5 rounded-2xl border border-indigo-300/80 bg-gradient-to-br from-indigo-50 to-blue-50/50 hover:bg-indigo-100/60 text-left transition-all group cursor-pointer shadow-2xs"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <SlidersHorizontal className="h-4 w-4" />
+                </div>
+                <div>
+                  <span className="font-extrabold text-xs text-slate-900 block group-hover:text-indigo-950">
+                    Setup Awal Usaha (Kasir, Jenis Usaha & Struk)
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    Atur jumlah kasir, PIN, pajak, meja & contoh produk dalam 1 menit
+                  </span>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-indigo-600 group-hover:translate-x-0.5 transition-transform shrink-0" />
+            </button>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
