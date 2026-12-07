@@ -237,7 +237,7 @@ export default function ExpensesPage() {
                 <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">
                   Total Beban Pengeluaran Bulan Ini
                 </span>
-                <p className="text-2xl sm:text-3xl font-black text-rose-950 mt-1">
+                <p className="text-xl sm:text-2xl font-black text-rose-950 mt-1">
                   {formatRupiah(totalMonthExpense)}
                 </p>
                 <p className="text-xs text-rose-700/80 mt-1">

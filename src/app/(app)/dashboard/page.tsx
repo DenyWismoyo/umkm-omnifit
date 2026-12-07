@@ -76,10 +76,10 @@ export default function DashboardPage() {
                 <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 <span>Panel Manajemen Usaha Terisolasi</span>
               </div>
-              <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight">
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight leading-tight">
                 Halo, {shopProfile?.ownerName || user?.displayName || "Pengusaha Sukses"}! 👋
               </h1>
-              <p className="text-xs sm:text-sm text-emerald-100/80 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-emerald-100/80 max-w-xl leading-relaxed">
                 Pantau performa harian toko <strong className="text-white">{shopProfile?.shopName || "POS UMKM"}</strong> secara real-time.
               </p>
             </div>
@@ -166,7 +166,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div>
-              <div className="text-base sm:text-xl font-black text-slate-900 leading-tight">
+              <div className="text-[15px] sm:text-lg font-black text-slate-900 leading-tight">
                 {formatRupiah(summary?.todayRevenue || 0)}
               </div>
               <p className="text-[10px] sm:text-xs text-slate-500 mt-1 flex items-center gap-1">
@@ -187,7 +187,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div>
-              <div className="text-base sm:text-xl font-black text-teal-700 leading-tight">
+              <div className="text-[15px] sm:text-lg font-black text-teal-700 leading-tight">
                 {formatRupiah(summary?.todayProfit || 0)}
               </div>
               <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
@@ -208,7 +208,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <div
-                className={`text-base sm:text-xl font-black leading-tight ${
+                className={`text-[15px] sm:text-lg font-black leading-tight ${
                   (summary?.netProfit || 0) >= 0 ? "text-emerald-700" : "text-rose-600"
                 }`}
               >
@@ -231,7 +231,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div>
-              <div className="text-base sm:text-xl font-black text-amber-700 leading-tight">
+              <div className="text-[15px] sm:text-lg font-black text-amber-700 leading-tight">
                 {formatRupiah(summary?.totalReceivables || 0)}
               </div>
               <Link

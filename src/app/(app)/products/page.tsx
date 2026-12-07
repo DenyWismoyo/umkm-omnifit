@@ -527,7 +527,7 @@ export default function ProductsPage() {
                 <Package className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-2 text-xl sm:text-2xl font-black text-slate-900">
+            <p className="mt-2 text-lg sm:text-xl font-black text-slate-900">
               {totalProducts} <span className="text-xs font-semibold text-slate-400">SKU</span>
             </p>
           </div>
@@ -541,7 +541,7 @@ export default function ProductsPage() {
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-2 text-xl sm:text-2xl font-black text-emerald-700">
+            <p className="mt-2 text-lg sm:text-xl font-black text-emerald-700">
               {formatRupiah(totalAssetValue)}
             </p>
           </div>

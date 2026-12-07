@@ -78,7 +78,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 leading-tight">
-                <span className="text-xs sm:text-base font-extrabold tracking-tight text-slate-900 truncate max-w-[120px] sm:max-w-[200px]">
+                <span className="text-xs sm:text-sm font-extrabold tracking-tight text-slate-900 truncate max-w-[120px] sm:max-w-[200px]">
                   {shopProfile?.shopName || "POS UMKM"}
                 </span>
                 <button

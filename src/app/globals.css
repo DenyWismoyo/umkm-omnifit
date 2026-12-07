@@ -58,10 +58,23 @@
 
 html {
   color-scheme: light;
+  font-size: 14px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   touch-action: pan-y;
   scroll-behavior: smooth;
+}
+
+@media (min-width: 640px) {
+  html {
+    font-size: 14.5px;
+  }
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 15px;
+  }
 }
 
 body {
@@ -84,15 +97,6 @@ input, textarea, select {
 input::placeholder, textarea::placeholder {
   color: #94a3b8;
   opacity: 1;
-}
-
-/* Cegah iOS Safari auto-zoom saat mengetik pada input di layar mobile */
-@media (max-width: 640px) {
-  input:not([type="checkbox"]):not([type="radio"]),
-  textarea,
-  select {
-    font-size: max(16px, 1em);
-  }
 }
 
 /* Fix mobile browser autofill turning background dark or font invisible */

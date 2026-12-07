@@ -63,11 +63,11 @@ export function PageHeader({
               <span>{badge}</span>
             </div>
           )}
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 leading-tight">
+          <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
             {title}
           </h1>
           {description && (
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
               {description}
             </p>
           )}

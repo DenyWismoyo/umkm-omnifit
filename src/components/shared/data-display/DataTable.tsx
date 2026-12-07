@@ -79,8 +79,8 @@ export function DataTable<TData, TValue>({
       {/* Table Container */}
       <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs">
         <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-          <table className="w-full text-xs sm:text-sm text-left">
-            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10.5px] sm:text-[11px] tracking-wider">
+          <table className="w-full text-xs text-left">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] sm:text-[10.5px] tracking-wider">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => {
