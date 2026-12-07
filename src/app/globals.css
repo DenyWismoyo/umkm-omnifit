@@ -594,7 +594,7 @@ select:-webkit-autofill {
 }
 
 /* =========================================================================
- * 10. PRINT STYLES (Thermal Receipt 58mm & 80mm)
+ * 10. PRINT STYLES (Fallback Ctrl+P Thermal Receipt)
  * ========================================================================= */
 @media print {
   body * {
@@ -604,14 +604,20 @@ select:-webkit-autofill {
     visibility: visible;
   }
   #printable-receipt {
-    position: absolute;
+    position: fixed;
     left: 0;
     top: 0;
     width: 100%;
+    max-width: 80mm;
     margin: 0;
-    padding: 10px;
-    background: white;
-    color: black;
+    padding: 8px;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .print-hide {
+    display: none !important;
   }
   @page {
     margin: 0;

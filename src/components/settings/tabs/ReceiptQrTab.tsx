@@ -1,16 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ShopPosConfig } from "@/types";
 import {
+  BluetoothPrinterState,
   connectBluetoothPrinter,
-  getConnectedPrinterName,
-  isBluetoothPrintSupported,
+  disconnectBluetoothPrinter,
+  forgetBluetoothPrinter,
+  getBluetoothPrinterState,
   printTestReceiptBluetooth,
+  subscribeBluetoothPrinterState,
+  tryAutoReconnectBluetoothPrinter,
 } from "@/lib/bluetoothPrinter";
+import { printTestReceiptBrowser } from "@/lib/receiptPrinter";
 import {
   Receipt,
   QrCode,
@@ -22,6 +27,9 @@ import {
   Eye,
   Loader2,
   CheckCircle2,
+  RefreshCw,
+  Unplug,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,9 +46,15 @@ export function ReceiptQrTab({
   shopProfile,
   setIsQrModalOpen,
 }: ReceiptQrTabProps) {
-  const [printerName, setPrinterName] = useState<string | null>(() => getConnectedPrinterName());
+  const [btState, setBtState] = useState<BluetoothPrinterState>(() =>
+    getBluetoothPrinterState()
+  );
   const [isConnectingBt, setIsConnectingBt] = useState(false);
   const [isTestingBt, setIsTestingBt] = useState(false);
+
+  useEffect(() => {
+    return subscribeBluetoothPrinterState(setBtState);
+  }, []);
 
   const posConfig: Required<ShopPosConfig> = formData.posConfig;
 
@@ -58,10 +72,26 @@ export function ReceiptQrTab({
     try {
       setIsConnectingBt(true);
       const name = await connectBluetoothPrinter();
-      setPrinterName(name);
-      toast.success(`Printer Bluetooth "${name}" berhasil terhubung!`);
+      toast.success(`Printer Bluetooth "${name}" berhasil terhubung & siap cetak!`);
     } catch (err: any) {
       toast.error(err?.message || "Gagal menyambungkan printer Bluetooth.");
+    } finally {
+      setIsConnectingBt(false);
+    }
+  };
+
+  const handleReconnectBt = async () => {
+    try {
+      setIsConnectingBt(true);
+      const name = await tryAutoReconnectBluetoothPrinter();
+      if (name) {
+        toast.success(`Printer "${name}" tersambung kembali!`);
+      } else {
+        const picked = await connectBluetoothPrinter();
+        toast.success(`Printer "${picked}" terhubung!`);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Gagal menyambung ulang printer.");
     } finally {
       setIsConnectingBt(false);
     }
@@ -74,8 +104,7 @@ export function ReceiptQrTab({
         ...(shopProfile || {}),
         ...formData,
       });
-      setPrinterName(getConnectedPrinterName());
-      toast.success("Struk uji coba berhasil dicetak!");
+      toast.success("Struk uji coba berhasil dicetak ke Printer Bluetooth!");
     } catch (err: any) {
       toast.error(err?.message || "Gagal mencetak struk uji coba.");
     } finally {
@@ -83,7 +112,20 @@ export function ReceiptQrTab({
     }
   };
 
-  const btSupported = isBluetoothPrintSupported();
+  const handleTestPrintBrowser = async () => {
+    try {
+      await printTestReceiptBrowser({
+        ...(shopProfile || {}),
+        ...formData,
+      });
+    } catch {
+      toast.error("Gagal membuka dialog cetak browser.");
+    }
+  };
+
+  const btSupported = btState.supported;
+  const isBtConnected = btState.status === "connected" || btState.status === "printing";
+  const printerName = btState.deviceName;
 
   return (
     <div className="animate-in fade-in duration-200 space-y-5">
@@ -326,15 +368,20 @@ export function ReceiptQrTab({
       {/* 2. Panel Printer Thermal Bluetooth */}
       <Card className="border-blue-200/80 bg-gradient-to-br from-blue-50/30 to-white">
         <CardHeader className="pb-3 border-b border-blue-100">
-          <CardTitle className="text-sm sm:text-base flex items-center justify-between gap-2">
+          <CardTitle className="text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-slate-900">
               <Bluetooth className="h-4 w-4 text-blue-600" />
               <span>Printer Thermal Bluetooth (ESC/POS)</span>
             </div>
-            {printerName ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10.5px] font-bold">
+            {isBtConnected && printerName ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10.5px] font-bold">
                 <CheckCircle2 className="h-3 w-3" />
-                Terhubung: {printerName}
+                Siap: {printerName}
+              </span>
+            ) : btState.lastKnownName ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-[10.5px] font-bold">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                Siaga: {btState.lastKnownName}
               </span>
             ) : (
               <span className="text-[10.5px] font-semibold text-slate-500">
@@ -343,43 +390,101 @@ export function ReceiptQrTab({
             )}
           </CardTitle>
           <CardDescription className="text-xs">
-            Mendukung printer thermal 58mm/80mm (RPP02N, Eppos, Panda, VSC, BellaV) langsung dari Chrome Android &amp; Desktop.
+            Mendukung printer thermal 58mm/80mm (RPP02N, Eppos, Panda, VSC, Zjiang, Xprinter, Iware, Kassen) dengan auto-reconnect agar selalu siap saat transaksi.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-4 flex flex-wrap items-center gap-2.5 text-xs">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!btSupported || isConnectingBt}
-            onClick={handleConnectBt}
-            className="bg-white border-blue-300 text-blue-800 hover:bg-blue-50 font-bold gap-1.5"
-          >
-            {isConnectingBt ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Bluetooth className="h-3.5 w-3.5" />
+        <CardContent className="pt-4 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {!isBtConnected && btState.lastKnownName && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={!btSupported || isConnectingBt}
+                onClick={handleReconnectBt}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5"
+              >
+                {isConnectingBt ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                <span>Sambung Ulang ({btState.lastKnownName})</span>
+              </Button>
             )}
-            <span>{printerName ? "Ganti Printer Bluetooth" : "Sambungkan Printer"}</span>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={!btSupported || isTestingBt}
-            onClick={handleTestPrintBt}
-            className="bg-slate-900 hover:bg-slate-800 text-white font-bold gap-1.5"
-          >
-            {isTestingBt ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!btSupported || isConnectingBt}
+              onClick={handleConnectBt}
+              className="bg-white border-blue-300 text-blue-800 hover:bg-blue-50 font-bold gap-1.5"
+            >
+              {isConnectingBt ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Bluetooth className="h-3.5 w-3.5" />
+              )}
+              <span>{printerName || btState.lastKnownName ? "Ganti Printer Bluetooth" : "Sambungkan Printer"}</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!btSupported || isTestingBt}
+              onClick={handleTestPrintBt}
+              className="bg-slate-900 hover:bg-slate-800 text-white font-bold gap-1.5"
+            >
+              {isTestingBt ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Printer className="h-3.5 w-3.5" />
+              )}
+              <span>Tes Cetak Bluetooth</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleTestPrintBrowser}
+              className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 font-bold gap-1.5"
+            >
               <Printer className="h-3.5 w-3.5" />
+              <span>Tes Print Biasa</span>
+            </Button>
+            {isBtConnected && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  disconnectBluetoothPrinter();
+                  toast.info("Koneksi Bluetooth diputus sementara.");
+                }}
+                className="bg-white border-amber-200 text-amber-700 hover:bg-amber-50 font-bold gap-1.5"
+              >
+                <Unplug className="h-3.5 w-3.5" />
+                <span>Putuskan</span>
+              </Button>
             )}
-            <span>Tes Cetak Struk Contoh</span>
-          </Button>
+            {btState.lastKnownName && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  forgetBluetoothPrinter();
+                  toast.info("Riwayat printer Bluetooth dihapus.");
+                }}
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 font-bold gap-1"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Lupakan</span>
+              </Button>
+            )}
+          </div>
           {!btSupported && (
-            <span className="text-[11px] text-amber-700">
-              Web Bluetooth tidak aktif di browser ini (gunakan Chrome Android/Desktop atau tombol Cetak Biasa).
-            </span>
+            <p className="text-[11px] text-amber-700">
+              Web Bluetooth tidak aktif di browser ini (gunakan Google Chrome Android/Desktop untuk Bluetooth, atau gunakan tombol Tes Print Biasa untuk printer USB/Wi-Fi).
+            </p>
           )}
         </CardContent>
       </Card>

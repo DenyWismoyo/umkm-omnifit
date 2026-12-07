@@ -64,10 +64,17 @@ import {
   Wallet,
   ClipboardList,
   Tag,
+  Bluetooth,
 } from "lucide-react";
 import { CheckoutModal } from "@/components/pos/CheckoutModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
+import { PrinterQuickModal } from "@/components/pos/PrinterQuickModal";
 import { IncomingOrdersModal } from "@/components/pos/IncomingOrdersModal";
+import {
+  BluetoothPrinterState,
+  getBluetoothPrinterState,
+  subscribeBluetoothPrinterState,
+} from "@/lib/bluetoothPrinter";
 import { CashDrawerModal } from "@/components/pos/CashDrawerModal";
 import { OpenBillsModal } from "@/components/pos/OpenBillsModal";
 import { ProductVariantPickerModal } from "@/components/pos/ProductVariantPickerModal";
@@ -125,7 +132,15 @@ export default function PosPage() {
   const [completedTransaction, setCompletedTransaction] = useState<Transaction | null>(null);
   const [receiptCustomerPhone, setReceiptCustomerPhone] = useState<string | undefined>(undefined);
   const [isCashDrawerOpen, setIsCashDrawerOpen] = useState(false);
+  const [isPrinterModalOpen, setIsPrinterModalOpen] = useState(false);
+  const [btPrinterState, setBtPrinterState] = useState<BluetoothPrinterState>(() =>
+    getBluetoothPrinterState()
+  );
   const [isOpenBillsModalOpen, setIsOpenBillsModalOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribeBluetoothPrinterState(setBtPrinterState);
+  }, []);
   const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
   const [variantPickerProduct, setVariantPickerProduct] = useState<Product | null>(null);
 
@@ -797,6 +812,48 @@ export default function PosPage() {
                 )}
               </div>
 
+              {/* Bluetooth Thermal Printer Always-Ready Trigger */}
+              <Button
+                type="button"
+                onClick={() => setIsPrinterModalOpen(true)}
+                variant="outline"
+                size="sm"
+                className={`touch-press h-10 px-2.5 sm:px-3 gap-1.5 shrink-0 rounded-xl text-xs font-bold ${
+                  btPrinterState.status === "connected" || btPrinterState.status === "printing"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    : btPrinterState.lastKnownName
+                    ? "border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-100"
+                }`}
+                title={
+                  btPrinterState.status === "connected"
+                    ? `Printer Bluetooth Siap: ${btPrinterState.deviceName}`
+                    : btPrinterState.lastKnownName
+                    ? `Printer Siaga: ${btPrinterState.lastKnownName} (Klik untuk sambung/atur)`
+                    : "Atur & Sambungkan Printer Struk Bluetooth"
+                }
+              >
+                <span className="relative flex items-center">
+                  <Bluetooth className="h-4 w-4" />
+                  <span
+                    className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                      btPrinterState.status === "connected" || btPrinterState.status === "printing"
+                        ? "bg-emerald-500 animate-pulse"
+                        : btPrinterState.lastKnownName
+                        ? "bg-amber-400"
+                        : "bg-slate-300"
+                    }`}
+                  />
+                </span>
+                <span className="hidden xl:inline max-w-[96px] truncate">
+                  {btPrinterState.status === "connected"
+                    ? btPrinterState.deviceName || "Printer Siap"
+                    : btPrinterState.lastKnownName
+                    ? "Siaga"
+                    : "Printer"}
+                </span>
+              </Button>
+
               {/* Laci Shift Kasir Button */}
               <Button
                 type="button"
@@ -1203,6 +1260,13 @@ export default function PosPage() {
         transaction={completedTransaction}
         shopProfile={shopProfile}
         customerPhone={receiptCustomerPhone}
+      />
+
+      {/* Quick Bluetooth & Thermal Printer Control Modal */}
+      <PrinterQuickModal
+        isOpen={isPrinterModalOpen}
+        onClose={() => setIsPrinterModalOpen(false)}
+        shopProfile={shopProfile}
       />
 
       {/* Laci Shift Kasir Modal */}

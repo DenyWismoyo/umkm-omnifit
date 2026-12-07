@@ -9,6 +9,7 @@ import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
 import { CashierShiftModal } from "@/components/pos/CashierShiftModal";
 import { NetworkStatusBanner } from "@/components/common/NetworkStatusBanner";
+import { initBluetoothAutoReconnectOnce } from "@/lib/bluetoothPrinter";
 import { Loader2 } from "lucide-react";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -27,6 +28,11 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       document.documentElement.removeAttribute("data-font-scale");
     }
   }, [shopProfile?.posConfig?.uiFontScale]);
+
+  // Auto-reconnect diam-diam ke printer thermal Bluetooth terakhir (jika pernah dipasangkan)
+  useEffect(() => {
+    initBluetoothAutoReconnectOnce();
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) {
