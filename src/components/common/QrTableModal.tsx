@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { getStorePublicOrigin } from "@/lib/whitelabelConfig";
 import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +26,7 @@ export function QrTableModal({ isOpen, onClose }: QrTableModalProps) {
   const [selectedTable, setSelectedTable] = useState("01");
 
   const storeCode = shopProfile?.storeCode || "TOKO-DEMO";
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://posumkm.id";
+  const baseUrl = getStorePublicOrigin(shopProfile);
   const menuUrl = `${baseUrl}/menu/${storeCode}?table=${selectedTable}`;
   const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(
     menuUrl

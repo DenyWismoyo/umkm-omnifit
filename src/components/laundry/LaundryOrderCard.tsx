@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LaundryOrder } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { getEffectivePosConfig, renderWaTemplate } from "@/lib/posConfig";
+import { getStorePublicOrigin } from "@/lib/whitelabelConfig";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/utils";
 import { Shirt, CheckCircle2, ShoppingCart, MessageSquare } from "lucide-react";
@@ -35,8 +36,7 @@ export function LaundryOrderCard({
   const posConfig = getEffectivePosConfig(shopProfile);
 
   const handleSendWhatsApp = () => {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://umkm.omnifit.cloud";
+    const origin = getStorePublicOrigin(shopProfile);
     const trackUrl = storeCode
       ? `${origin}/track/${encodeURIComponent(storeCode)}/${encodeURIComponent(order.orderNumber)}`
       : "";

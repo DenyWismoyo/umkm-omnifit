@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/PageHeader";
 import { QrTableModal } from "@/components/common/QrTableModal";
 import { WhiteLabelSettingsCard } from "@/components/settings/WhiteLabelSettingsCard";
+import { CustomDomainCard } from "@/components/settings/CustomDomainCard";
 import { PaymentTab } from "@/components/settings/tabs/PaymentTab";
 import { ProfileTab } from "@/components/settings/tabs/ProfileTab";
 import { StaffTab } from "@/components/settings/tabs/StaffTab";
@@ -122,6 +123,7 @@ function SettingsPageContent() {
     tiktok: "",
     ownerPin: "",
     hideWatermark: false,
+    whiteLabelMode: false,
     posConfig: { ...DEFAULT_POS_CONFIG },
     customerConfig: { ...DEFAULT_CUSTOMER_CONFIG },
   });
@@ -155,6 +157,7 @@ function SettingsPageContent() {
         tiktok: shopProfile.tiktok || "",
         ownerPin: shopProfile.ownerPin || "",
         hideWatermark: !!shopProfile.hideWatermark,
+        whiteLabelMode: !!shopProfile.whiteLabelMode,
         posConfig: getEffectivePosConfig(shopProfile),
         customerConfig: getEffectiveCustomerConfig(shopProfile),
       };
@@ -367,10 +370,40 @@ function SettingsPageContent() {
         tiktok: formData.tiktok.trim(),
         ownerPin: formData.ownerPin.trim(),
         hideWatermark: formData.hideWatermark,
+        whiteLabelMode: formData.whiteLabelMode,
         posConfig: formData.posConfig,
         customerConfig: formData.customerConfig,
         email: user?.email || "",
       });
+
+      // Jika toko punya customDomain aktif, sinkronkan juga logo/warna/nama terbaru ke custom_domains
+      if (shopProfile?.customDomain) {
+        try {
+          const token = await user?.getIdToken();
+          if (token) {
+            await fetch("/api/domains/manage", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                customDomain: shopProfile.customDomain,
+                landingMode: shopProfile.customDomainLandingMode || "login",
+                shopName: formData.shopName.trim(),
+                tagline: formData.tagline.trim(),
+                logoUrl: formData.logoUrl.trim(),
+                bannerUrl: formData.bannerUrl.trim(),
+                brandColorPrimary: formData.brandColorPrimary,
+                brandColorSecondary: formData.brandColorSecondary,
+                hideWatermark: formData.hideWatermark,
+              }),
+            });
+          }
+        } catch {
+          // non-blocking domain sync
+        }
+      }
       await refreshShopProfile();
       setInitialFormSnapshot(JSON.stringify(formData));
       toast.success("Seluruh pengaturan toko, kasir POS, struk & branding berhasil disimpan!");
@@ -523,7 +556,7 @@ function SettingsPageContent() {
             />
           )}
           {activeTab === "branding" && (
-            <div className="animate-in fade-in duration-200">
+            <div className="animate-in fade-in duration-200 space-y-5">
               <WhiteLabelSettingsCard
                 formData={formData}
                 onChange={(fields) => setFormData((prev) => ({ ...prev, ...fields }))}
@@ -531,6 +564,12 @@ function SettingsPageContent() {
                 onUploadBanner={handleBannerFileChange}
                 isUploadingLogo={isUploadingLogo}
                 isUploadingBanner={isUploadingBanner}
+              />
+              <CustomDomainCard
+                shopProfile={shopProfile}
+                formData={formData}
+                setFormData={setFormData}
+                onRefreshProfile={refreshShopProfile}
               />
             </div>
           )}

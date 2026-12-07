@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useBrand } from "@/context/BrandContext";
 import {
   Store,
   Coffee,
@@ -215,9 +217,48 @@ const FAQS = [
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
+  const brand = useBrand();
+  const router = useRouter();
   const [activeIndustryId, setActiveIndustryId] = useState("fnb");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [isYearlyBilling, setIsYearlyBilling] = useState(false);
+
+  const isBrandLandingRedirect =
+    brand.mode === "custom_domain" || brand.mode === "dedicated";
+
+  useEffect(() => {
+    if (!isBrandLandingRedirect) return;
+    if (brand.landingMode === "menu" && brand.storeCode) {
+      router.replace(`/menu/${encodeURIComponent(brand.storeCode)}`);
+    } else {
+      router.replace("/login");
+    }
+  }, [isBrandLandingRedirect, brand.landingMode, brand.storeCode, router]);
+
+  if (isBrandLandingRedirect) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center gap-4">
+        {brand.logoUrl ? (
+          <img
+            src={brand.logoUrl}
+            alt={brand.appName}
+            className="h-14 w-14 rounded-2xl object-contain bg-white/10 p-2 border border-white/10"
+          />
+        ) : (
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-lg"
+            style={{ backgroundColor: brand.primaryColor }}
+          >
+            <Store className="h-7 w-7" />
+          </div>
+        )}
+        <div className="space-y-1">
+          <h1 className="text-lg font-black tracking-tight">{brand.appName}</h1>
+          <p className="text-xs text-slate-400">Menyiapkan portal aplikasi...</p>
+        </div>
+      </div>
+    );
+  }
 
   const activeIndustry =
     INDUSTRIES.find((ind) => ind.id === activeIndustryId) || INDUSTRIES[0];

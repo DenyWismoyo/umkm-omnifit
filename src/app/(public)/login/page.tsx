@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useBrand } from "@/context/BrandContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -41,20 +42,28 @@ export default function LoginPage() {
     activeRole,
     shopProfile,
   } = useAuth();
+  const brand = useBrand();
+  const isWhiteLabelPortal = brand.mode === "custom_domain" || brand.mode === "dedicated";
+  const lockedStoreCode = isWhiteLabelPortal ? brand.storeCode || "" : "";
+
   const [signingIn, setSigningIn] = useState(false);
   const [loginTab, setLoginTab] = useState<"owner" | "cashier">("owner");
 
   // Cashier Anonymous Login state
-  const [storeCodeInput, setStoreCodeInput] = useState<string>("");
+  const [storeCodeInput, setStoreCodeInput] = useState<string>(lockedStoreCode);
   const [pinInput, setPinInput] = useState<string>("");
   const [isVerifyingPin, setIsVerifyingPin] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    // Load last used store code from localStorage for cashier convenience
-    const savedLastCode = localStorage.getItem("pos_last_store_code");
-    if (savedLastCode) {
-      setStoreCodeInput(savedLastCode);
+    // Jika berada di Custom Domain / Dedicated dengan Kode Toko terdeteksi, langsung isi otomatis!
+    if (lockedStoreCode) {
+      setStoreCodeInput(lockedStoreCode);
+    } else {
+      const savedLastCode = localStorage.getItem("pos_last_store_code");
+      if (savedLastCode) {
+        setStoreCodeInput(savedLastCode);
+      }
     }
     // Cek query ?tab=cashier dari halaman depan
     if (typeof window !== "undefined") {
@@ -63,7 +72,7 @@ export default function LoginPage() {
         setLoginTab("cashier");
       }
     }
-  }, []);
+  }, [lockedStoreCode]);
 
   useEffect(() => {
     if (!loading && user) {
@@ -81,10 +90,14 @@ export default function LoginPage() {
     try {
       setSigningIn(true);
       await signInWithGoogle();
-      toast.success("Login berhasil! Selamat datang di POS UMKM.");
+      toast.success(`Login berhasil! Selamat datang di ${brand.appName}.`);
     } catch (error: any) {
       console.error(error);
-      if (error?.code !== "auth/popup-closed-by-user") {
+      if (error?.code === "auth/unauthorized-domain") {
+        toast.error(
+          "Domain kustom ini belum didaftarkan di Firebase Authentication → Authorized Domains. Hubungi administrator atau gunakan tab Login Kasir (PIN)."
+        );
+      } else if (error?.code !== "auth/popup-closed-by-user") {
         toast.error("Gagal masuk dengan Google: " + (error?.message || "Coba lagi"));
       }
     } finally {
@@ -158,27 +171,56 @@ export default function LoginPage() {
 
         {/* Top Branding & Home Link */}
         <div className="relative z-10 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/25 group-hover:scale-105 transition-transform">
-              <Store className="h-5 w-5 sm:h-6 sm:w-6" />
-            </div>
+          <Link href={isWhiteLabelPortal ? "/login" : "/"} className="flex items-center gap-3 group">
+            {brand.logoUrl ? (
+              <img
+                src={brand.logoUrl}
+                alt={brand.appName}
+                className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl object-contain bg-white p-1 shadow-lg"
+              />
+            ) : (
+              <div
+                className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl text-white shadow-lg group-hover:scale-105 transition-transform"
+                style={{
+                  background: `linear-gradient(135deg, ${brand.primaryColor}, ${brand.secondaryColor})`,
+                }}
+              >
+                <Store className="h-5 w-5 sm:h-6 sm:w-6" />
+              </div>
+            )}
             <div>
               <span className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-1">
-                POS UMKM <span className="text-emerald-400">Pro</span>
+                {isWhiteLabelPortal ? (
+                  brand.appName
+                ) : (
+                  <>
+                    POS UMKM <span className="text-emerald-400">Pro</span>
+                  </>
+                )}
               </span>
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                by Omnifit Cloud
+                {isWhiteLabelPortal ? brand.tagline : `by ${brand.companyName}`}
               </p>
             </div>
           </Link>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-emerald-400 transition-colors bg-slate-900/80 hover:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-800"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Kembali ke Beranda</span>
-          </Link>
+          {!isWhiteLabelPortal ? (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-emerald-400 transition-colors bg-slate-900/80 hover:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-800"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Kembali ke Beranda</span>
+            </Link>
+          ) : brand.storeCode ? (
+            <Link
+              href={`/menu/${encodeURIComponent(brand.storeCode)}`}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white transition-colors bg-slate-900/80 hover:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-800"
+            >
+              <span>Lihat Menu Digital</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : null}
         </div>
 
         {/* Center Pitch & Industry Badges */}
@@ -263,8 +305,12 @@ export default function LoginPage() {
 
         {/* Bottom copyright */}
         <div className="relative z-10 pt-4 border-t border-slate-850 flex items-center justify-between text-[11px] text-slate-500">
-          <span>© 2026 POS UMKM Pro • Omnifit Cloud</span>
-          <span className="text-emerald-500/80 font-mono">v2.0 Asia-Southeast1</span>
+          <span>
+            © 2026 {isWhiteLabelPortal ? brand.companyName : "POS UMKM Pro • Omnifit Cloud"}
+          </span>
+          <span className="text-emerald-500/80 font-mono">
+            {isWhiteLabelPortal ? brand.hostname || "Portal Resmi" : "v2.0 Asia-Southeast1"}
+          </span>
         </div>
       </div>
 
@@ -275,11 +321,14 @@ export default function LoginPage() {
           
           {/* Header */}
           <div className="text-left space-y-1">
-            <span className="text-[11px] font-black uppercase tracking-widest text-emerald-400">
+            <span
+              className="text-[11px] font-black uppercase tracking-widest"
+              style={{ color: brand.secondaryColor || "#34d399" }}
+            >
               Gerbang Masuk Aplikasi
             </span>
             <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              Masuk ke POS UMKM
+              Masuk ke {isWhiteLabelPortal ? brand.appName : "POS UMKM"}
             </h3>
             <p className="text-xs text-slate-400">
               Pilih peran Anda untuk mulai mengelola toko atau melayani transaksi kasir.
@@ -354,18 +403,20 @@ export default function LoginPage() {
                 <span>{signingIn ? "Menghubungkan Akun Google..." : "Lanjutkan dengan Google"}</span>
               </button>
 
-              <div className="text-center pt-2 space-y-1.5">
-                <span className="text-[11px] text-slate-500 block">
-                  Pengguna baru otomatis mendapatkan <strong className="text-emerald-400">Trial 30 Hari PRO Gratis</strong>.
-                </span>
-                <Link
-                  href="/onboarding?mode=trial"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 hover:underline"
-                >
-                  <span>Baru mulai? Atur nama usaha, jenis bisnis & kasir dulu</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+              {!isWhiteLabelPortal && (
+                <div className="text-center pt-2 space-y-1.5">
+                  <span className="text-[11px] text-slate-500 block">
+                    Pengguna baru otomatis mendapatkan <strong className="text-emerald-400">Trial 30 Hari PRO Gratis</strong>.
+                  </span>
+                  <Link
+                    href="/onboarding?mode=trial"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 hover:underline"
+                  >
+                    <span>Baru mulai? Atur nama usaha, jenis bisnis & kasir dulu</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              )}
             </TabsContent>
 
             {/* TAB CASHIER (ANONYMOUS LOGIN VIA KODE TOKO & PIN) */}
@@ -384,9 +435,16 @@ export default function LoginPage() {
               {/* Form Input Kode Toko & PIN */}
               <form onSubmit={handleCashierLoginSubmit} className="space-y-2.5 text-xs">
                 <div>
-                  <label className="font-bold text-slate-300 block mb-1 text-[11px]">
-                    Kode Toko (dari Pemilik):
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-300 text-[11px]">
+                      Kode Toko (dari Pemilik):
+                    </label>
+                    {lockedStoreCode && (
+                      <span className="text-[10px] font-bold text-emerald-400">
+                        ✓ Terisi otomatis dari domain
+                      </span>
+                    )}
+                  </div>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
                     <Input

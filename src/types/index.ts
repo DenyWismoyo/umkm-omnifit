@@ -93,6 +93,11 @@ export interface ShopProfile {
   brandColorPrimary?: string;
   brandColorSecondary?: string;
   hideWatermark?: boolean;
+  whiteLabelMode?: boolean;
+  customDomain?: string; // Hostname kustom (e.g. pos.kopisaya.id)
+  customDomainLandingMode?: "login" | "menu";
+  customDomainVerified?: boolean;
+  customDomainVerifiedAt?: string;
   qrisImageUrl?: string;
   qrisNmid?: string;
   qrisMerchantName?: string;
@@ -134,6 +139,46 @@ export interface StoreCodeMapping {
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface CustomDomainMapping {
+  hostname: string; // normalized lowercase hostname (e.g. pos.kopisaya.id)
+  ownerUid: string;
+  storeCode: string;
+  shopName: string;
+  tagline?: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+  brandColorPrimary?: string;
+  brandColorSecondary?: string;
+  landingMode: "login" | "menu";
+  hideWatermark: boolean;
+  verified: boolean;
+  verifiedAt?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ResolvedBrandConfig {
+  mode: "saas" | "custom_domain" | "dedicated";
+  isWhiteLabel: boolean;
+  hidePlatformBranding: boolean;
+  hostname?: string;
+  ownerUid?: string;
+  storeCode?: string;
+  appName: string;
+  shortName: string;
+  companyName: string;
+  tagline: string;
+  appUrl: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl?: string;
+  bannerUrl?: string;
+  faviconUrl?: string;
+  landingMode: "saas_home" | "login" | "menu";
+  domainVerified?: boolean;
 }
 
 export interface Category {

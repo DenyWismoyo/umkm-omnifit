@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useBrand } from "@/context/BrandContext";
 import {
   Store,
   ShoppingCart,
@@ -35,6 +36,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
     trialDaysLeft,
     openUpgradeModal,
   } = useAuth();
+  const brand = useBrand();
   const router = useRouter();
   const pathname = usePathname();
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
@@ -73,35 +75,52 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
             href={isCashier ? "/pos" : "/dashboard"}
             className="flex items-center gap-2 font-bold text-slate-900 transition-opacity hover:opacity-90 min-w-0"
           >
-            <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-sm shadow-emerald-500/20 shrink-0">
-              <Store className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
+            {shopProfile?.logoUrl || brand.logoUrl ? (
+              <img
+                src={shopProfile?.logoUrl || brand.logoUrl}
+                alt={shopProfile?.shopName || brand.appName}
+                className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-2xs shrink-0"
+              />
+            ) : (
+              <div
+                className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-white shadow-sm shrink-0"
+                style={{
+                  background: `linear-gradient(135deg, ${brand.primaryColor || "#059669"}, ${
+                    brand.secondaryColor || "#14b8a6"
+                  })`,
+                }}
+              >
+                <Store className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+            )}
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 leading-tight">
                 <span className="text-xs sm:text-sm font-extrabold tracking-tight text-slate-900 truncate max-w-[120px] sm:max-w-[200px]">
-                  {shopProfile?.shopName || "POS UMKM"}
+                  {shopProfile?.shopName || brand.appName}
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    openUpgradeModal();
-                  }}
-                  className={`touch-press inline-flex items-center rounded-full px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold shrink-0 ${
-                    isTrialActive
-                      ? "bg-amber-100 text-amber-900 border border-amber-300"
+                {brand.mode !== "dedicated" && !brand.hidePlatformBranding && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      openUpgradeModal();
+                    }}
+                    className={`touch-press inline-flex items-center rounded-full px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold shrink-0 ${
+                      isTrialActive
+                        ? "bg-amber-100 text-amber-900 border border-amber-300"
+                        : activeTier === "basic"
+                        ? "bg-slate-100 text-slate-700 border border-slate-300"
+                        : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                    }`}
+                    title="Klik untuk Kelola Langganan"
+                  >
+                    {isTrialActive
+                      ? `Trial ${trialDaysLeft}h`
                       : activeTier === "basic"
-                      ? "bg-slate-100 text-slate-700 border border-slate-300"
-                      : "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                  }`}
-                  title="Klik untuk Kelola Langganan"
-                >
-                  {isTrialActive
-                    ? `Trial ${trialDaysLeft}h`
-                    : activeTier === "basic"
-                    ? "BASIC"
-                    : activeTier.toUpperCase()}
-                </button>
+                      ? "BASIC"
+                      : activeTier.toUpperCase()}
+                  </button>
+                )}
               </div>
               <p className="hidden sm:block text-xs text-slate-500 truncate">
                 {shopProfile?.ownerName || user?.displayName || "Pemilik Toko"}
@@ -112,8 +131,8 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Upgrade PRO Button (hidden on tiny mobile screens where the Trial/Tier badge already triggers upgrade) */}
-          {!isCashier && (
+          {/* Upgrade PRO Button (hidden for cashier or dedicated white-label deployments) */}
+          {!isCashier && brand.mode !== "dedicated" && (
             <Button
               type="button"
               variant="outline"

@@ -42,8 +42,21 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 1. Baca cookie sesi Firebase & Plan langganan
+  // 0. Model B (Dedicated White-Label): root "/" langsung diarahkan ke Login / Menu tanpa landing SaaS
+  const isDedicatedInstance = process.env.NEXT_PUBLIC_WL_MODE === "dedicated";
   const sessionCookie = request.cookies.get("__session")?.value;
+  if (isDedicatedInstance && pathname === "/" && !sessionCookie) {
+    const landingMode = process.env.NEXT_PUBLIC_WL_LANDING_MODE;
+    const defaultStoreCode = process.env.NEXT_PUBLIC_WL_DEFAULT_STORE_CODE?.trim();
+    if (landingMode === "menu" && defaultStoreCode) {
+      return NextResponse.redirect(
+        new URL(`/menu/${encodeURIComponent(defaultStoreCode)}`, request.url)
+      );
+    }
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // 1. Baca cookie sesi Firebase & Plan langganan
   const planCookie = request.cookies.get("__plan")?.value;
   const parsedPlan = parsePlanCookie(planCookie);
 

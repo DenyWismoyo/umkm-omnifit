@@ -42,11 +42,14 @@ rules_version = '2';
 //    Fields: ShopProfile (userId, industry, shopName, ownerName, email, phoneNumber, address,
 //            operatingHours, receiptFooter, taxPercentage, currency, paperSize, logoUrl,
 //            bannerUrl, tagline, instagram, tiktok, brandThemePreset, brandColorPrimary,
-//            brandColorSecondary, hideWatermark, qrisImageUrl, qrisNmid, qrisMerchantName,
-//            bankName, bankAccountNumber, bankAccountName, storeCode, ownerPin,
-//            trialWelcomeSeen, onboardingCompleted, initialCashierCount, tableCount,
-//            posConfig, customerConfig, createdAt, updatedAt)
+//            brandColorSecondary, hideWatermark, whiteLabelMode, customDomain,
+//            customDomainLandingMode, customDomainVerified, customDomainVerifiedAt,
+//            qrisImageUrl, qrisNmid, qrisMerchantName, bankName, bankAccountNumber,
+//            bankAccountName, storeCode, ownerPin, trialWelcomeSeen, onboardingCompleted,
+//            initialCashierCount, tableCount, posConfig, customerConfig, createdAt, updatedAt)
 //    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
+//          `customDomain`, `customDomainVerified`, and `customDomainVerifiedAt` are server-managed
+//          via Admin SDK (/api/domains/manage, /api/domains/verify) and immutable to clients.
 //
 // 5. Subcollections under users/{userId}/:
 //    - cashiers/{cashierId}: staff accounts & PINs (owner/cashier read; owner write; never public)
@@ -86,6 +89,13 @@ rules_version = '2';
 //    - trial_ledger_ip_windows/{docId}
 //    - trial_abuse_logs/{docId}
 //    Note: Strictly denied for all client read/write operations (defense-in-depth alongside default deny).
+//
+// 7. Root Collection: custom_domains/{hostname} (White-Label Model A)
+//    Document ID: normalized lowercase hostname (e.g., "pos.kopisaya.id")
+//    Fields: hostname, ownerUid, storeCode, shopName, tagline, logoUrl, bannerUrl,
+//            brandColorPrimary, brandColorSecondary, landingMode, hideWatermark,
+//            verified, verifiedAt, isActive, createdAt, updatedAt (non-PII branding only)
+//    Note: Public single-doc `get` allowed; `list` and all client writes strictly denied (Admin SDK only).
 //
 // ===============================================================
 
@@ -311,6 +321,8 @@ service cloud.firestore {
           'address', 'operatingHours', 'receiptFooter', 'taxPercentage', 'currency', 'paperSize',
           'logoUrl', 'bannerUrl', 'tagline', 'instagram', 'tiktok',
           'brandThemePreset', 'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
+          'whiteLabelMode', 'customDomain', 'customDomainLandingMode',
+          'customDomainVerified', 'customDomainVerifiedAt',
           'qrisImageUrl', 'qrisNmid', 'qrisMerchantName',
           'bankName', 'bankAccountNumber', 'bankAccountName',
           'storeCode', 'ownerPin', 'trialWelcomeSeen',
@@ -340,6 +352,11 @@ service cloud.firestore {
         isOptionalString(data, 'brandColorPrimary', 0, 32) &&
         isOptionalString(data, 'brandColorSecondary', 0, 32) &&
         isOptionalBool(data, 'hideWatermark') &&
+        isOptionalBool(data, 'whiteLabelMode') &&
+        isOptionalString(data, 'customDomain', 0, 253) &&
+        isOptionalEnum(data, 'customDomainLandingMode', ['login', 'menu']) &&
+        isOptionalBool(data, 'customDomainVerified') &&
+        isOptionalString(data, 'customDomainVerifiedAt', 0, 64) &&
         isOptionalUrlOrDataUri(data, 'qrisImageUrl', 350000) &&
         isOptionalString(data, 'qrisNmid', 0, 100) &&
         isOptionalString(data, 'qrisMerchantName', 0, 150) &&
@@ -988,6 +1005,20 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Root Collection: Custom Domains (White-Label Model A)
+    // Single-document lookup (`get`) allowed for resolving tenant branding
+    // by hostname; `list` is denied to prevent enumerating custom domains.
+    // All writes are strictly server-only via Firebase Admin SDK
+    // (/api/domains/manage and /api/domains/verify) to prevent domain hijacking.
+    // ===============================================================
+
+    match /custom_domains/{hostname} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // ===============================================================
     // Multi-Tenant Store Namespace: users/{userId}
     // ===============================================================
 
@@ -996,10 +1027,14 @@ service cloud.firestore {
       // collection-wide `list` is strictly denied to prevent user enumeration.
       allow get: if true;
       allow list: if false;
-      allow create: if isOwner(userId) && isValidShopProfile(request.resource.data, userId);
+      allow create: if isOwner(userId) &&
+        isValidShopProfile(request.resource.data, userId) &&
+        (!('customDomainVerified' in request.resource.data) || request.resource.data.customDomainVerified != true) &&
+        (!('customDomain' in request.resource.data) || request.resource.data.customDomain == null || request.resource.data.customDomain == '') &&
+        (!('customDomainVerifiedAt' in request.resource.data) || request.resource.data.customDomainVerifiedAt == null || request.resource.data.customDomainVerifiedAt == '');
       allow update: if isOwner(userId) &&
         isValidShopProfile(request.resource.data, userId) &&
-        areImmutableFieldsUnchanged(['userId']) &&
+        areImmutableFieldsUnchanged(['userId', 'customDomain', 'customDomainVerified', 'customDomainVerifiedAt']) &&
         createdAtUnchanged();
       allow delete: if false;
 
