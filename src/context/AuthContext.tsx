@@ -18,10 +18,10 @@ import {
   generateStoreCodeForOwner,
   verifyCashierLoginByStoreCode,
   getUserSubscription,
-  updateUserIndustry,
   applyOnboardingSetup,
   OnboardingApplyResult,
 } from "@/services/firestore";
+import { getDeviceIdentity, persistInstallId } from "@/lib/deviceFingerprint";
 import {
   ShopProfile,
   Cashier,
@@ -30,6 +30,7 @@ import {
   IndustryPack,
   SubscriptionTier,
   OnboardingSetupOptions,
+  TrialBlockReason,
 } from "@/types";
 import { UpgradeProModal } from "@/components/subscription/UpgradeProModal";
 import { TrialWelcomeModal } from "@/components/subscription/TrialWelcomeModal";
@@ -48,6 +49,9 @@ interface AuthContextType {
   subscription: UserSubscription | null;
   isPro: boolean;
   isTrialActive: boolean;
+  isTrialBlocked: boolean;
+  trialBlockReason?: TrialBlockReason;
+  trialBlockedHintEmail?: string;
   trialDaysLeft: number;
   isUpgradeModalOpen: boolean;
   openUpgradeModal: () => void;
@@ -69,6 +73,7 @@ interface AuthContextType {
   ) => Promise<{
     storeCode: string;
     setupResult: OnboardingApplyResult;
+    subscription: UserSubscription | null;
   }>;
   loginCashierWithPin: (pin: string, cashierId?: string) => Promise<boolean>;
   logoutCashier: () => void;
@@ -136,6 +141,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const flags = deriveSubscriptionFlags(subscription);
     return flags.isTrial || (flags.isActive && flags.tier !== "basic");
   }, [subscription, deriveSubscriptionFlags]);
+
+  const isTrialBlocked = useMemo(() => {
+    return Boolean(subscription?.trialBlocked) && subscription?.status !== "active";
+  }, [subscription]);
+
+  const trialBlockReason = subscription?.trialBlockReason;
+  const trialBlockedHintEmail = subscription?.trialBlockedHintEmail;
 
   const trialDaysLeft = useMemo(() => {
     if (!subscription || subscription.status !== "trial" || !subscription.trialEndsAt) return 0;
@@ -209,9 +221,106 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [activeRole, subscription, user, storeOwnerUid, targetStoreOwnerUid, shopProfile, deriveSubscriptionFlags]
   );
 
-  const fetchSubscription = async (uid: string, skipCookieSync = false): Promise<UserSubscription | null> => {
+  // Evaluasi & aktivasi trial secara otoritatif di server (Admin SDK + 5-Layer Anti-Trial-Abuse)
+  const evaluateTrialOnServer = useCallback(
+    async (
+      authUserObj: User | null | undefined,
+      options?: { industry?: IndustryPack; phoneNumber?: string }
+    ): Promise<UserSubscription | null> => {
+      const targetUser = authUserObj || auth.currentUser;
+      if (!targetUser || targetUser.isAnonymous) return null;
+
+      try {
+        const [idToken, identity] = await Promise.all([
+          targetUser.getIdToken(),
+          getDeviceIdentity(),
+        ]);
+
+        const res = await fetch("/api/trial/evaluate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            installId: identity.installId,
+            deviceHash: identity.deviceHash,
+            deviceLabel: identity.deviceLabel,
+            email: targetUser.email || "",
+            ...(options?.industry ? { industry: options.industry } : {}),
+            ...(options?.phoneNumber ? { phoneNumber: options.phoneNumber } : {}),
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.effectiveInstallId) {
+            persistInstallId(data.effectiveInstallId).catch(() => {});
+          }
+          if (data?.subscription) {
+            return data.subscription as UserSubscription;
+          }
+        }
+      } catch (err) {
+        console.warn("Server trial evaluation warning (fallback to read-only):", err);
+      }
+
+      return await getUserSubscription(targetUser.uid);
+    },
+    []
+  );
+
+  // Continuous Multi-Device Tracking: daftarkan perangkat kasir (tablet/HP terpisah) selama toko dalam masa trial
+  const registerDeviceForTrial = useCallback(
+    async (
+      authUserObj: User | null | undefined,
+      ownerUid: string,
+      role: UserRole = "cashier"
+    ) => {
+      const targetUser = authUserObj || auth.currentUser;
+      if (!targetUser || !ownerUid) return;
+      try {
+        const [idToken, identity] = await Promise.all([
+          targetUser.getIdToken(),
+          getDeviceIdentity(),
+        ]);
+        const res = await fetch("/api/trial/register-device", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            storeOwnerUid: ownerUid,
+            installId: identity.installId,
+            deviceHash: identity.deviceHash,
+            deviceLabel: identity.deviceLabel,
+            role,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.effectiveInstallId) {
+            persistInstallId(data.effectiveInstallId).catch(() => {});
+          }
+        }
+      } catch {
+        // non-blocking background telemetry
+      }
+    },
+    []
+  );
+
+  const fetchSubscription = async (
+    uid: string,
+    skipCookieSync = false,
+    authUserObj?: User | null,
+    isOwnerAccount = false
+  ): Promise<UserSubscription | null> => {
     try {
-      const sub = await getUserSubscription(uid);
+      const sub = isOwnerAccount
+        ? await evaluateTrialOnServer(authUserObj)
+        : await getUserSubscription(uid);
       setSubscription(sub);
       if (!skipCookieSync) {
         await syncSessionCookie(undefined, undefined, sub, undefined, uid);
@@ -269,10 +378,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           seedDefaultCashierIfEmpty(ownerUid, profile?.ownerName),
         ]);
 
-        // Load cashiers & subscription tanpa sync cookie berulang
+        // Load cashiers & evaluasi subscription otoritatif via server (anti-trial-abuse + multi-device tracking)
         const [cashierList, loadedSub] = await Promise.all([
           getCashiers(ownerUid),
-          fetchSubscription(ownerUid, true),
+          fetchSubscription(ownerUid, true, effectiveUser, true),
         ]);
         sub = loadedSub;
         setCashiers(cashierList);
@@ -331,6 +440,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             const token = await currentUser.getIdToken();
             await syncSessionCookie(token, "cashier", sub, profile, savedAnonOwnerUid);
+            // Daftarkan perangkat kasir anonim ke trial ledger jika toko berstatus trial
+            if (sub?.status === "trial" || sub?.planId === "trial") {
+              registerDeviceForTrial(currentUser, savedAnonOwnerUid, "cashier").catch(() => {});
+            }
           } else if (!currentUser.isAnonymous) {
             setIsAnonymousCashier(false);
             setTargetStoreOwnerUid(null);
@@ -428,6 +541,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verifyRes.shopProfile,
         verifyRes.ownerUid
       );
+
+      // Daftarkan perangkat kasir anonim ke trial ledger bila toko sedang trial
+      if (loadedSub?.status === "trial" || loadedSub?.planId === "trial") {
+        registerDeviceForTrial(authUser, verifyRes.ownerUid, "cashier").catch(() => {});
+      }
 
       return {
         success: true,
@@ -562,7 +680,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     industry: IndustryPack,
     profileData?: Partial<ShopProfile>,
     setupOptions?: OnboardingSetupOptions
-  ): Promise<{ storeCode: string; setupResult: OnboardingApplyResult }> => {
+  ): Promise<{
+    storeCode: string;
+    setupResult: OnboardingApplyResult;
+    subscription: UserSubscription | null;
+  }> => {
     const activeAuthUser = user || auth.currentUser;
     const effectiveUid = storeOwnerUid || activeAuthUser?.uid || "";
 
@@ -612,14 +734,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setShopProfile(newProfile);
     await saveShopProfile(effectiveUid, newProfile);
 
-    // 3. Pastikan subscription & industry tersimpan di Firestore (otomatis init trial 30 hari jika akun baru)
-    await updateUserIndustry(effectiveUid, industry);
-    const freshSub = (await getUserSubscription(effectiveUid)) || ({
-      ...(subscription as any),
+    // 3. Evaluasi anti-trial-abuse + simpan industry & verifikasi phoneHash via Server Admin SDK
+    const evaluatedSub = await evaluateTrialOnServer(activeAuthUser, {
       industry,
-    } as UserSubscription);
-    const mergedSub: UserSubscription = { ...freshSub, industry };
-    setSubscription(mergedSub);
+      phoneNumber: newProfile.phoneNumber,
+    });
+    const mergedSub: UserSubscription | null = evaluatedSub
+      ? { ...evaluatedSub, industry }
+      : subscription
+      ? { ...subscription, industry }
+      : null;
+    if (mergedSub) {
+      setSubscription(mergedSub);
+    }
 
     // 4. Terapkan batch setup kasir, kategori industri, produk starter, & meja
     const setupResult = await applyOnboardingSetup(effectiveUid, industry, setupOptions);
@@ -644,6 +771,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {
       storeCode: resolvedStoreCode || newProfile.storeCode || "",
       setupResult,
+      subscription: mergedSub,
     };
   };
 
@@ -664,6 +792,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         subscription,
         isPro,
         isTrialActive,
+        isTrialBlocked,
+        trialBlockReason,
+        trialBlockedHintEmail,
         trialDaysLeft,
         isUpgradeModalOpen,
         openUpgradeModal: () => setIsUpgradeModalOpen(true),

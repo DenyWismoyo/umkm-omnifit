@@ -357,6 +357,14 @@ export type SubscriptionPlanId =
   | "yearly"
   | "lifetime";
 
+export type TrialBlockReason =
+  | "device_already_used"
+  | "install_already_used"
+  | "phone_already_used"
+  | "email_alias_used"
+  | "disposable_email"
+  | "ip_rate_limited";
+
 export interface UserSubscription {
   status: SubscriptionStatus;
   planId: SubscriptionPlanId;
@@ -370,6 +378,11 @@ export interface UserSubscription {
   validUntil?: string;
   isTrial?: boolean;
   isLifetime?: boolean;
+  trialEvaluated?: boolean;
+  trialBlocked?: boolean;
+  trialBlockReason?: TrialBlockReason;
+  trialBlockedHintEmail?: string;
+  trialRiskScore?: number;
   lastPaymentId?: string;
   lastPaymentAmount?: number;
   updatedAt: string;

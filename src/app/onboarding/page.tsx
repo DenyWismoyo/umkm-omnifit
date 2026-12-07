@@ -10,7 +10,7 @@ import { StepIdentity } from "@/components/onboarding/StepIdentity";
 import { StepCashiers } from "@/components/onboarding/StepCashiers";
 import { StepOperations } from "@/components/onboarding/StepOperations";
 import { OnboardingSuccessCard } from "@/components/onboarding/OnboardingSuccessCard";
-import { IndustryPack, OnboardingCashierDraft } from "@/types";
+import { IndustryPack, OnboardingCashierDraft, TrialBlockReason } from "@/types";
 import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
 import {
   INDUSTRY_ONBOARDING_PRESETS,
@@ -113,6 +113,9 @@ function OnboardingContent() {
   const [completedSummary, setCompletedSummary] = useState<{
     storeCode: string;
     setupResult: OnboardingApplyResult;
+    trialBlocked?: boolean;
+    trialBlockReason?: TrialBlockReason;
+    trialBlockedHintEmail?: string;
   } | null>(null);
 
   const hydratedFromProfileRef = useRef(false);
@@ -429,7 +432,7 @@ function OnboardingContent() {
       const finalReceiptFooter =
         receiptFooter.trim() || preset?.defaultReceiptFooter || "Terima kasih atas kunjungan Anda!";
 
-      const { storeCode, setupResult } = await completeOnboarding(
+      const { storeCode, setupResult, subscription: evaluatedSub } = await completeOnboarding(
         selectedIndustry,
         {
           shopName: shopName.trim(),
@@ -464,8 +467,18 @@ function OnboardingContent() {
       }
 
       setIsConfirmModalOpen(false);
-      setCompletedSummary({ storeCode, setupResult });
-      toast.success("Setup awal usaha & Trial 30 Hari berhasil diaktifkan!");
+      setCompletedSummary({
+        storeCode,
+        setupResult,
+        trialBlocked: Boolean(evaluatedSub?.trialBlocked),
+        trialBlockReason: evaluatedSub?.trialBlockReason,
+        trialBlockedHintEmail: evaluatedSub?.trialBlockedHintEmail,
+      });
+      if (evaluatedSub?.trialBlocked) {
+        toast.info("Profil toko tersimpan (Paket Basic aktif — kuota trial perangkat sudah digunakan).");
+      } else {
+        toast.success("Setup awal usaha & Trial 30 Hari berhasil diaktifkan!");
+      }
 
       try {
         confetti({
@@ -606,11 +619,17 @@ function OnboardingContent() {
             storeCode={completedSummary.storeCode}
             cashiers={cashierDrafts}
             setupResult={completedSummary.setupResult}
+            trialBlocked={completedSummary.trialBlocked}
+            trialBlockReason={completedSummary.trialBlockReason}
+            trialBlockedHintEmail={completedSummary.trialBlockedHintEmail}
             onGoToDashboard={() => {
-              window.location.href = "/dashboard";
+              window.location.href = completedSummary.trialBlocked ? "/pos" : "/dashboard";
             }}
             onGoToPos={() => {
               window.location.href = "/pos";
+            }}
+            onGoToUpgrade={() => {
+              window.location.href = "/upgrade?reason=trial_expired";
             }}
           />
         )}

@@ -858,80 +858,35 @@ export async function getUserSubscription(uid: string): Promise<UserSubscription
   const docRef = doc(db, "users", uid, "subscription", "current");
   const snap = await getDoc(docRef);
 
+  // Read-only di sisi client: aktivasi & evaluasi trial dikelola 100% oleh server `/api/trial/evaluate` (Admin SDK)
   if (!snap.exists()) {
-    // If no subscription record exists yet, check if users/{uid} has createdAt
-    const userDocRef = doc(db, "users", uid);
-    const userSnap = await getDoc(userDocRef);
-    const userCreatedAt = userSnap.exists() && userSnap.data()?.createdAt
-      ? userSnap.data().createdAt
-      : new Date().toISOString();
-    return await initTrialSubscription(uid, userCreatedAt);
+    return null;
   }
 
   const sub = snap.data() as UserSubscription;
 
-  // Check if trial has expired or needs one-time stabilization
-  if (sub.status === "trial") {
-    // 1. Ensure immutable trialStartedAt exists
-    let trialStartedAt = sub.trialStartedAt;
-    if (!trialStartedAt) {
-      const userDocRef = doc(db, "users", uid);
-      const userSnap = await getDoc(userDocRef);
-      trialStartedAt = userSnap.exists() && userSnap.data()?.createdAt
-        ? userSnap.data().createdAt
-        : (sub.updatedAt || new Date().toISOString());
-    }
-
-    // 2. Ensure trialEndsAt is strictly 30 days from trialStartedAt
-    let trialEndsAt = sub.trialEndsAt;
-    const startTime = new Date(trialStartedAt).getTime();
-    const expectedEndTime = startTime + 30 * 24 * 60 * 60 * 1000;
-
-    if (!trialEndsAt) {
-      trialEndsAt = new Date(expectedEndTime).toISOString();
-      await setDoc(
-        docRef,
-        {
-          trialStartedAt,
-          trialEndsAt,
-          status: "trial",
-          planName: sub.planName || "Trial Gratis (30 Hari) + Akses HPP",
-          tier: "pro",
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
-    }
-
-    sub.trialStartedAt = trialStartedAt;
-    sub.trialEndsAt = trialEndsAt;
-
-    // 3. Check if expired
+  // Evaluasi expiry lokal di memory bila melewati tanggal batas (tanpa write dari client)
+  if (sub.status === "trial" && sub.trialEndsAt) {
     const trialEnd = new Date(sub.trialEndsAt).getTime();
     if (Date.now() > trialEnd) {
-      const expiredSub: UserSubscription = {
+      return {
         ...sub,
         status: "expired",
         tier: "basic",
-        updatedAt: new Date().toISOString(),
+        isTrial: false,
       };
-      await setDoc(docRef, expiredSub, { merge: true });
-      return expiredSub;
     }
   }
 
-  // Check if active subscription has expired
   if (sub.status === "active" && sub.validUntil && !sub.isLifetime) {
     const validEnd = new Date(sub.validUntil).getTime();
     if (Date.now() > validEnd) {
-      const expiredSub: UserSubscription = {
+      return {
         ...sub,
         status: "expired",
         tier: "basic",
-        updatedAt: new Date().toISOString(),
+        isTrial: false,
       };
-      await setDoc(docRef, expiredSub, { merge: true });
-      return expiredSub;
     }
   }
 

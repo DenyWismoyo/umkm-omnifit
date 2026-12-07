@@ -14,9 +14,11 @@ import {
   Package,
   UtensilsCrossed,
   FolderKanban,
+  AlertTriangle,
+  Crown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { IndustryPack, OnboardingCashierDraft } from "@/types";
+import { IndustryPack, OnboardingCashierDraft, TrialBlockReason } from "@/types";
 import { INDUSTRY_METADATA } from "@/data/subscriptionPlans";
 import { OnboardingApplyResult } from "@/services/firestore";
 import { toast } from "sonner";
@@ -27,8 +29,12 @@ interface OnboardingSuccessCardProps {
   storeCode: string;
   cashiers: OnboardingCashierDraft[];
   setupResult: OnboardingApplyResult;
+  trialBlocked?: boolean;
+  trialBlockReason?: TrialBlockReason;
+  trialBlockedHintEmail?: string;
   onGoToDashboard: () => void;
   onGoToPos: () => void;
+  onGoToUpgrade?: () => void;
 }
 
 export function OnboardingSuccessCard({
@@ -37,8 +43,12 @@ export function OnboardingSuccessCard({
   storeCode,
   cashiers,
   setupResult,
+  trialBlocked = false,
+  trialBlockReason,
+  trialBlockedHintEmail,
   onGoToDashboard,
   onGoToPos,
+  onGoToUpgrade,
 }: OnboardingSuccessCardProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedAll, setCopiedAll] = useState(false);
@@ -80,10 +90,17 @@ export function OnboardingSuccessCard({
           <CheckCircle2 className="h-8 w-8" />
         </div>
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 px-3 py-0.5 text-[11px] font-black text-amber-300">
-            <Sparkles className="h-3 w-3" />
-            <span>TRIAL PRO 30 HARI AKTIF</span>
-          </div>
+          {trialBlocked ? (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/25 border border-rose-400/50 px-3 py-0.5 text-[11px] font-black text-rose-200">
+              <AlertTriangle className="h-3 w-3" />
+              <span>AKUN BASIC AKTIF • KUOTA TRIAL PERANGKAT TERPAKAI</span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 px-3 py-0.5 text-[11px] font-black text-amber-300">
+              <Sparkles className="h-3 w-3" />
+              <span>TRIAL PRO 30 HARI AKTIF</span>
+            </div>
+          )}
           <h2 className="text-xl sm:text-2xl font-black tracking-tight">
             {shopName} Siap Beroperasi! 🎉
           </h2>
@@ -95,6 +112,43 @@ export function OnboardingSuccessCard({
 
       {/* Body Summary */}
       <div className="p-5 sm:p-7 space-y-5">
+        {trialBlocked && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 space-y-2">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-extrabold">
+                  {trialBlockReason === "phone_already_used"
+                    ? "Nomor WhatsApp ini sudah pernah digunakan untuk Trial 30 Hari."
+                    : trialBlockReason === "email_alias_used"
+                    ? "Alamat email ini terdeteksi sudah pernah menggunakan Trial 30 Hari."
+                    : "Perangkat ini terdeteksi sudah pernah menjalankan Trial 30 Hari sebelumnya."}
+                </p>
+                <p className="text-[11.5px] text-amber-900/90 leading-relaxed">
+                  {trialBlockedHintEmail ? (
+                    <>
+                      Akun sebelumnya terdeteksi menggunakan email <strong>{trialBlockedHintEmail}</strong>.{" "}
+                    </>
+                  ) : null}
+                  Akun baru Anda tetap dapat menggunakan fitur <strong>Kasir POS &amp; Produk (Paket Basic)</strong>. Untuk membuka kembali fitur PRO penuh, silakan masuk ke akun lama atau pilih paket berlangganan.
+                </p>
+              </div>
+            </div>
+            {onGoToUpgrade && (
+              <div className="pt-1 flex justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={onGoToUpgrade}
+                  className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs gap-1.5"
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  <span>Lihat Paket Berlangganan PRO</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
         {/* Quick Stats Created */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 p-3 text-center">

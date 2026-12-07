@@ -12,7 +12,6 @@ export const onUserCreated = onDocumentCreated("users/{userId}", async (event) =
   const userId = event.params.userId;
   const userData = snap.data();
   const now = new Date();
-  const trialEndsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 Hari penuh
 
   try {
     const userRef = db.collection("users").doc(userId);
@@ -51,32 +50,13 @@ export const onUserCreated = onDocumentCreated("users/{userId}", async (event) =
       updatedAt: now.toISOString(),
     }, { merge: true });
 
-    // 3. Secure Server-Side 30-Day Trial Subscription Document
-    // JANGAN hardcode industry: "fnb" agar user baru tetap melewati /onboarding
-    const subRef = userRef.collection("subscription").doc("current");
-    const subSnap = await subRef.get();
-
-    if (!subSnap.exists) {
-      await subRef.set({
-        id: "current",
-        userId: userId,
-        status: "trial",
-        planId: "trial",
-        planName: "Trial Gratis (30 Hari) + Akses HPP",
-        tier: "pro",
-        industry: userData.industry || "",
-        trialStartedAt: now.toISOString(),
-        trialEndsAt: trialEndsAt.toISOString(),
-        isTrial: true,
-        currentPeriodStart: now.toISOString(),
-        currentPeriodEnd: trialEndsAt.toISOString(),
-        cancelAtPeriodEnd: false,
-        createdAt: now.toISOString(),
-        updatedAt: now.toISOString(),
-      });
-    }
-
-    logger.info(`User ${userId} v2 successfully provisioned with 30-day trial & store code ${storeCode}`);
+    // 3. Catatan Anti-Trial-Abuse:
+    // Aktivasi Trial 30 Hari kini dievaluasi & dikunci 100% oleh server `/api/trial/evaluate`
+    // (cek Device Fingerprint, HttpOnly Cookie, Email Canonical, Nomor WA & IP rate-limit).
+    // Jangan langsung memberikan status `trial` tanpa evaluasi anti-fraud di sini.
+    logger.info(
+      `User ${userId} v2 store code ${storeCode} provisioned (trial evaluation handled by /api/trial/evaluate)`
+    );
   } catch (error) {
     logger.error(`Failed v2 provisioning for user ${userId}:`, error);
   }

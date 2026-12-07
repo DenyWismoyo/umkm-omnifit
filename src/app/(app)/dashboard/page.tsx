@@ -32,7 +32,18 @@ import Link from "next/link";
 import { toast } from "sonner";
 
 export default function DashboardPage() {
-  const { user, storeOwnerUid, shopProfile, isTrialActive, trialDaysLeft, openUpgradeModal } = useAuth();
+  const {
+    user,
+    storeOwnerUid,
+    shopProfile,
+    isTrialActive,
+    isTrialBlocked,
+    trialBlockReason,
+    trialBlockedHintEmail,
+    trialDaysLeft,
+    openUpgradeModal,
+    signOut,
+  } = useAuth();
   const activeUid = storeOwnerUid || user?.uid;
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
@@ -109,6 +120,57 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Trial Ineligible Notice (Anti-Trial-Abuse Device/Phone/Email Detected) */}
+        {isTrialBlocked && (
+          <div className="rounded-2xl border border-rose-300/90 bg-gradient-to-r from-rose-50 via-amber-50/70 to-white p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+            <div className="flex items-start gap-3">
+              <div className="h-10 w-10 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-700 shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                  Kuota Trial 30 Hari Sudah Pernah Digunakan
+                </h4>
+                <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                  {trialBlockReason === "phone_already_used"
+                    ? "Nomor WhatsApp ini sudah pernah digunakan untuk masa Trial sebelumnya."
+                    : trialBlockReason === "email_alias_used"
+                    ? "Alamat email ini terdeteksi sudah pernah menggunakan masa Trial sebelumnya."
+                    : "Perangkat ini terdeteksi sudah pernah menjalankan masa Trial 30 Hari sebelumnya."}
+                  {trialBlockedHintEmail ? (
+                    <>
+                      {" "}
+                      Akun sebelumnya: <strong className="text-slate-800">{trialBlockedHintEmail}</strong>.
+                    </>
+                  ) : null}{" "}
+                  Silakan masuk kembali ke akun lama Anda atau aktifkan paket berlangganan PRO.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  await signOut();
+                  window.location.href = "/login";
+                }}
+                className="flex-1 sm:flex-none text-xs font-bold border-slate-300 bg-white h-8"
+              >
+                Ganti Akun
+              </Button>
+              <Button
+                size="sm"
+                onClick={openUpgradeModal}
+                className="flex-1 sm:flex-none text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white h-8 shadow-xs"
+              >
+                Aktifkan Paket PRO
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Active Trial Info Banner */}
         {isTrialActive && (

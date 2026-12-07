@@ -44,12 +44,13 @@ rules_version = '2';
 //            instagram, tiktok, brandThemePreset, brandColorPrimary, brandColorSecondary,
 //            hideWatermark, qrisImageUrl, qrisNmid, qrisMerchantName, bankName,
 //            bankAccountNumber, bankAccountName, storeCode, ownerPin, trialWelcomeSeen,
-//            createdAt, updatedAt)
+//            onboardingCompleted, initialCashierCount, tableCount, createdAt, updatedAt)
 //    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
 //
 // 5. Subcollections under users/{userId}/:
 //    - cashiers/{cashierId}: staff accounts & PINs (owner/cashier read; owner write; never public)
-//    - subscription/{docId}: trial & pro plan state (anti self-upgrade, anti trial extension)
+//    - subscription/{docId}: trial & pro plan state (owner/cashier read only; all writes server/Admin SDK only
+//      via /api/trial/evaluate, /api/trial/register-device, and paymentWebhook)
 //    - products/{productId}: public read (QR menu); owner full write (incl. variants, modifiers, wholesaleTiers);
 //      anon cashier stock-only update
 //    - categories/{categoryId}: public read (QR menu); owner write
@@ -75,6 +76,15 @@ rules_version = '2';
 //    - salon_services/{serviceId}: owner/cashier read; owner write
 //    - laundry_deliveries/{deliveryId}: owner/cashier read; owner write
 //    - paymentTransactions/{paymentId}: owner read; server/Admin SDK write only
+//
+// 6. Server-Only Root Collections (Anti-Trial-Abuse Ledger — Firebase Admin SDK Only):
+//    - trial_ledger_installs/{docId}
+//    - trial_ledger_devices/{docId}
+//    - trial_ledger_emails/{docId}
+//    - trial_ledger_phones/{docId}
+//    - trial_ledger_ip_windows/{docId}
+//    - trial_abuse_logs/{docId}
+//    Note: Strictly denied for all client read/write operations (defense-in-depth alongside default deny).
 //
 // ===============================================================
 
@@ -223,7 +233,9 @@ service cloud.firestore {
           'brandThemePreset', 'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
           'qrisImageUrl', 'qrisNmid', 'qrisMerchantName',
           'bankName', 'bankAccountNumber', 'bankAccountName',
-          'storeCode', 'ownerPin', 'trialWelcomeSeen', 'createdAt', 'updatedAt'
+          'storeCode', 'ownerPin', 'trialWelcomeSeen',
+          'onboardingCompleted', 'initialCashierCount', 'tableCount',
+          'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['userId']) &&
         data.userId == userId &&
@@ -256,6 +268,9 @@ service cloud.firestore {
         isOptionalString(data, 'storeCode', 0, 32) &&
         isOptionalString(data, 'ownerPin', 0, 16) &&
         isOptionalBool(data, 'trialWelcomeSeen') &&
+        isOptionalBool(data, 'onboardingCompleted') &&
+        isOptionalNumber(data, 'initialCashierCount', 0, 100) &&
+        isOptionalNumber(data, 'tableCount', 0, 200) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -276,35 +291,9 @@ service cloud.firestore {
         isOptionalString(data, 'lastActiveAt', 0, 64);
     }
 
-    function isValidSubscriptionDoc(data) {
-      return hasOnlyAllowedFields(data, [
-          'id', 'userId', 'status', 'planId', 'planName', 'industry', 'tier',
-          'trialStartedAt', 'trialStartsAt', 'trialEndsAt', 'currentPeriodStart', 'currentPeriodEnd',
-          'validUntil', 'isTrial', 'isLifetime', 'lastPaymentId', 'lastPaymentAmount',
-          'cancelAtPeriodEnd', 'createdAt', 'updatedAt'
-        ]) &&
-        hasRequiredFields(data, ['status', 'planId']) &&
-        isOptionalString(data, 'id', 0, 64) &&
-        isOptionalString(data, 'userId', 0, 128) &&
-        data.status in ['trial', 'active', 'expired'] &&
-        isString(data.planId, 1, 64) &&
-        isOptionalString(data, 'planName', 0, 150) &&
-        (!('industry' in data) || data.industry == null || isValidIndustryValue(data.industry)) &&
-        (!('tier' in data) || data.tier == null || data.tier in ['basic', 'pro', 'enterprise']) &&
-        isOptionalString(data, 'trialStartedAt', 0, 64) &&
-        isOptionalString(data, 'trialStartsAt', 0, 64) &&
-        isOptionalString(data, 'trialEndsAt', 0, 64) &&
-        isOptionalString(data, 'currentPeriodStart', 0, 64) &&
-        isOptionalString(data, 'currentPeriodEnd', 0, 64) &&
-        isOptionalString(data, 'validUntil', 0, 64) &&
-        isOptionalBool(data, 'isTrial') &&
-        isOptionalBool(data, 'isLifetime') &&
-        isOptionalBool(data, 'cancelAtPeriodEnd') &&
-        isOptionalString(data, 'lastPaymentId', 0, 128) &&
-        isOptionalNumber(data, 'lastPaymentAmount', 0, 1000000000) &&
-        isOptionalString(data, 'createdAt', 0, 64) &&
-        isOptionalString(data, 'updatedAt', 0, 64);
-    }
+    // Note: `users/{userId}/subscription/{docId}` writes are 100% locked down to
+    // Firebase Admin SDK (/api/trial/evaluate, /api/trial/register-device, paymentWebhook),
+    // so no client write validator is required.
 
     function isValidProduct(data) {
       return hasOnlyAllowedFields(data, [
@@ -929,52 +918,15 @@ service cloud.firestore {
       }
 
       // -------------------------------------------------------------
-      // Subscription & 30-Day Trial State (Anti Self-Upgrade / Anti Reset)
+      // Subscription & 30-Day Trial State (Server / Admin SDK Writes Only)
+      // Trial activation, anti-trial-abuse evaluation, industry updates,
+      // expiry downgrades, and Mayar Pro activation are handled exclusively
+      // server-side via Firebase Admin SDK (/api/trial/evaluate,
+      // /api/trial/register-device, and paymentWebhook).
       // -------------------------------------------------------------
       match /subscription/{docId} {
         allow read: if isOwnerOrCashier(userId);
-
-        // Owner may only initialize first-time trial on `current` document; cannot self-create `active`
-        allow create: if isOwner(userId) &&
-          docId == 'current' &&
-          isValidSubscriptionDoc(request.resource.data) &&
-          request.resource.data.status == 'trial' &&
-          request.resource.data.planId == 'trial' &&
-          (!('isLifetime' in request.resource.data) || request.resource.data.isLifetime == false);
-
-        // Owner updates strictly constrained — blocks self-upgrade to `active` and extending `trialEndsAt`.
-        // Allowed transitions:
-        //  (a) Onboarding / industry switch: only `industry` and `updatedAt`
-        //  (b) Client-side expiry downgrade: status -> 'expired', tier -> 'basic'
-        //  (c) One-time stabilization of missing `trialEndsAt` while status stays 'trial'
-        allow update: if isOwner(userId) &&
-          docId == 'current' &&
-          isValidSubscriptionDoc(request.resource.data) &&
-          (
-            // (a) Industry update only
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['industry', 'updatedAt']) ||
-
-            // (b) Mark expired & downgrade tier to basic (immutable billing/trial dates preserved)
-            (
-              request.resource.data.status == 'expired' &&
-              request.resource.data.tier == 'basic' &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'tier', 'updatedAt', 'trialStartedAt']) &&
-              (!('trialStartedAt' in resource.data) || request.resource.data.trialStartedAt == resource.data.trialStartedAt)
-            ) ||
-
-            // (c) One-time stabilization if `trialEndsAt` was previously missing
-            (
-              (!('trialEndsAt' in resource.data) || resource.data.trialEndsAt == '') &&
-              resource.data.status == 'trial' &&
-              request.resource.data.status == 'trial' &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                'trialStartedAt', 'trialEndsAt', 'status', 'planName', 'tier', 'updatedAt'
-              ]) &&
-              (!('trialStartedAt' in resource.data) || request.resource.data.trialStartedAt == resource.data.trialStartedAt)
-            )
-          );
-
-        allow delete: if false;
+        allow create, update, delete: if false;
       }
 
       // -------------------------------------------------------------
@@ -1266,6 +1218,37 @@ service cloud.firestore {
         allow read: if isOwner(userId);
         allow write: if false;
       }
+    }
+
+    // ===============================================================
+    // Root Collections: Anti-Trial-Abuse Ledger (Admin SDK Only)
+    // Explicitly denied for all client read/write operations as
+    // defense-in-depth alongside the global default deny rule.
+    // Accessed exclusively by server-side API routes via Admin SDK.
+    // ===============================================================
+
+    match /trial_ledger_installs/{docId} {
+      allow read, write: if false;
+    }
+
+    match /trial_ledger_devices/{docId} {
+      allow read, write: if false;
+    }
+
+    match /trial_ledger_emails/{docId} {
+      allow read, write: if false;
+    }
+
+    match /trial_ledger_phones/{docId} {
+      allow read, write: if false;
+    }
+
+    match /trial_ledger_ip_windows/{docId} {
+      allow read, write: if false;
+    }
+
+    match /trial_abuse_logs/{docId} {
+      allow read, write: if false;
     }
 
     // ===============================================================
