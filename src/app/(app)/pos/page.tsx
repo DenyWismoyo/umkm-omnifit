@@ -40,6 +40,11 @@ import {
   getEffectivePosConfig,
   playPosBeep,
 } from "@/lib/posConfig";
+import {
+  getEffectiveCustomerConfig,
+  getTierBadgeClasses,
+  resolveCustomerTier,
+} from "@/lib/customerConfig";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -65,10 +70,14 @@ import {
   ClipboardList,
   Tag,
   Bluetooth,
+  UserPlus,
+  Users,
+  Crown,
 } from "lucide-react";
 import { CheckoutModal } from "@/components/pos/CheckoutModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { PrinterQuickModal } from "@/components/pos/PrinterQuickModal";
+import { CustomerPickerModal } from "@/components/pos/CustomerPickerModal";
 import { IncomingOrdersModal } from "@/components/pos/IncomingOrdersModal";
 import {
   BluetoothPrinterState,
@@ -133,6 +142,8 @@ export default function PosPage() {
   const [receiptCustomerPhone, setReceiptCustomerPhone] = useState<string | undefined>(undefined);
   const [isCashDrawerOpen, setIsCashDrawerOpen] = useState(false);
   const [isPrinterModalOpen, setIsPrinterModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [isCustomerPickerOpen, setIsCustomerPickerOpen] = useState(false);
   const [btPrinterState, setBtPrinterState] = useState<BluetoothPrinterState>(() =>
     getBluetoothPrinterState()
   );
@@ -366,6 +377,20 @@ export default function PosPage() {
   }, [cart]);
 
   const posConfig = useMemo(() => getEffectivePosConfig(shopProfile), [shopProfile]);
+  const customerConfig = useMemo(() => getEffectiveCustomerConfig(shopProfile), [shopProfile]);
+  const selectedCustomerTier = useMemo(
+    () => resolveCustomerTier(selectedCustomer, customerConfig),
+    [selectedCustomer, customerConfig]
+  );
+  const memberDiscountAmount = useMemo(() => {
+    if (!customerConfig.enabled || !selectedCustomerTier || selectedCustomerTier.discountPct <= 0) {
+      return 0;
+    }
+    const baseAfterManual = Math.max(0, subtotal - cartDiscount);
+    return Math.round((baseAfterManual * selectedCustomerTier.discountPct) / 100);
+  }, [customerConfig.enabled, selectedCustomerTier, subtotal, cartDiscount]);
+
+  const totalDiscountAmount = cartDiscount + memberDiscountAmount;
   const isCashierRole = activeRole === "cashier";
   const canUseManualDiscount = !isCashierRole || posConfig.cashierCanDiscount;
 
@@ -374,11 +399,11 @@ export default function PosPage() {
     () =>
       calculateOrderTotals({
         subtotal,
-        discount: cartDiscount,
+        discount: totalDiscountAmount,
         taxPercentage: taxRate,
         config: posConfig,
       }),
-    [subtotal, cartDiscount, taxRate, posConfig]
+    [subtotal, totalDiscountAmount, taxRate, posConfig]
   );
   const serviceChargeAmount = orderTotals.serviceChargeAmount;
   const taxAmount = orderTotals.taxAmount;
@@ -390,6 +415,11 @@ export default function PosPage() {
       toast.warning("Wajib membuka Shift Laci Kasir terlebih dahulu sebelum memproses transaksi.");
       setMobileCartSheetOpen(false);
       setIsCashDrawerOpen(true);
+      return;
+    }
+    if (customerConfig.enabled && customerConfig.posPromptMode === "required" && !selectedCustomer) {
+      toast.info("Silakan pilih atau daftarkan pelanggan terlebih dahulu sesuai pengaturan toko.");
+      setIsCustomerPickerOpen(true);
       return;
     }
     setMobileCartSheetOpen(false);
@@ -540,6 +570,7 @@ export default function PosPage() {
     await loadData();
     clearCart();
     setAppliedPromo(null);
+    setSelectedCustomer(null);
     setMobileCartSheetOpen(false);
     return result;
   };
@@ -567,7 +598,10 @@ export default function PosPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={clearCart}
+            onClick={() => {
+              clearCart();
+              setSelectedCustomer(null);
+            }}
             className="touch-press text-[11px] text-rose-600 hover:bg-rose-50 h-7 sm:h-8 px-2"
             title="Kosongkan Keranjang"
           >
@@ -576,6 +610,87 @@ export default function PosPage() {
           </Button>
         )}
       </div>
+
+      {/* Quick Customer / Member Bar (Semua Metode Bayar) */}
+      {customerConfig.enabled && (
+        <div className="pt-2.5 pb-1 shrink-0">
+          {selectedCustomer ? (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCustomerPickerOpen(true)}
+                  className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                >
+                  <Users className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+                  <span className="text-xs font-extrabold text-emerald-950 truncate">
+                    {selectedCustomer.name}
+                  </span>
+                  {selectedCustomerTier && (
+                    <span
+                      className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[9px] font-extrabold shrink-0 ${getTierBadgeClasses(
+                        selectedCustomerTier.color
+                      )}`}
+                    >
+                      {selectedCustomerTier.name}
+                      {selectedCustomerTier.discountPct > 0
+                        ? ` -${selectedCustomerTier.discountPct}%`
+                        : ""}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomer(null)}
+                  className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                  title="Lepas pelanggan"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-[10px] text-emerald-800">
+                {customerConfig.enableLoyaltyPoints && (
+                  <span className="font-bold">
+                    ✨ {selectedCustomer.loyaltyPoints || 0} Poin
+                  </span>
+                )}
+                {selectedCustomer.phone && (
+                  <span className="font-mono text-emerald-700/80">{selectedCustomer.phone}</span>
+                )}
+              </div>
+
+              {selectedCustomer.preferences && (
+                <p className="text-[10px] text-amber-900 bg-amber-50/90 border border-amber-200/80 rounded-lg px-2 py-1 leading-snug">
+                  <strong>{customerConfig.preferenceLabel}:</strong> {selectedCustomer.preferences}
+                </p>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsCustomerPickerOpen(true)}
+              className={`touch-press w-full flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs transition-colors cursor-pointer ${
+                customerConfig.posPromptMode === "required"
+                  ? "border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100/70"
+                  : "border-dashed border-slate-300 bg-slate-50/70 text-slate-600 hover:border-emerald-400 hover:bg-emerald-50/40 hover:text-emerald-800"
+              }`}
+            >
+              <span className="flex items-center gap-1.5 font-semibold truncate">
+                <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {customerConfig.posPromptMode === "required"
+                    ? "Wajib Pilih / Daftar Pelanggan"
+                    : "Pelanggan Umum"}
+                </span>
+              </span>
+              <span className="text-[10.5px] font-bold text-emerald-700 shrink-0">
+                + Pilih / Daftar
+              </span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Cart Items List */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-2.5 space-y-2 pr-0.5 no-scrollbar">
@@ -724,6 +839,19 @@ export default function PosPage() {
                 }}
                 className="h-8 text-xs bg-white"
               />
+            </div>
+          )}
+
+          {/* Diskon Member Otomatis jika aktif */}
+          {memberDiscountAmount > 0 && selectedCustomerTier && (
+            <div className="flex justify-between text-emerald-700">
+              <span className="flex items-center gap-1 font-semibold">
+                <Crown className="h-3 w-3 text-amber-500" />
+                <span>
+                  Diskon {selectedCustomerTier.name} ({selectedCustomerTier.discountPct}%)
+                </span>
+              </span>
+              <span className="font-bold">-{formatRupiah(memberDiscountAmount)}</span>
             </div>
           )}
 
@@ -1167,7 +1295,7 @@ export default function PosPage() {
 
             <Button
               size="sm"
-              onClick={() => setIsCheckoutOpen(true)}
+              onClick={openCheckoutWithShiftGuard}
               className="touch-press bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs h-9 px-3.5 rounded-xl shadow-xs"
             >
               <span>Bayar</span>
@@ -1222,7 +1350,14 @@ export default function PosPage() {
           onClose={() => setIsCheckoutOpen(false)}
           cart={cart}
           subtotal={subtotal}
-          discount={cartDiscount}
+          discount={totalDiscountAmount}
+          memberDiscountAmount={memberDiscountAmount}
+          memberTierName={selectedCustomerTier?.name}
+          selectedCustomer={selectedCustomer}
+          onSelectCustomer={setSelectedCustomer}
+          onCustomerCreated={(created) => {
+            setCustomers((prev) => [created, ...prev]);
+          }}
           taxRate={taxRate}
           taxAmount={taxAmount}
           totalAmount={totalAmount}
@@ -1268,6 +1403,22 @@ export default function PosPage() {
         onClose={() => setIsPrinterModalOpen(false)}
         shopProfile={shopProfile}
       />
+
+      {/* Fast Customer Picker & Quick Register Modal */}
+      {activeUid && (
+        <CustomerPickerModal
+          isOpen={isCustomerPickerOpen}
+          onClose={() => setIsCustomerPickerOpen(false)}
+          userId={activeUid}
+          customers={customers}
+          selectedCustomerId={selectedCustomer?.id}
+          shopProfile={shopProfile}
+          onSelect={(c) => setSelectedCustomer(c)}
+          onCreated={(created) => {
+            setCustomers((prev) => [created, ...prev]);
+          }}
+        />
+      )}
 
       {/* Laci Shift Kasir Modal */}
       {activeUid && (

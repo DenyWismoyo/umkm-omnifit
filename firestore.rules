@@ -45,7 +45,7 @@ rules_version = '2';
 //            brandColorSecondary, hideWatermark, qrisImageUrl, qrisNmid, qrisMerchantName,
 //            bankName, bankAccountNumber, bankAccountName, storeCode, ownerPin,
 //            trialWelcomeSeen, onboardingCompleted, initialCashierCount, tableCount,
-//            posConfig, createdAt, updatedAt)
+//            posConfig, customerConfig, createdAt, updatedAt)
 //    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
 //
 // 5. Subcollections under users/{userId}/:
@@ -280,6 +280,31 @@ service cloud.firestore {
         isOptionalEnum(cfg, 'uiFontScale', ['compact', 'normal', 'comfortable']);
     }
 
+    function isValidShopCustomerConfig(cfg) {
+      return cfg is map &&
+        hasOnlyAllowedFields(cfg, [
+          'enabled', 'posPromptMode', 'requirePhoneOnQuickAdd', 'showAddressOnQuickAdd',
+          'showPreferencesOnQuickAdd', 'preferenceLabel', 'preferencePlaceholder',
+          'enableMemberTiers', 'tiers', 'enableLoyaltyPoints',
+          'pointsPerAmount', 'pointRedeemValue', 'minPointsToRedeem', 'offerSaveOnReceiptWa'
+        ]) &&
+        isOptionalBool(cfg, 'enabled') &&
+        isOptionalEnum(cfg, 'posPromptMode', ['optional', 'highlight_checkout', 'required']) &&
+        isOptionalBool(cfg, 'requirePhoneOnQuickAdd') &&
+        isOptionalBool(cfg, 'showAddressOnQuickAdd') &&
+        isOptionalBool(cfg, 'showPreferencesOnQuickAdd') &&
+        isOptionalString(cfg, 'preferenceLabel', 0, 120) &&
+        isOptionalString(cfg, 'preferencePlaceholder', 0, 200) &&
+        isOptionalBool(cfg, 'enableMemberTiers') &&
+        (!('tiers' in cfg) || cfg.tiers == null ||
+          (cfg.tiers is list && cfg.tiers.size() <= 6)) &&
+        isOptionalBool(cfg, 'enableLoyaltyPoints') &&
+        isOptionalNumber(cfg, 'pointsPerAmount', 1000, 10000000) &&
+        isOptionalNumber(cfg, 'pointRedeemValue', 1, 1000000) &&
+        isOptionalNumber(cfg, 'minPointsToRedeem', 1, 100000) &&
+        isOptionalBool(cfg, 'offerSaveOnReceiptWa');
+    }
+
     function isValidShopProfile(data, userId) {
       return hasOnlyAllowedFields(data, [
           'id', 'userId', 'industry', 'shopName', 'ownerName', 'email', 'phoneNumber',
@@ -289,7 +314,7 @@ service cloud.firestore {
           'qrisImageUrl', 'qrisNmid', 'qrisMerchantName',
           'bankName', 'bankAccountNumber', 'bankAccountName',
           'storeCode', 'ownerPin', 'trialWelcomeSeen',
-          'onboardingCompleted', 'initialCashierCount', 'tableCount', 'posConfig',
+          'onboardingCompleted', 'initialCashierCount', 'tableCount', 'posConfig', 'customerConfig',
           'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['userId']) &&
@@ -328,6 +353,7 @@ service cloud.firestore {
         isOptionalNumber(data, 'initialCashierCount', 0, 100) &&
         isOptionalNumber(data, 'tableCount', 0, 200) &&
         (!('posConfig' in data) || data.posConfig == null || isValidShopPosConfig(data.posConfig)) &&
+        (!('customerConfig' in data) || data.customerConfig == null || isValidShopCustomerConfig(data.customerConfig)) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -407,7 +433,9 @@ service cloud.firestore {
           'id', 'invoiceNumber', 'date', 'items', 'itemCount', 'subtotal',
           'discount', 'taxRate', 'taxAmount', 'totalAmount', 'totalCost',
           'grossProfit', 'paymentMethod', 'amountPaid', 'changeAmount',
-          'customerId', 'customerName', 'notes', 'status', 'stockDeductedByClient',
+          'customerId', 'customerName', 'customerTierName', 'memberDiscountAmount',
+          'pointsEarned', 'pointsRedeemed', 'pointsDiscountAmount',
+          'notes', 'status', 'stockDeductedByClient',
           'cashierId', 'cashierName', 'shiftId', 'promoCode', 'promoDiscount',
           'stylistId', 'stylistName', 'stylistCommission',
           'voidReason', 'voidedAt', 'voidedBy',
@@ -434,6 +462,11 @@ service cloud.firestore {
         isOptionalNumber(data, 'changeAmount', 0, 10000000000) &&
         isOptionalString(data, 'customerId', 0, 128) &&
         isOptionalString(data, 'customerName', 0, 150) &&
+        isOptionalString(data, 'customerTierName', 0, 60) &&
+        isOptionalNumber(data, 'memberDiscountAmount', 0, 10000000000) &&
+        isOptionalNumber(data, 'pointsEarned', 0, 100000000) &&
+        isOptionalNumber(data, 'pointsRedeemed', 0, 100000000) &&
+        isOptionalNumber(data, 'pointsDiscountAmount', 0, 10000000000) &&
         isOptionalString(data, 'notes', 0, 1000) &&
         data.status in ['completed', 'cancelled', 'debt'] &&
         isOptionalBool(data, 'stockDeductedByClient') &&
@@ -456,13 +489,22 @@ service cloud.firestore {
 
     function isValidCustomer(data) {
       return hasOnlyAllowedFields(data, [
-          'id', 'name', 'phone', 'address', 'totalDebt', 'totalSpent', 'notes', 'createdAt', 'updatedAt'
+          'id', 'name', 'phone', 'address', 'tierId', 'loyaltyPoints', 'visitCount',
+          'lastVisitAt', 'preferences', 'birthDate', 'creditLimit',
+          'totalDebt', 'totalSpent', 'notes', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['name', 'totalDebt', 'totalSpent']) &&
         isOptionalString(data, 'id', 0, 128) &&
         isString(data.name, 1, 150) &&
         isOptionalString(data, 'phone', 0, 40) &&
         isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'tierId', 0, 40) &&
+        isOptionalNumber(data, 'loyaltyPoints', 0, 1000000000) &&
+        isOptionalNumber(data, 'visitCount', 0, 10000000) &&
+        isOptionalString(data, 'lastVisitAt', 0, 40) &&
+        isOptionalString(data, 'preferences', 0, 300) &&
+        isOptionalString(data, 'birthDate', 0, 20) &&
+        isOptionalNumber(data, 'creditLimit', 0, 100000000000) &&
         isOptionalString(data, 'notes', 0, 500) &&
         data.totalDebt is number && data.totalDebt >= -1000000000 && data.totalDebt <= 100000000000 &&
         data.totalSpent is number && data.totalSpent >= 0 && data.totalSpent <= 100000000000 &&

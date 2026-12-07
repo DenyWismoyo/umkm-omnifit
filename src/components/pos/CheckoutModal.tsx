@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,10 @@ import {
   QrCode,
   CreditCard,
   UserCheck,
-  Plus,
+  UserPlus,
+  Users,
+  Gift,
+  X,
   AlertCircle,
   CheckCircle,
   Loader2,
@@ -24,9 +27,15 @@ import {
 import { CartItem, Customer, IndustryPack, PaymentMethod, ShopProfile, Stylist, Transaction } from "@/types";
 import { formatRupiah, generateInvoiceNumber } from "@/lib/utils";
 import { getEffectivePosConfig, playPosBeep } from "@/lib/posConfig";
+import {
+  calculateEarnedPoints,
+  getEffectiveCustomerConfig,
+  getTierBadgeClasses,
+  resolveCustomerTier,
+} from "@/lib/customerConfig";
+import { CustomerPickerModal } from "@/components/pos/CustomerPickerModal";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
-import { createCustomer } from "@/services/firestore";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -46,6 +55,11 @@ interface CheckoutModalProps {
   activeShiftId?: string;
   promoCode?: string;
   promoDiscount?: number;
+  memberDiscountAmount?: number;
+  memberTierName?: string;
+  selectedCustomer?: Customer | null;
+  onSelectCustomer?: (customer: Customer | null) => void;
+  onCustomerCreated?: (customer: Customer) => void;
   stylists?: Stylist[];
   activeIndustry?: IndustryPack;
 }
@@ -68,48 +82,109 @@ export function CheckoutModal({
   activeShiftId,
   promoCode,
   promoDiscount,
+  memberDiscountAmount = 0,
+  memberTierName,
+  selectedCustomer,
+  onSelectCustomer,
+  onCustomerCreated,
   stylists = [],
   activeIndustry,
 }: CheckoutModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountPaidInput, setAmountPaidInput] = useState<string>(totalAmount.toString());
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [localCustomer, setLocalCustomer] = useState<Customer | null>(selectedCustomer || null);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [redeemPointsEnabled, setRedeemPointsEnabled] = useState(false);
   const [selectedStylistId, setSelectedStylistId] = useState<string>("");
-  const [newCustomerName, setNewCustomerName] = useState<string>("");
-  const [newCustomerPhone, setNewCustomerPhone] = useState<string>("");
-  const [isAddingNewCustomer, setIsAddingNewCustomer] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>("");
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const posConfig = getEffectivePosConfig(shopProfile);
+  const posConfig = useMemo(() => getEffectivePosConfig(shopProfile), [shopProfile]);
+  const customerConfig = useMemo(() => getEffectiveCustomerConfig(shopProfile), [shopProfile]);
   const enabledMethods = posConfig.enabledPaymentMethods;
+
+  const activeCustomer = selectedCustomer !== undefined ? selectedCustomer : localCustomer;
+  const setActiveCustomer = (cust: Customer | null) => {
+    setLocalCustomer(cust);
+    onSelectCustomer?.(cust);
+    setRedeemPointsEnabled(false);
+  };
+
+  const activeTier = useMemo(
+    () => resolveCustomerTier(activeCustomer, customerConfig),
+    [activeCustomer, customerConfig]
+  );
+
+  // Kalkulasi tukar poin loyalty
+  const availablePoints = activeCustomer?.loyaltyPoints || 0;
+  const canRedeemPoints =
+    customerConfig.enabled &&
+    customerConfig.enableLoyaltyPoints &&
+    Boolean(activeCustomer) &&
+    availablePoints >= customerConfig.minPointsToRedeem &&
+    totalAmount > 0;
+
+  const maxRedeemablePoints = useMemo(() => {
+    if (!canRedeemPoints || customerConfig.pointRedeemValue <= 0) return 0;
+    const maxByTotal = Math.floor(totalAmount / customerConfig.pointRedeemValue);
+    return Math.min(availablePoints, maxByTotal);
+  }, [canRedeemPoints, availablePoints, totalAmount, customerConfig.pointRedeemValue]);
+
+  const pointsRedeemed = redeemPointsEnabled && canRedeemPoints ? maxRedeemablePoints : 0;
+  const pointsDiscountAmount = pointsRedeemed * customerConfig.pointRedeemValue;
+  const effectiveTotalAmount = Math.max(0, totalAmount - pointsDiscountAmount);
+
+  const pointsEarned = useMemo(() => {
+    if (!activeCustomer || !customerConfig.enabled || !customerConfig.enableLoyaltyPoints) return 0;
+    return calculateEarnedPoints(effectiveTotalAmount, activeTier, customerConfig);
+  }, [activeCustomer, effectiveTotalAmount, activeTier, customerConfig]);
+
+  // Validasi aturan kasbon & limit kredit pelanggan
+  const debtLimit = useMemo(() => {
+    if (!activeCustomer) return 0;
+    if (typeof activeCustomer.creditLimit === "number" && activeCustomer.creditLimit > 0) {
+      return activeCustomer.creditLimit;
+    }
+    return activeTier?.maxDebtLimit || 0;
+  }, [activeCustomer, activeTier]);
+
+  const isDebtBlockedByTier = Boolean(activeCustomer && activeTier && !activeTier.allowDebt);
+  const isDebtOverLimit = Boolean(
+    activeCustomer && debtLimit > 0 && activeCustomer.totalDebt + effectiveTotalAmount > debtLimit
+  );
 
   useEffect(() => {
     if (isOpen) {
-      setAmountPaidInput(totalAmount.toString());
       setPaymentMethod(enabledMethods[0] || "cash");
-      setSelectedCustomerId("");
+      setLocalCustomer(selectedCustomer || null);
+      setRedeemPointsEnabled(false);
       setSelectedStylistId("");
-      setIsAddingNewCustomer(false);
       setNotes("");
     }
-  }, [isOpen, totalAmount, enabledMethods]);
+  }, [isOpen, enabledMethods, selectedCustomer]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setAmountPaidInput(effectiveTotalAmount.toString());
+    }
+  }, [isOpen, effectiveTotalAmount]);
 
   const numAmountPaid = Number(amountPaidInput) || 0;
-  const changeAmount = paymentMethod === "cash" ? Math.max(0, numAmountPaid - totalAmount) : 0;
-  const isCashInsufficient = paymentMethod === "cash" && numAmountPaid < totalAmount;
+  const changeAmount =
+    paymentMethod === "cash" ? Math.max(0, numAmountPaid - effectiveTotalAmount) : 0;
+  const isCashInsufficient = paymentMethod === "cash" && numAmountPaid < effectiveTotalAmount;
 
   // Preset pecahan uang tunai (menggunakan kustomisasi Pengaturan Operasional POS)
   const getCashPresets = () => {
-    const presets: number[] = [totalAmount]; // Uang Pas
+    const presets: number[] = [effectiveTotalAmount]; // Uang Pas
     for (const customVal of posConfig.quickCashPresets) {
-      if (customVal > totalAmount && !presets.includes(customVal)) {
+      if (customVal > effectiveTotalAmount && !presets.includes(customVal)) {
         presets.push(customVal);
       }
     }
     for (const step of [10000, 20000, 50000, 100000]) {
-      const nextRounded = Math.ceil(totalAmount / step) * step;
-      if (nextRounded > totalAmount && !presets.includes(nextRounded)) {
+      const nextRounded = Math.ceil(effectiveTotalAmount / step) * step;
+      if (nextRounded > effectiveTotalAmount && !presets.includes(nextRounded)) {
         presets.push(nextRounded);
       }
     }
@@ -122,58 +197,55 @@ export function CheckoutModal({
       return;
     }
 
-    if (paymentMethod === "cash" && numAmountPaid < totalAmount) {
+    if (customerConfig.enabled && customerConfig.posPromptMode === "required" && !activeCustomer) {
+      toast.warning("Pelanggan wajib dipilih atau didaftarkan terlebih dahulu.");
+      setIsPickerOpen(true);
+      return;
+    }
+
+    if (paymentMethod === "cash" && numAmountPaid < effectiveTotalAmount) {
       toast.error("Uang pembayaran kurang dari total belanja!");
       return;
     }
 
-    let customerId = selectedCustomerId;
-    let customerName = "";
-
-    if (paymentMethod === "debt" && !customerId && !newCustomerName.trim()) {
-      toast.error("Untuk transaksi Kasbon / Piutang, Anda harus memilih atau mengisi nama pelanggan.");
-      return;
+    if (paymentMethod === "debt") {
+      if (!activeCustomer) {
+        toast.error("Untuk transaksi Kasbon / Piutang, silakan pilih atau daftarkan pelanggan terlebih dahulu.");
+        setIsPickerOpen(true);
+        return;
+      }
+      if (isDebtBlockedByTier) {
+        toast.error(`Tier "${activeTier?.name}" tidak diizinkan bertransaksi Kasbon / Piutang.`);
+        return;
+      }
+      if (isDebtOverLimit) {
+        toast.error(
+          `Melebihi batas limit kasbon ${formatRupiah(debtLimit)} (hutang saat ini ${formatRupiah(activeCustomer.totalDebt)}).`
+        );
+        return;
+      }
     }
 
     try {
       setIsSubmitting(true);
-
-      // Buat pelanggan baru jika user mengisi form pelanggan baru
-      if (isAddingNewCustomer && newCustomerName.trim()) {
-        const createdCust = await createCustomer(userId, {
-          name: newCustomerName.trim(),
-          phone: newCustomerPhone.trim(),
-          totalDebt: 0,
-          totalSpent: 0,
-        });
-        customerId = createdCust.id;
-        customerName = createdCust.name;
-      } else if (customerId) {
-        const found = customers.find((c) => c.id === customerId);
-        if (found) customerName = found.name;
-      }
 
       // Hitung total harga pokok / modal untuk laba kotor
       const totalCost = cart.reduce(
         (acc, item) => acc + (item.unitCost ?? item.product.costPrice ?? 0) * item.quantity,
         0
       );
-      const grossProfit = totalAmount - totalCost;
+      const grossProfit = effectiveTotalAmount - totalCost;
 
-      const finalAmountPaid = paymentMethod === "cash" ? numAmountPaid : totalAmount;
-      const finalChange = paymentMethod === "cash" ? Math.max(0, numAmountPaid - totalAmount) : 0;
+      const finalAmountPaid = paymentMethod === "cash" ? numAmountPaid : effectiveTotalAmount;
+      const finalChange =
+        paymentMethod === "cash" ? Math.max(0, numAmountPaid - effectiveTotalAmount) : 0;
 
       const selectedStylist = stylists.find((s) => s.id === selectedStylistId);
       const stylistCommission = selectedStylist
-        ? Math.round((totalAmount * (selectedStylist.commissionRate || 0)) / 100)
+        ? Math.round((effectiveTotalAmount * (selectedStylist.commissionRate || 0)) / 100)
         : undefined;
 
-      let resolvedCustomerPhone: string | undefined;
-      if (isAddingNewCustomer && newCustomerPhone.trim()) {
-        resolvedCustomerPhone = newCustomerPhone.trim();
-      } else if (customerId) {
-        resolvedCustomerPhone = customers.find((c) => c.id === customerId)?.phone;
-      }
+      const resolvedCustomerPhone = activeCustomer?.phone;
 
       const trxPayload: Omit<Transaction, "id"> = {
         invoiceNumber: generateInvoiceNumber(posConfig.invoicePrefix || "INV"),
@@ -196,14 +268,20 @@ export function CheckoutModal({
         discount,
         taxRate,
         taxAmount,
-        totalAmount,
+        totalAmount: effectiveTotalAmount,
         totalCost,
         grossProfit,
         paymentMethod,
         amountPaid: finalAmountPaid,
         changeAmount: finalChange,
-        customerId: customerId || undefined,
-        customerName: customerName || undefined,
+        customerId: activeCustomer?.id || undefined,
+        customerName: activeCustomer?.name || undefined,
+        ...(activeTier?.name || memberTierName
+          ? { customerTierName: activeTier?.name || memberTierName }
+          : {}),
+        ...(memberDiscountAmount > 0 ? { memberDiscountAmount } : {}),
+        ...(pointsEarned > 0 ? { pointsEarned } : {}),
+        ...(pointsRedeemed > 0 ? { pointsRedeemed, pointsDiscountAmount } : {}),
         notes: notes || undefined,
         cashierName: cashierName || shopProfile?.ownerName || "Kasir",
         ...(activeShiftId ? { shiftId: activeShiftId } : {}),
@@ -246,6 +324,7 @@ export function CheckoutModal({
   };
 
   return (
+    <>
     <AppModal
       open={isOpen}
       onOpenChange={(open) => {
@@ -277,7 +356,11 @@ export function CheckoutModal({
             type="button"
             variant="default"
             onClick={handleCheckout}
-            disabled={isSubmitting || (paymentMethod === "cash" && isCashInsufficient)}
+            disabled={
+              isSubmitting ||
+              (paymentMethod === "cash" && isCashInsufficient) ||
+              (paymentMethod === "debt" && (isDebtBlockedByTier || isDebtOverLimit))
+            }
             className="w-full sm:w-auto h-10 px-6 shadow-emerald-600/25 flex items-center justify-center gap-2 font-bold"
           >
             {isSubmitting ? (
@@ -288,7 +371,7 @@ export function CheckoutModal({
             <span>
               {isSubmitting
                 ? "Menyimpan Transaksi..."
-                : `Konfirmasi Bayar (${formatRupiah(totalAmount)})`}
+                : `Konfirmasi Bayar (${formatRupiah(effectiveTotalAmount)})`}
             </span>
           </Button>
         </div>
@@ -296,24 +379,133 @@ export function CheckoutModal({
     >
 
         {/* Ringkasan Biaya */}
-        <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">
               Total yang Harus Dibayar
             </p>
             <p className="text-2xl font-black text-emerald-950">
-              {formatRupiah(totalAmount)}
+              {formatRupiah(effectiveTotalAmount)}
             </p>
             <p className="text-[11px] text-emerald-700">
               {cart.reduce((a, b) => a + b.quantity, 0)} item dalam keranjang
+              {pointsEarned > 0 ? ` • +${pointsEarned} Poin` : ""}
             </p>
           </div>
           <div className="text-right text-xs text-slate-500 space-y-0.5">
             <p>Subtotal: {formatRupiah(subtotal)}</p>
             {discount > 0 && <p className="text-emerald-600">Diskon: -{formatRupiah(discount)}</p>}
+            {pointsDiscountAmount > 0 && (
+              <p className="text-purple-700 font-semibold">
+                Tukar Poin: -{formatRupiah(pointsDiscountAmount)}
+              </p>
+            )}
             {taxAmount > 0 && <p>Pajak ({taxRate}%): {formatRupiah(taxAmount)}</p>}
           </div>
         </div>
+
+        {/* GLOBAL PELANGGAN / MEMBER STRIP (BERLAKU UNTUK TUNAI, QRIS, TRANSFER & KASBON) */}
+        {customerConfig.enabled && (
+          <div className="space-y-2">
+            {activeCustomer ? (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <Users className="h-4 w-4 text-emerald-700 shrink-0" />
+                    <span className="text-xs font-extrabold text-emerald-950 truncate">
+                      {activeCustomer.name}
+                    </span>
+                    {activeTier && (
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.2 text-[10px] font-extrabold ${getTierBadgeClasses(
+                          activeTier.color
+                        )}`}
+                      >
+                        {activeTier.name}
+                        {activeTier.discountPct > 0 ? ` -${activeTier.discountPct}%` : ""}
+                      </span>
+                    )}
+                    {customerConfig.enableLoyaltyPoints && (
+                      <span className="rounded-full bg-purple-100 text-purple-800 px-2 py-0.2 text-[10px] font-bold">
+                        ✨ {availablePoints} Poin
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsPickerOpen(true)}
+                      className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      Ganti
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveCustomer(null)}
+                      className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                      title="Lepas pelanggan"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {activeCustomer.preferences && (
+                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1">
+                    <strong>{customerConfig.preferenceLabel}:</strong> {activeCustomer.preferences}
+                  </p>
+                )}
+
+                {canRedeemPoints && maxRedeemablePoints > 0 && (
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-purple-200 bg-white px-3 py-2 cursor-pointer hover:bg-purple-50/40">
+                    <div className="flex items-center gap-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={redeemPointsEnabled}
+                        onChange={(e) => setRedeemPointsEnabled(e.target.checked)}
+                        className="h-4 w-4 rounded accent-purple-600 cursor-pointer"
+                      />
+                      <Gift className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                      <span className="font-bold text-slate-800">
+                        Tukar {maxRedeemablePoints} Poin
+                      </span>
+                    </div>
+                    <span className="text-xs font-extrabold text-purple-700">
+                      -{formatRupiah(maxRedeemablePoints * customerConfig.pointRedeemValue)}
+                    </span>
+                  </label>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsPickerOpen(true)}
+                className={`touch-press w-full flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs transition-all cursor-pointer ${
+                  paymentMethod === "debt" || customerConfig.posPromptMode === "required"
+                    ? "border-amber-300 bg-amber-50/80 text-amber-950 hover:bg-amber-100/70"
+                    : customerConfig.posPromptMode === "highlight_checkout"
+                    ? "border-emerald-300 bg-emerald-50/60 text-emerald-900 hover:bg-emerald-100/60"
+                    : "border-dashed border-slate-300 bg-slate-50/70 text-slate-600 hover:border-emerald-400 hover:bg-emerald-50/40"
+                }`}
+              >
+                <span className="flex items-center gap-2 font-semibold">
+                  <UserPlus className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>
+                    {paymentMethod === "debt"
+                      ? "Wajib pilih / tambah pelanggan untuk Kasbon"
+                      : customerConfig.posPromptMode === "highlight_checkout"
+                      ? "Tawarkan Member / Kirim Struk WA ke Pelanggan?"
+                      : "Pelanggan Umum — Klik untuk pilih / daftar cepat"}
+                  </span>
+                </span>
+                <span className="text-[11px] font-extrabold text-emerald-700 shrink-0">
+                  + Pilih / Daftar
+                </span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Pilihan Metode Pembayaran */}
         <div className="space-y-4">
@@ -405,7 +597,7 @@ export function CheckoutModal({
                           : ""
                       }`}
                     >
-                      {presetVal === totalAmount ? "Uang Pas" : formatRupiah(presetVal)}
+                      {presetVal === effectiveTotalAmount ? "Uang Pas" : formatRupiah(presetVal)}
                     </Button>
                   ))}
                 </div>
@@ -431,7 +623,7 @@ export function CheckoutModal({
                     </p>
                     <p className="text-base font-bold">
                       {isCashInsufficient
-                        ? `Kurang ${formatRupiah(totalAmount - numAmountPaid)}`
+                        ? `Kurang ${formatRupiah(effectiveTotalAmount - numAmountPaid)}`
                         : formatRupiah(changeAmount)}
                     </p>
                   </div>
@@ -552,7 +744,7 @@ export function CheckoutModal({
                   <div className="flex items-center justify-between text-xs text-blue-900 font-bold px-1">
                     <span>Total Nominal Transfer:</span>
                     <span className="text-sm font-black text-blue-950">
-                      {formatRupiah(totalAmount)}
+                      {formatRupiah(effectiveTotalAmount)}
                     </span>
                   </div>
                 </div>
@@ -590,64 +782,32 @@ export function CheckoutModal({
 
             {/* TAB KASBON / PIUTANG */}
             <TabsContent value="debt" className="space-y-3 pt-2">
-              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900 space-y-1">
                 <p className="font-semibold">Pencatatan Piutang / Kasbon:</p>
                 <p>Transaksi ini akan otomatis dicatat sebagai hutang pelanggan dan ditambahkan ke buku piutang usaha.</p>
+                {activeCustomer && (
+                  <div className="pt-1.5 mt-1.5 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span>
+                      Hutang saat ini: <strong>{formatRupiah(activeCustomer.totalDebt)}</strong>
+                    </span>
+                    {debtLimit > 0 && (
+                      <span>
+                        Limit Kasbon: <strong>{formatRupiah(debtLimit)}</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {!isAddingNewCustomer ? (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700">
-                      Pilih Pelanggan:
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingNewCustomer(true)}
-                      className="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Pelanggan Baru</span>
-                    </button>
-                  </div>
-
-                  <select
-                    value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-slate-200 bg-white text-slate-900 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="">-- Pilih Pelanggan Terdaftar --</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.phone ? `(${c.phone})` : ""} - Hutang: {formatRupiah(c.totalDebt)}
-                      </option>
-                    ))}
-                  </select>
+              {isDebtBlockedByTier && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-semibold">
+                  ⚠️ Tier "{activeTier?.name}" tidak diizinkan melakukan Kasbon berdasarkan pengaturan Pelanggan &amp; Loyalty.
                 </div>
-              ) : (
-                <div className="space-y-2 border border-slate-200 rounded-xl p-3 bg-slate-50">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">
-                      Tambah Data Pelanggan Baru
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingNewCustomer(false)}
-                      className="text-xs text-slate-500 hover:underline"
-                    >
-                      Pilih yang sudah ada
-                    </button>
-                  </div>
-                  <Input
-                    placeholder="Nama Pelanggan (Wajib)"
-                    value={newCustomerName}
-                    onChange={(e) => setNewCustomerName(e.target.value)}
-                  />
-                  <Input
-                    placeholder="No. WhatsApp / HP (Opsional)"
-                    value={newCustomerPhone}
-                    onChange={(e) => setNewCustomerPhone(e.target.value)}
-                  />
+              )}
+
+              {isDebtOverLimit && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-semibold">
+                  ⚠️ Total hutang ({formatRupiah((activeCustomer?.totalDebt || 0) + effectiveTotalAmount)}) melebihi batas limit kasbon {formatRupiah(debtLimit)}.
                 </div>
               )}
 
@@ -664,54 +824,44 @@ export function CheckoutModal({
             </TabsContent>
           </Tabs>
 
-          {/* Opsi Pelanggan & Kapster untuk Non-Debt */}
-          {paymentMethod !== "debt" && !isAddingNewCustomer && (
-            <div className="pt-2 border-t border-slate-100 space-y-2.5">
-              <div>
-                <label className="text-xs font-medium text-slate-500 block mb-1">
-                  Catat ke Nama Pelanggan?{" "}
-                  {(activeIndustry === "coffeeshop" || activeIndustry === "fnb") && (
-                    <span className="text-emerald-600 font-bold">(Otomatis +1 Stempel Loyalty!)</span>
-                  )}
-                </label>
-                <select
-                  value={selectedCustomerId}
-                  onChange={(e) => setSelectedCustomerId(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="">-- Umum / Tanpa Nama Pelanggan --</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} {c.phone ? `(${c.phone})` : ""}
+          {/* Kapster / Stylist Bertugas (Salon/Barbershop) */}
+          {stylists.length > 0 && (
+            <div className="pt-2 border-t border-slate-100">
+              <label className="text-xs font-medium text-slate-500 block mb-1">
+                Kapster / Stylist Bertugas (Auto Hitung Komisi)
+              </label>
+              <select
+                value={selectedStylistId}
+                onChange={(e) => setSelectedStylistId(e.target.value)}
+                className="w-full h-9 rounded-lg border border-purple-200 bg-purple-50/30 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="">-- Tidak dipilih --</option>
+                {stylists
+                  .filter((s) => s.isActive !== false)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} (Komisi {s.commissionRate}%)
                     </option>
                   ))}
-                </select>
-              </div>
-
-              {stylists.length > 0 && (
-                <div>
-                  <label className="text-xs font-medium text-slate-500 block mb-1">
-                    Kapster / Stylist Bertugas (Auto Hitung Komisi)
-                  </label>
-                  <select
-                    value={selectedStylistId}
-                    onChange={(e) => setSelectedStylistId(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-purple-200 bg-purple-50/30 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  >
-                    <option value="">-- Tidak dipilih --</option>
-                    {stylists
-                      .filter((s) => s.isActive !== false)
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} (Komisi {s.commissionRate}%)
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
+              </select>
             </div>
           )}
         </div>
     </AppModal>
+
+    <CustomerPickerModal
+      isOpen={isPickerOpen}
+      onClose={() => setIsPickerOpen(false)}
+      userId={userId}
+      customers={customers}
+      selectedCustomerId={activeCustomer?.id}
+      shopProfile={shopProfile}
+      onSelect={(cust) => setActiveCustomer(cust)}
+      onCreated={(created) => {
+        onCustomerCreated?.(created);
+        setActiveCustomer(created);
+      }}
+    />
+    </>
   );
 }

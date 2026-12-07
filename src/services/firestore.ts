@@ -318,21 +318,25 @@ export async function createTransaction(
     }
   }
 
-  // 3. Jika metode kasbon/debt dan ada pelanggan, update piutang pelanggan
+  // 3. Jika ada pelanggan, update total belanja, jumlah kunjungan, poin loyalty & piutang (jika kasbon)
   if (trx.customerId) {
     const custRef = doc(db, "users", uid, "customers", trx.customerId);
     const custSnap = await getDoc(custRef);
     if (custSnap.exists()) {
+      const custUpdate: Record<string, any> = {
+        totalSpent: increment(trx.totalAmount),
+        visitCount: increment(1),
+        lastVisitAt: now,
+        updatedAt: now,
+      };
       if (trx.paymentMethod === "debt") {
-        batch.update(custRef, {
-          totalDebt: increment(trx.totalAmount),
-          totalSpent: increment(trx.totalAmount),
-        });
-      } else {
-        batch.update(custRef, {
-          totalSpent: increment(trx.totalAmount),
-        });
+        custUpdate.totalDebt = increment(trx.totalAmount);
       }
+      const pointsDelta = (Number(trx.pointsEarned) || 0) - (Number(trx.pointsRedeemed) || 0);
+      if (pointsDelta !== 0) {
+        custUpdate.loyaltyPoints = increment(pointsDelta);
+      }
+      batch.update(custRef, custUpdate);
     }
   }
 
@@ -410,14 +414,40 @@ export async function createCustomer(
   data: Omit<Customer, "id">
 ): Promise<Customer> {
   const colRef = collection(db, "users", uid, "customers");
+  const now = new Date().toISOString();
   const payload = sanitizeForFirestore({
     ...data,
+    tierId: data.tierId || "regular",
+    loyaltyPoints: Number(data.loyaltyPoints) || 0,
+    visitCount: Number(data.visitCount) || 0,
     totalDebt: Number(data.totalDebt) || 0,
     totalSpent: Number(data.totalSpent) || 0,
-    createdAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
   });
   const res = await addDoc(colRef, payload);
   return { id: res.id, ...payload } as Customer;
+}
+
+export async function updateCustomer(
+  uid: string,
+  customerId: string,
+  data: Partial<Omit<Customer, "id">>
+): Promise<void> {
+  const custRef = doc(db, "users", uid, "customers", customerId);
+  const payload = sanitizeForFirestore({
+    ...data,
+    updatedAt: new Date().toISOString(),
+  });
+  await updateDoc(custRef, payload);
+}
+
+export async function deleteCustomer(
+  uid: string,
+  customerId: string
+): Promise<void> {
+  const custRef = doc(db, "users", uid, "customers", customerId);
+  await deleteDoc(custRef);
 }
 
 export async function settleCustomerDebt(

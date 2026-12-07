@@ -13,6 +13,7 @@ import {
 } from "@/services/firestore";
 import { Cashier, UserRole, BrandThemePreset } from "@/types";
 import { getEffectivePosConfig, DEFAULT_POS_CONFIG } from "@/lib/posConfig";
+import { getEffectiveCustomerConfig, DEFAULT_CUSTOMER_CONFIG } from "@/lib/customerConfig";
 import { storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import { ProfileTab } from "@/components/settings/tabs/ProfileTab";
 import { StaffTab } from "@/components/settings/tabs/StaffTab";
 import { ReceiptQrTab } from "@/components/settings/tabs/ReceiptQrTab";
 import { PosOperationsTab } from "@/components/settings/tabs/PosOperationsTab";
+import { CustomerLoyaltyTab } from "@/components/settings/tabs/CustomerLoyaltyTab";
 import { DataPreferencesTab } from "@/components/settings/tabs/DataPreferencesTab";
 import {
   Store,
@@ -35,12 +37,14 @@ import {
   Palette,
   SlidersHorizontal,
   Database,
+  Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 
 type SettingsTabId =
   | "branding"
   | "pos_ops"
+  | "customers_crm"
   | "payment"
   | "receipt_qr"
   | "staff"
@@ -50,6 +54,7 @@ type SettingsTabId =
 const VALID_TABS: SettingsTabId[] = [
   "branding",
   "pos_ops",
+  "customers_crm",
   "payment",
   "receipt_qr",
   "staff",
@@ -62,6 +67,7 @@ function SettingsPageContent() {
     user,
     storeOwnerUid,
     shopProfile,
+    activeIndustry,
     cashiers,
     refreshShopProfile,
     refreshCashiers,
@@ -117,6 +123,7 @@ function SettingsPageContent() {
     ownerPin: "",
     hideWatermark: false,
     posConfig: { ...DEFAULT_POS_CONFIG },
+    customerConfig: { ...DEFAULT_CUSTOMER_CONFIG },
   });
 
   const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>("");
@@ -149,6 +156,7 @@ function SettingsPageContent() {
         ownerPin: shopProfile.ownerPin || "",
         hideWatermark: !!shopProfile.hideWatermark,
         posConfig: getEffectivePosConfig(shopProfile),
+        customerConfig: getEffectiveCustomerConfig(shopProfile),
       };
       setFormData(nextData);
       setInitialFormSnapshot(JSON.stringify(nextData));
@@ -360,6 +368,7 @@ function SettingsPageContent() {
         ownerPin: formData.ownerPin.trim(),
         hideWatermark: formData.hideWatermark,
         posConfig: formData.posConfig,
+        customerConfig: formData.customerConfig,
         email: user?.email || "",
       });
       await refreshShopProfile();
@@ -399,6 +408,7 @@ function SettingsPageContent() {
     badgeCount?: number;
   }[] = [
     { id: "pos_ops", label: "Operasional POS", shortLabel: "Kasir POS", icon: SlidersHorizontal },
+    { id: "customers_crm", label: "Pelanggan & Loyalty", shortLabel: "Member", icon: Crown },
     { id: "receipt_qr", label: "Struk & Printer", shortLabel: "Struk", icon: Printer },
     { id: "payment", label: "QRIS & Rekening", shortLabel: "Bayar", icon: QrCode },
     { id: "staff", label: "Staf & Keamanan", shortLabel: "Staf", icon: Users, badgeCount: cashiers.length },
@@ -459,6 +469,13 @@ function SettingsPageContent() {
         <form onSubmit={handleSave} className="space-y-5">
           {activeTab === "pos_ops" && (
             <PosOperationsTab formData={formData} setFormData={setFormData} />
+          )}
+          {activeTab === "customers_crm" && (
+            <CustomerLoyaltyTab
+              formData={formData}
+              setFormData={setFormData}
+              activeIndustry={activeIndustry}
+            />
           )}
           {activeTab === "receipt_qr" && (
             <ReceiptQrTab

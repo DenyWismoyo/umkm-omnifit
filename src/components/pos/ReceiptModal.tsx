@@ -20,6 +20,9 @@ import {
   getEffectivePosConfig,
   renderWaTemplate,
 } from "@/lib/posConfig";
+import { getEffectiveCustomerConfig } from "@/lib/customerConfig";
+import { useAuth } from "@/context/AuthContext";
+import { createCustomer } from "@/services/firestore";
 import {
   BluetoothPrinterState,
   connectBluetoothPrinter,
@@ -46,9 +49,16 @@ export function ReceiptModal({
   shopProfile,
   customerPhone,
 }: ReceiptModalProps) {
+  const { user, storeOwnerUid } = useAuth();
+  const activeUid = storeOwnerUid || user?.uid || "";
   const [isPrintingBrowser, setIsPrintingBrowser] = useState(false);
   const [isPrintingBt, setIsPrintingBt] = useState(false);
   const [isPrinterSetupOpen, setIsPrinterSetupOpen] = useState(false);
+  const [showQuickWaCapture, setShowQuickWaCapture] = useState(false);
+  const [quickWaPhone, setQuickWaPhone] = useState("");
+  const [quickWaName, setQuickWaName] = useState("");
+  const [saveAsMember, setSaveAsMember] = useState(true);
+  const [isSavingQuickWa, setIsSavingQuickWa] = useState(false);
   const [btState, setBtState] = useState<BluetoothPrinterState>(() =>
     getBluetoothPrinterState()
   );
@@ -57,10 +67,20 @@ export function ReceiptModal({
     return subscribeBluetoothPrinterState(setBtState);
   }, []);
 
+  useEffect(() => {
+    if (isOpen) {
+      setShowQuickWaCapture(false);
+      setQuickWaPhone("");
+      setQuickWaName("");
+      setSaveAsMember(true);
+    }
+  }, [isOpen, transaction?.id]);
+
   if (!transaction) return null;
 
   const isCancelled = transaction.status === "cancelled";
   const posConfig = getEffectivePosConfig(shopProfile);
+  const customerConfig = getEffectiveCustomerConfig(shopProfile);
   const isBtConnected = btState.status === "connected" || btState.status === "printing";
 
   const handlePrint = async () => {
@@ -99,7 +119,7 @@ export function ReceiptModal({
     }
   };
 
-  const handleSendWhatsApp = () => {
+  const openWhatsAppWithPhone = (targetPhone?: string) => {
     const itemsText = transaction.items
       .map((it) => {
         const label = it.variantName ? `${it.productName} (${it.variantName})` : it.productName;
@@ -113,8 +133,14 @@ export function ReceiptModal({
 
     const extraLines =
       (transaction.discount > 0 ? `Diskon: -${formatRupiah(transaction.discount)}\n` : "") +
+      (transaction.pointsDiscountAmount && transaction.pointsDiscountAmount > 0
+        ? `Tukar Poin (${transaction.pointsRedeemed || 0}): -${formatRupiah(transaction.pointsDiscountAmount)}\n`
+        : "") +
       (transaction.taxAmount > 0
         ? `Pajak (${transaction.taxRate}%): ${formatRupiah(transaction.taxAmount)}\n`
+        : "") +
+      (transaction.pointsEarned && transaction.pointsEarned > 0
+        ? `Poin Didapat: +${transaction.pointsEarned} Poin\n`
         : "");
 
     const rawTemplate = posConfig.waReceiptTemplate.trim() || DEFAULT_WA_RECEIPT_TEMPLATE;
@@ -122,7 +148,7 @@ export function ReceiptModal({
       (isCancelled ? `*[TRANSAKSI DIBATALKAN / VOID]*\n` : "") +
       renderWaTemplate(rawTemplate, {
         nama_toko: shopProfile?.shopName || "STRUK PENJUALAN",
-        nama_pelanggan: transaction.customerName || "Pelanggan",
+        nama_pelanggan: quickWaName.trim() || transaction.customerName || "Pelanggan",
         faktur: transaction.invoiceNumber,
         tanggal: new Date(transaction.date).toLocaleString("id-ID"),
         kasir: transaction.cashierName || shopProfile?.ownerName || "Kasir",
@@ -136,7 +162,7 @@ export function ReceiptModal({
         footer: shopProfile?.receiptFooter || "Terima kasih atas kunjungan Anda!",
       });
 
-    const cleanPhone = (customerPhone || "").replace(/\D/g, "");
+    const cleanPhone = (targetPhone ?? customerPhone ?? "").replace(/\D/g, "");
     const formattedPhone = cleanPhone.startsWith("0")
       ? `62${cleanPhone.slice(1)}`
       : cleanPhone;
@@ -145,6 +171,46 @@ export function ReceiptModal({
       ? `https://api.whatsapp.com/send?phone=${formattedPhone}&text=${encodeURIComponent(message)}`
       : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank");
+  };
+
+  const handleSendWhatsApp = () => {
+    if (
+      !customerPhone &&
+      !transaction.customerId &&
+      customerConfig.enabled &&
+      customerConfig.offerSaveOnReceiptWa &&
+      !showQuickWaCapture
+    ) {
+      setShowQuickWaCapture(true);
+      return;
+    }
+    openWhatsAppWithPhone(customerPhone);
+  };
+
+  const handleConfirmQuickWa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = quickWaPhone.trim();
+    if (saveAsMember && activeUid && (cleaned || quickWaName.trim())) {
+      try {
+        setIsSavingQuickWa(true);
+        await createCustomer(activeUid, {
+          name: quickWaName.trim() || `Pelanggan ${cleaned.slice(-4) || "WA"}`,
+          ...(cleaned ? { phone: cleaned } : {}),
+          tierId: customerConfig.tiers[0]?.id || "regular",
+          loyaltyPoints: 0,
+          visitCount: 1,
+          totalDebt: 0,
+          totalSpent: transaction.totalAmount,
+        });
+        toast.success("Nomor pelanggan berhasil disimpan ke daftar member!");
+      } catch {
+        // non-blocking, tetap lanjut kirim WA
+      } finally {
+        setIsSavingQuickWa(false);
+      }
+    }
+    openWhatsAppWithPhone(cleaned);
+    setShowQuickWaCapture(false);
   };
 
   return (
@@ -323,11 +389,22 @@ export function ReceiptModal({
                 {transaction.discount > 0 && (
                   <div className="flex justify-between text-emerald-700">
                     <span>
-                      Diskon{transaction.promoCode ? ` (${transaction.promoCode})` : ""}
+                      Diskon
+                      {transaction.customerTierName
+                        ? ` (${transaction.customerTierName})`
+                        : transaction.promoCode
+                        ? ` (${transaction.promoCode})`
+                        : ""}
                     </span>
                     <span>-{formatRupiah(transaction.discount)}</span>
                   </div>
                 )}
+                {transaction.pointsDiscountAmount && transaction.pointsDiscountAmount > 0 ? (
+                  <div className="flex justify-between text-purple-700">
+                    <span>Tukar {transaction.pointsRedeemed || 0} Poin</span>
+                    <span>-{formatRupiah(transaction.pointsDiscountAmount)}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between font-bold text-sm text-slate-950 pt-1.5 mt-1 border-t border-slate-200">
                   <span>TOTAL</span>
                   <span>{formatRupiah(transaction.totalAmount)}</span>
@@ -340,6 +417,12 @@ export function ReceiptModal({
                   <span>Kembalian</span>
                   <span>{formatRupiah(transaction.changeAmount)}</span>
                 </div>
+                {transaction.pointsEarned && transaction.pointsEarned > 0 ? (
+                  <div className="flex justify-between text-purple-700 font-semibold pt-0.5">
+                    <span>Poin Didapat</span>
+                    <span>+{transaction.pointsEarned} Poin</span>
+                  </div>
+                ) : null}
               </div>
 
               {/* Footer */}
@@ -369,6 +452,77 @@ export function ReceiptModal({
 
           {/* ZONE 2: COMPACT STICKY ACTION DOCK */}
           <div className="print-hide shrink-0 border-t border-dashed border-slate-200 bg-slate-50/80 px-3.5 py-3 space-y-2">
+            {/* Inline Quick WA Capture + Save as Customer */}
+            {showQuickWaCapture && (
+              <form
+                onSubmit={handleConfirmQuickWa}
+                className="rounded-xl border border-emerald-200 bg-white p-2.5 space-y-2 text-xs shadow-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-emerald-900 text-[11px]">
+                    Kirim Struk WA &amp; Simpan Pelanggan
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickWaCapture(false)}
+                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="tel"
+                    autoFocus
+                    value={quickWaPhone}
+                    onChange={(e) => setQuickWaPhone(e.target.value)}
+                    placeholder="No. WA (0812...)"
+                    className="h-8 rounded-lg border border-slate-200 px-2 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <input
+                    type="text"
+                    value={quickWaName}
+                    onChange={(e) => setQuickWaName(e.target.value)}
+                    placeholder="Nama (opsional)"
+                    className="h-8 rounded-lg border border-slate-200 px-2 text-[11px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveAsMember}
+                      onChange={(e) => setSaveAsMember(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded accent-emerald-600"
+                    />
+                    <span>Simpan jadi pelanggan</span>
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowQuickWaCapture(false);
+                        openWhatsAppWithPhone("");
+                      }}
+                      className="h-7 px-2 text-[10.5px] text-slate-500"
+                    >
+                      Lewati
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={isSavingQuickWa}
+                      className="h-7 px-2.5 text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
+                    >
+                      {isSavingQuickWa ? <Loader2 className="h-3 w-3 animate-spin" /> : "Kirim WA"}
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            )}
+
             {/* Compact Bluetooth Ready Bar */}
             {btState.supported && (
               <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200/80 px-2.5 py-1.5 text-[11px]">

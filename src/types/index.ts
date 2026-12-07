@@ -43,6 +43,33 @@ export interface ShopPosConfig {
   uiFontScale?: "compact" | "normal" | "comfortable";
 }
 
+export interface CustomerTierConfig {
+  id: string;
+  name: string;
+  color: "slate" | "emerald" | "amber" | "indigo" | "rose";
+  discountPct: number; // Diskon otomatis % di POS (0-100)
+  pointsMultiplier: number; // Pengali perolehan poin (misal 1, 1.5, 2)
+  allowDebt: boolean; // Boleh transaksi kasbon / piutang
+  maxDebtLimit: number; // 0 = tanpa batas, >0 = batas maksimum Rp
+}
+
+export interface ShopCustomerConfig {
+  enabled: boolean;
+  posPromptMode: "optional" | "highlight_checkout" | "required";
+  requirePhoneOnQuickAdd: boolean;
+  showAddressOnQuickAdd: boolean;
+  showPreferencesOnQuickAdd: boolean;
+  preferenceLabel: string;
+  preferencePlaceholder: string;
+  enableMemberTiers: boolean;
+  tiers: CustomerTierConfig[];
+  enableLoyaltyPoints: boolean;
+  pointsPerAmount: number; // Belanja Rp X = 1 poin (misal 10000)
+  pointRedeemValue: number; // Nilai tukar 1 poin dalam Rupiah (misal 100)
+  minPointsToRedeem: number; // Minimal poin agar bisa ditukar saat checkout
+  offerSaveOnReceiptWa: boolean;
+}
+
 export interface ShopProfile {
   id?: string;
   userId: string;
@@ -79,6 +106,7 @@ export interface ShopProfile {
   initialCashierCount?: number;
   tableCount?: number;
   posConfig?: ShopPosConfig;
+  customerConfig?: ShopCustomerConfig;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -232,6 +260,11 @@ export interface Transaction {
   changeAmount: number; // Kembalian
   customerId?: string;
   customerName?: string;
+  customerTierName?: string;
+  memberDiscountAmount?: number;
+  pointsEarned?: number;
+  pointsRedeemed?: number;
+  pointsDiscountAmount?: number;
   notes?: string;
   status: "completed" | "cancelled" | "debt";
   stockDeductedByClient?: boolean; // Mencegah double deduction oleh Cloud Function
@@ -265,9 +298,17 @@ export interface Customer {
   name: string;
   phone?: string;
   address?: string;
+  tierId?: string; // Mengacu ke CustomerTierConfig.id (default: "regular")
+  loyaltyPoints?: number; // Saldo poin belanja saat ini
+  visitCount?: number; // Jumlah transaksi / kunjungan
+  lastVisitAt?: string;
+  preferences?: string; // Catatan preferensi spesifik usaha (auto-muncul di kasir)
+  birthDate?: string; // Opsional YYYY-MM-DD
+  creditLimit?: number; // Override batas kasbon khusus pelanggan ini (opsional)
   totalDebt: number; // Total sisa piutang/kasbon
   totalSpent: number; // Total belanja
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DebtPayment {
