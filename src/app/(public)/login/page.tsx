@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useBrand } from "@/context/BrandContext";
+import { translateFirebaseAuthError } from "@/lib/phoneAuthHelper";
+import type { ConfirmationResult } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -30,6 +32,11 @@ import {
   Shirt,
   UtensilsCrossed,
   Calculator,
+  Smartphone,
+  Mail,
+  Eye,
+  EyeOff,
+  MessageSquareText,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -37,6 +44,13 @@ export default function LoginPage() {
   const {
     user,
     signInWithGoogle,
+    registerWithPhonePassword,
+    signInWithPhonePassword,
+    registerWithEmailPassword,
+    signInWithEmailPassword,
+    sendResetPasswordEmail,
+    sendPhoneOtp,
+    confirmPhoneOtp,
     loginWithStoreCodeAndPin,
     loading,
     activeRole,
@@ -48,6 +62,20 @@ export default function LoginPage() {
 
   const [signingIn, setSigningIn] = useState(false);
   const [loginTab, setLoginTab] = useState<"owner" | "cashier">("owner");
+
+  // Multi-method Owner Auth State (Nomor HP / SMS OTP / Email / Google)
+  const [ownerAuthMode, setOwnerAuthMode] = useState<"login" | "register">("login");
+  const [ownerAuthMethod, setOwnerAuthMethod] = useState<"phone" | "email">("phone");
+  const [phoneAuthSubMode, setPhoneAuthSubMode] = useState<"password" | "otp">("password");
+  const [ownerNameInput, setOwnerNameInput] = useState("");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
+  const [otpCodeInput, setOtpCodeInput] = useState("");
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
 
   // Cashier Anonymous Login state
   const [storeCodeInput, setStoreCodeInput] = useState<string>(lockedStoreCode);
@@ -93,15 +121,97 @@ export default function LoginPage() {
       toast.success(`Login berhasil! Selamat datang di ${brand.appName}.`);
     } catch (error: any) {
       console.error(error);
-      if (error?.code === "auth/unauthorized-domain") {
-        toast.error(
-          "Domain kustom ini belum didaftarkan di Firebase Authentication → Authorized Domains. Hubungi administrator atau gunakan tab Login Kasir (PIN)."
-        );
-      } else if (error?.code !== "auth/popup-closed-by-user") {
-        toast.error("Gagal masuk dengan Google: " + (error?.message || "Coba lagi"));
+      if (error?.code !== "auth/popup-closed-by-user") {
+        toast.error(translateFirebaseAuthError(error));
       }
     } finally {
       setSigningIn(false);
+    }
+  };
+
+  const handleOwnerCredentialSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setIsSubmittingAuth(true);
+      if (ownerAuthMethod === "phone") {
+        if (phoneAuthSubMode === "otp") {
+          if (!otpConfirmation) {
+            setIsSendingOtp(true);
+            try {
+              const conf = await sendPhoneOtp(phoneInput, "login-recaptcha-container");
+              setOtpConfirmation(conf);
+              toast.success("Kode OTP 6 digit telah dikirim via SMS ke nomor HP Anda!");
+            } finally {
+              setIsSendingOtp(false);
+            }
+            return;
+          }
+          if (otpCodeInput.trim().length < 6) {
+            toast.error("Masukkan 6 digit kode OTP dari SMS.");
+            return;
+          }
+          await confirmPhoneOtp(otpConfirmation, otpCodeInput, ownerNameInput);
+          toast.success(`Berhasil masuk ke ${brand.appName}!`);
+          return;
+        }
+
+        if (!phoneInput.trim()) {
+          toast.error("Masukkan nomor HP / WhatsApp Anda.");
+          return;
+        }
+        if (passwordInput.length < 6) {
+          toast.error("Kata sandi minimal 6 karakter.");
+          return;
+        }
+        if (ownerAuthMode === "register") {
+          if (!ownerNameInput.trim()) {
+            toast.error("Masukkan nama lengkap / nama pemilik.");
+            return;
+          }
+          await registerWithPhonePassword(phoneInput, passwordInput, ownerNameInput);
+          toast.success("Pendaftaran dengan Nomor HP berhasil!");
+        } else {
+          await signInWithPhonePassword(phoneInput, passwordInput);
+          toast.success(`Selamat datang kembali di ${brand.appName}!`);
+        }
+      } else {
+        if (!emailInput.trim()) {
+          toast.error("Masukkan alamat email Anda.");
+          return;
+        }
+        if (passwordInput.length < 6) {
+          toast.error("Kata sandi minimal 6 karakter.");
+          return;
+        }
+        if (ownerAuthMode === "register") {
+          if (!ownerNameInput.trim()) {
+            toast.error("Masukkan nama lengkap / nama pemilik.");
+            return;
+          }
+          await registerWithEmailPassword(emailInput, passwordInput, ownerNameInput);
+          toast.success("Pendaftaran dengan Email berhasil!");
+        } else {
+          await signInWithEmailPassword(emailInput, passwordInput);
+          toast.success(`Selamat datang kembali di ${brand.appName}!`);
+        }
+      }
+    } catch (err: any) {
+      toast.error(translateFirebaseAuthError(err));
+    } finally {
+      setIsSubmittingAuth(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!emailInput.trim()) {
+      toast.info("Ketik alamat email Anda terlebih dahulu lalu klik Lupa Sandi.");
+      return;
+    }
+    try {
+      await sendResetPasswordEmail(emailInput);
+      toast.success("Tautan reset kata sandi telah dikirim ke email Anda.");
+    } catch (err: any) {
+      toast.error(translateFirebaseAuthError(err));
     }
   };
 
@@ -358,17 +468,258 @@ export default function LoginPage() {
               </TabsTrigger>
             </TabsList>
 
-            {/* TAB OWNER (GOOGLE LOGIN) */}
-            <TabsContent value="owner" className="space-y-4 pt-3 text-left">
-              
-              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-3.5 space-y-1.5 text-xs text-slate-300">
-                <div className="flex items-center gap-2 font-bold text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Akses Penuh Pemilik (Owner)</span>
+            {/* TAB OWNER (NO. HP / SMS OTP / EMAIL / GOOGLE) */}
+            <TabsContent value="owner" className="space-y-3.5 pt-2 text-left">
+              {/* Sub-mode: Masuk vs Daftar Akun Baru */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOwnerAuthMode("login");
+                      setOtpConfirmation(null);
+                    }}
+                    className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                      ownerAuthMode === "login"
+                        ? "bg-slate-800 text-white"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    Masuk
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOwnerAuthMode("register");
+                      setOtpConfirmation(null);
+                    }}
+                    className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                      ownerAuthMode === "register"
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    Daftar Baru
+                  </button>
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed pl-6">
-                  Masuk dengan akun Google untuk membuka seluruh dashboard penjualan, HPP resep, modul industri, kasbon, dan pengaturan staf.
-                </p>
+
+                {/* Method pill: Nomor HP vs Email */}
+                <div className="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOwnerAuthMethod("phone");
+                      setOtpConfirmation(null);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                      ownerAuthMethod === "phone"
+                        ? "bg-emerald-600 text-white"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Smartphone className="h-3 w-3" />
+                    <span>No. HP</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOwnerAuthMethod("email");
+                      setOtpConfirmation(null);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                      ownerAuthMethod === "email"
+                        ? "bg-emerald-600 text-white"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Mail className="h-3 w-3" />
+                    <span>Email</span>
+                  </button>
+                </div>
+              </div>
+
+              <form onSubmit={handleOwnerCredentialSubmit} className="space-y-2.5 text-xs">
+                {ownerAuthMode === "register" && (
+                  <div>
+                    <label className="font-bold text-slate-300 block mb-1 text-[11px]">
+                      Nama Pemilik Usaha
+                    </label>
+                    <Input
+                      type="text"
+                      value={ownerNameInput}
+                      onChange={(e) => setOwnerNameInput(e.target.value)}
+                      placeholder="Contoh: Budi Santoso"
+                      className="h-9.5 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                    />
+                  </div>
+                )}
+
+                {ownerAuthMethod === "phone" ? (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-300 text-[11px]">
+                          Nomor HP / WhatsApp
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPhoneAuthSubMode((m) => (m === "password" ? "otp" : "password"));
+                            setOtpConfirmation(null);
+                            setOtpCodeInput("");
+                          }}
+                          className="text-[10px] font-bold text-emerald-400 hover:underline cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <MessageSquareText className="h-3 w-3" />
+                          <span>
+                            {phoneAuthSubMode === "password"
+                              ? "Pakai Kode SMS OTP"
+                              : "Pakai Kata Sandi (Gratis)"}
+                          </span>
+                        </button>
+                      </div>
+                      <Input
+                        type="tel"
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(e.target.value)}
+                        placeholder="0812xxxxxxxx"
+                        disabled={Boolean(otpConfirmation)}
+                        className="h-9.5 font-mono bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                      />
+                    </div>
+
+                    {phoneAuthSubMode === "password" ? (
+                      <div>
+                        <label className="font-bold text-slate-300 block mb-1 text-[11px]">
+                          Kata Sandi (Min. 6 Karakter)
+                        </label>
+                        <div className="relative">
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            value={passwordInput}
+                            onChange={(e) => setPasswordInput(e.target.value)}
+                            placeholder="••••••••"
+                            className="h-9.5 pr-9 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((v) => !v)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                          >
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
+                      </div>
+                    ) : otpConfirmation ? (
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="font-bold text-emerald-300 text-[11px]">
+                            Kode OTP 6 Digit (SMS)
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOtpConfirmation(null);
+                              setOtpCodeInput("");
+                            }}
+                            className="text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                          >
+                            Ganti Nomor
+                          </button>
+                        </div>
+                        <Input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={otpCodeInput}
+                          onChange={(e) => setOtpCodeInput(e.target.value.replace(/\D/g, ""))}
+                          placeholder="• • • • • •"
+                          className="h-10 text-center text-base font-mono font-black tracking-[0.35em] bg-slate-900 border-emerald-500/60 text-emerald-300 rounded-xl"
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-[10.5px] text-slate-400 leading-snug">
+                        Kami akan mengirimkan kode verifikasi 6 digit melalui SMS ke nomor HP Anda.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label className="font-bold text-slate-300 block mb-1 text-[11px]">
+                        Alamat Email
+                      </label>
+                      <Input
+                        type="email"
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        placeholder="nama@usaha.com"
+                        className="h-9.5 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-300 text-[11px]">
+                          Kata Sandi
+                        </label>
+                        {ownerAuthMode === "login" && (
+                          <button
+                            type="button"
+                            onClick={handleForgotPassword}
+                            className="text-[10px] font-semibold text-emerald-400 hover:underline cursor-pointer"
+                          >
+                            Lupa sandi?
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          value={passwordInput}
+                          onChange={(e) => setPasswordInput(e.target.value)}
+                          placeholder="Min. 6 karakter"
+                          className="h-9.5 pr-9 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div id="login-recaptcha-container" />
+
+                <button
+                  type="submit"
+                  disabled={isSubmittingAuth || isSendingOtp}
+                  className="w-full h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-xs shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  {isSubmittingAuth || isSendingOtp ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : null}
+                  <span>
+                    {ownerAuthMethod === "phone" && phoneAuthSubMode === "otp"
+                      ? otpConfirmation
+                        ? "Verifikasi Kode OTP"
+                        : "Kirim Kode SMS OTP"
+                      : ownerAuthMode === "register"
+                      ? `Daftar Akun (${ownerAuthMethod === "phone" ? "No. HP" : "Email"})`
+                      : `Masuk (${ownerAuthMethod === "phone" ? "No. HP" : "Email"})`}
+                  </span>
+                </button>
+              </form>
+
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-1 border-t border-slate-800" />
+                <span className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  atau 1-klik
+                </span>
+                <div className="flex-1 border-t border-slate-800" />
               </div>
 
               {/* Google Login Button */}
@@ -376,12 +727,12 @@ export default function LoginPage() {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={signingIn}
-                className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-850 text-white border border-slate-700 hover:border-slate-500 shadow-lg flex items-center justify-center gap-3 text-xs sm:text-sm font-bold transition-all active:scale-[0.98] cursor-pointer"
+                className="w-full h-10.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 hover:border-slate-500 shadow-sm flex items-center justify-center gap-2.5 text-xs font-bold transition-all active:scale-[0.98] cursor-pointer"
               >
                 {signingIn ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
                 ) : (
-                  <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
                     <path
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                       fill="#4285F4"
@@ -404,15 +755,15 @@ export default function LoginPage() {
               </button>
 
               {!isWhiteLabelPortal && (
-                <div className="text-center pt-2 space-y-1.5">
+                <div className="text-center pt-1 space-y-1">
                   <span className="text-[11px] text-slate-500 block">
-                    Pengguna baru otomatis mendapatkan <strong className="text-emerald-400">Trial 30 Hari PRO Gratis</strong>.
+                    Akun baru otomatis mendapat <strong className="text-emerald-400">Trial 30 Hari PRO Gratis</strong>.
                   </span>
                   <Link
                     href="/onboarding?mode=trial"
                     className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 hover:underline"
                   >
-                    <span>Baru mulai? Atur nama usaha, jenis bisnis & kasir dulu</span>
+                    <span>Baru mulai? Atur nama usaha &amp; jenis bisnis dulu</span>
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

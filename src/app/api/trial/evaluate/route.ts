@@ -11,6 +11,10 @@ import {
   normalizeIndonesiaPhone,
   readCookieValue,
 } from "@/lib/trialAntiFraud";
+import {
+  extractPhoneFromSyntheticEmail,
+  isSyntheticPhoneEmail,
+} from "@/lib/phoneAuthHelper";
 import { IndustryPack, TrialBlockReason, UserSubscription } from "@/types";
 
 const DEVICE_COOKIE_NAME = "__pos_did";
@@ -77,7 +81,18 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const uid = decoded.uid;
     const rawEmail = String(decoded.email || body.email || "").trim().toLowerCase();
-    const emailHint = maskEmailForHint(rawEmail);
+    const isPhoneSynthetic = isSyntheticPhoneEmail(rawEmail);
+    const phoneFromSynthetic = extractPhoneFromSyntheticEmail(rawEmail);
+    const phoneFromToken = String(decoded.phone_number || "").trim();
+    const emailHint = isPhoneSynthetic
+      ? phoneFromSynthetic
+        ? `${phoneFromSynthetic.slice(0, 4)}****${phoneFromSynthetic.slice(-3)}`
+        : "Akun HP"
+      : rawEmail
+      ? maskEmailForHint(rawEmail)
+      : phoneFromToken
+      ? `${phoneFromToken.slice(0, 6)}****${phoneFromToken.slice(-3)}`
+      : "Akun HP";
 
     const cookieInstallId = readCookieValue(request, DEVICE_COOKIE_NAME);
     const bodyInstallId = typeof body.installId === "string" ? body.installId.trim().slice(0, 128) : "";
@@ -109,6 +124,10 @@ export async function POST(request: Request) {
     const resolvedPhoneRaw =
       typeof body.phoneNumber === "string" && body.phoneNumber.trim()
         ? body.phoneNumber
+        : phoneFromToken
+        ? phoneFromToken
+        : phoneFromSynthetic
+        ? phoneFromSynthetic
         : typeof userData.phoneNumber === "string"
         ? userData.phoneNumber
         : "";
@@ -116,7 +135,9 @@ export async function POST(request: Request) {
 
     const installKey = hashLedgerKey("install", effectiveInstallId);
     const deviceKey = rawDeviceHash ? hashLedgerKey("device", rawDeviceHash) : "";
-    const emailInfo = canonicalizeEmail(rawEmail);
+    const emailInfo = isPhoneSynthetic
+      ? { canonical: "", isDisposable: false }
+      : canonicalizeEmail(rawEmail);
     const emailKey = emailInfo.canonical ? hashLedgerKey("email", emailInfo.canonical) : "";
     const phoneKey = normalizedPhone ? hashLedgerKey("phone", normalizedPhone) : "";
     const clientIp = extractClientIp(request);

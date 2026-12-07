@@ -14,6 +14,7 @@ import {
 import { Cashier, UserRole, BrandThemePreset } from "@/types";
 import { getEffectivePosConfig, DEFAULT_POS_CONFIG } from "@/lib/posConfig";
 import { getEffectiveCustomerConfig, DEFAULT_CUSTOMER_CONFIG } from "@/lib/customerConfig";
+import { isSyntheticPhoneEmail } from "@/lib/phoneAuthHelper";
 import { storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Button } from "@/components/ui/button";
@@ -374,7 +375,7 @@ function SettingsPageContent() {
         whiteLabelMode: formData.whiteLabelMode,
         posConfig: formData.posConfig,
         customerConfig: formData.customerConfig,
-        email: user?.email || "",
+        email: isSyntheticPhoneEmail(user?.email) ? "" : user?.email || "",
       });
       await refreshShopProfile();
       setInitialFormSnapshot(JSON.stringify(formData));

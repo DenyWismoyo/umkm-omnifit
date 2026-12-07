@@ -3,12 +3,27 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from "react";
 import {
   User,
+  ConfirmationResult,
+  RecaptchaVerifier,
   signInWithPopup,
   signInAnonymously,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signInWithPhoneNumber,
+  updateProfile,
   signOut as firebaseSignOut,
   onAuthStateChanged,
 } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
+import {
+  extractPhoneFromSyntheticEmail,
+  formatPhoneDisplayLocal,
+  formatPhoneToE164,
+  isSyntheticPhoneEmail,
+  isValidIdPhone,
+  phoneToSyntheticEmail,
+} from "@/lib/phoneAuthHelper";
 import {
   getShopProfile,
   saveShopProfile,
@@ -60,6 +75,25 @@ interface AuthContextType {
   closeUpgradeModal: () => void;
   refreshSubscription: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
+  registerWithPhonePassword: (
+    phone: string,
+    password: string,
+    displayName?: string
+  ) => Promise<void>;
+  signInWithPhonePassword: (phone: string, password: string) => Promise<void>;
+  registerWithEmailPassword: (
+    email: string,
+    password: string,
+    displayName?: string
+  ) => Promise<void>;
+  signInWithEmailPassword: (email: string, password: string) => Promise<void>;
+  sendResetPasswordEmail: (email: string) => Promise<void>;
+  sendPhoneOtp: (phone: string, recaptchaContainerId: string) => Promise<ConfirmationResult>;
+  confirmPhoneOtp: (
+    confirmationResult: ConfirmationResult,
+    otpCode: string,
+    displayName?: string
+  ) => Promise<void>;
   loginWithStoreCodeAndPin: (
     storeCode: string,
     pin: string
@@ -282,6 +316,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           getDeviceIdentity(),
         ]);
 
+        const derivedPhone =
+          options?.phoneNumber ||
+          formatPhoneDisplayLocal(targetUser.phoneNumber || "") ||
+          extractPhoneFromSyntheticEmail(targetUser.email);
+
         const res = await fetch("/api/trial/evaluate", {
           method: "POST",
           headers: {
@@ -294,7 +333,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             deviceLabel: identity.deviceLabel,
             email: targetUser.email || "",
             ...(options?.industry ? { industry: options.industry } : {}),
-            ...(options?.phoneNumber ? { phoneNumber: options.phoneNumber } : {}),
+            ...(derivedPhone ? { phoneNumber: derivedPhone } : {}),
           }),
         });
 
@@ -389,11 +428,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       let profile = await getShopProfile(ownerUid);
       if (!profile && isOwner && effectiveUser) {
         // Inisialisasi profil toko pertama kali jika belum ada
+        const syntheticPhone = extractPhoneFromSyntheticEmail(effectiveUser.email);
+        const resolvedPhone =
+          formatPhoneDisplayLocal(effectiveUser.phoneNumber || "") || syntheticPhone || "";
+        const resolvedEmail = isSyntheticPhoneEmail(effectiveUser.email)
+          ? ""
+          : effectiveUser.email || "";
+
         const newProfile: Partial<ShopProfile> = {
           shopName: effectiveUser.displayName ? `Toko ${effectiveUser.displayName}` : "Toko Saya",
           ownerName: effectiveUser.displayName || "Pemilik Toko",
-          email: effectiveUser.email || "",
-          phoneNumber: effectiveUser.phoneNumber || "",
+          email: resolvedEmail,
+          phoneNumber: resolvedPhone,
           address: "Indonesia",
           receiptFooter: "Terima kasih atas kunjungan Anda!",
           taxPercentage: 0,
@@ -529,6 +575,129 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // onAuthStateChanged akan otomatis mengambil profil, subscription, dan menyinkronkan 1x session cookie tanpa duplikasi
     } catch (error: any) {
       console.error("Error signing in with Google:", error);
+      setLoading(false);
+      throw error;
+    }
+  };
+
+  const registerWithPhonePassword = async (
+    phone: string,
+    password: string,
+    displayName?: string
+  ) => {
+    if (!isValidIdPhone(phone)) {
+      throw Object.assign(new Error("Format nomor HP tidak valid (contoh: 081234567890)."), {
+        code: "auth/invalid-phone-number",
+      });
+    }
+    try {
+      setLoading(true);
+      const syntheticEmail = phoneToSyntheticEmail(phone);
+      const cred = await createUserWithEmailAndPassword(auth, syntheticEmail, password);
+      if (displayName?.trim()) {
+        await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => {});
+      }
+    } catch (error: any) {
+      setLoading(false);
+      throw error;
+    }
+  };
+
+  const signInWithPhonePassword = async (phone: string, password: string) => {
+    if (!isValidIdPhone(phone)) {
+      throw Object.assign(new Error("Format nomor HP tidak valid (contoh: 081234567890)."), {
+        code: "auth/invalid-phone-number",
+      });
+    }
+    try {
+      setLoading(true);
+      const syntheticEmail = phoneToSyntheticEmail(phone);
+      await signInWithEmailAndPassword(auth, syntheticEmail, password);
+    } catch (error: any) {
+      setLoading(false);
+      throw error;
+    }
+  };
+
+  const registerWithEmailPassword = async (
+    email: string,
+    password: string,
+    displayName?: string
+  ) => {
+    try {
+      setLoading(true);
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      if (displayName?.trim()) {
+        await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => {});
+      }
+    } catch (error: any) {
+      setLoading(false);
+      throw error;
+    }
+  };
+
+  const signInWithEmailPassword = async (email: string, password: string) => {
+    try {
+      setLoading(true);
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    } catch (error: any) {
+      setLoading(false);
+      throw error;
+    }
+  };
+
+  const sendResetPasswordEmail = async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
+  const sendPhoneOtp = async (
+    phone: string,
+    recaptchaContainerId: string
+  ): Promise<ConfirmationResult> => {
+    if (!isValidIdPhone(phone)) {
+      throw Object.assign(new Error("Format nomor HP tidak valid (contoh: 081234567890)."), {
+        code: "auth/invalid-phone-number",
+      });
+    }
+    const e164 = formatPhoneToE164(phone);
+    const w = window as unknown as { __posRecaptchaVerifier?: RecaptchaVerifier };
+    if (w.__posRecaptchaVerifier) {
+      try {
+        w.__posRecaptchaVerifier.clear();
+      } catch {
+        // ignore
+      }
+      w.__posRecaptchaVerifier = undefined;
+    }
+    const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+      size: "invisible",
+    });
+    w.__posRecaptchaVerifier = verifier;
+    try {
+      return await signInWithPhoneNumber(auth, e164, verifier);
+    } catch (err) {
+      try {
+        verifier.clear();
+      } catch {
+        // ignore
+      }
+      w.__posRecaptchaVerifier = undefined;
+      throw err;
+    }
+  };
+
+  const confirmPhoneOtp = async (
+    confirmationResult: ConfirmationResult,
+    otpCode: string,
+    displayName?: string
+  ) => {
+    try {
+      setLoading(true);
+      const cred = await confirmationResult.confirm(otpCode.trim());
+      if (displayName?.trim() && !cred.user.displayName) {
+        await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => {});
+      }
+    } catch (error: any) {
       setLoading(false);
       throw error;
     }
@@ -849,6 +1018,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         closeUpgradeModal: () => setIsUpgradeModalOpen(false),
         refreshSubscription,
         signInWithGoogle,
+        registerWithPhonePassword,
+        signInWithPhonePassword,
+        registerWithEmailPassword,
+        signInWithEmailPassword,
+        sendResetPasswordEmail,
+        sendPhoneOtp,
+        confirmPhoneOtp,
         loginWithStoreCodeAndPin,
         generateNewStoreCode,
         signOut,
