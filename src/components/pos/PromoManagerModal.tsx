@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -121,17 +115,19 @@ export function PromoManagerModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg bg-white">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Tag className="h-5 w-5 text-emerald-600" />
-            <span>Promo & Voucher Diskon</span>
-          </DialogTitle>
-          <DialogDescription>
-            Masukkan kode voucher atau pilih promo aktif untuk potongan otomatis di keranjang kasir.
-          </DialogDescription>
-        </DialogHeader>
+    <AppModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      testId="promo-manager-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <Tag className="h-4 w-4" />
+        </div>
+      }
+      title="Promo & Voucher Diskon"
+      description="Masukkan kode voucher atau pilih promo aktif untuk potongan otomatis di keranjang kasir."
+    >
 
         <div className="space-y-4">
           {/* Input Kode Voucher */}
@@ -319,7 +315,6 @@ export function PromoManagerModal({
             )}
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

@@ -1050,7 +1050,7 @@ export default function PosPage() {
           onClick={() => setMobileCartSheetOpen(false)}
         >
           <div
-            className="bottom-sheet max-h-[85dvh] md:max-w-2xl md:w-full md:mx-auto flex flex-col"
+            className="bottom-sheet h-[86dvh] max-h-[88dvh] md:max-w-2xl md:w-full md:mx-auto grid grid-rows-[auto_auto_minmax(0,1fr)] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => {
               cartSheetTouchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -1074,7 +1074,7 @@ export default function PosPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div className="min-h-0 flex flex-col overflow-hidden">
               {CartContent}
             </div>
           </div>

@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
@@ -82,16 +76,37 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-black text-slate-900">
-            <UserCheck className="h-5 w-5 text-emerald-600" />
-            <span>Ganti Shift Kasir / Kunci Layar</span>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 py-2 text-xs">
+    <AppModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="sm"
+      testId="cashier-shift-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <UserCheck className="h-4 w-4" />
+        </div>
+      }
+      title="Ganti Shift Kasir / Kunci Layar"
+      description="Pilih staf bertugas dan masukkan PIN 4–6 digit."
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose} className="w-full sm:w-auto">
+            Batal
+          </Button>
+          <Button
+            type="button"
+            onClick={() => handleLoginCashier()}
+            disabled={isVerifying || pinInput.length < 4}
+            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-600/20"
+          >
+            {isVerifying ? "Memverifikasi..." : "Mulai Shift Kasir"}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4 text-xs">
           {/* Current Active Status */}
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between">
             <div>
@@ -199,26 +214,7 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
               </Button>
             </div>
           </div>
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              onClick={() => handleLoginCashier()}
-              disabled={isVerifying || pinInput.length < 4}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-600/20"
-            >
-              {isVerifying ? "Memverifikasi..." : "Mulai Shift Kasir"}
-            </Button>
-          </DialogFooter>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </AppModal>
   );
 }

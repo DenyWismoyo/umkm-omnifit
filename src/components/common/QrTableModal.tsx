@@ -2,12 +2,7 @@
 
 import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import {
   QrCode,
@@ -46,19 +41,62 @@ export function QrTableModal({ isOpen, onClose }: QrTableModalProps) {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md rounded-3xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
-        <DialogTitle className="text-base font-black flex items-center gap-2">
-          <QrCode className="h-5 w-5 text-emerald-600" />
-          <span>QR Meja & Menu Digital Pelanggan</span>
-        </DialogTitle>
+    <AppModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="sm"
+      testId="qr-table-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <QrCode className="h-4 w-4" />
+        </div>
+      }
+      title="QR Meja & Menu Digital Pelanggan"
+      description="Cetak dan letakkan kode QR ini di atas meja pelanggan agar mereka bisa langsung memesan via WhatsApp."
+      bodyClassName="space-y-3"
+      footer={
+        <div className="space-y-2 text-xs">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopyLink}
+              className="touch-press flex-1 h-9 text-xs font-bold border-slate-200 gap-1.5 bg-white"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>Salin Link</span>
+            </Button>
 
-        <p className="text-xs text-slate-600 leading-relaxed mt-0.5">
-          Cetak dan letakkan kode QR ini di atas meja pelanggan agar mereka bisa langsung memesan via WhatsApp.
-        </p>
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={() => window.open(menuUrl, "_blank")}
+              className="touch-press flex-1 h-9 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1.5"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Buka Menu</span>
+            </Button>
+          </div>
 
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={handlePrintStand}
+            className="touch-press w-full h-10 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-xl shadow-xs"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Cetak Stand QR Meja {selectedTable}</span>
+          </Button>
+        </div>
+      }
+    >
         {/* Table Selector */}
-        <div className="space-y-1.5 mt-2 text-xs">
+        <div className="space-y-1.5 text-xs">
           <label className="font-bold text-slate-700">Pilih Nomor Meja:</label>
           <select
             value={selectedTable}
@@ -102,45 +140,6 @@ export function QrTableModal({ isOpen, onClose }: QrTableModalProps) {
             Powered by POS UMKM • Self-Order WhatsApp
           </p>
         </div>
-
-        {/* Actions */}
-        <div className="space-y-2 pt-2 text-xs">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleCopyLink}
-              className="touch-press flex-1 h-9 text-xs font-bold border-slate-200 gap-1.5"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>Salin Link</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={() => window.open(menuUrl, "_blank")}
-              className="touch-press flex-1 h-9 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1.5"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>Buka Menu</span>
-            </Button>
-          </div>
-
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={handlePrintStand}
-            className="touch-press w-full h-10 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 rounded-xl shadow-xs"
-          >
-            <Printer className="h-4 w-4" />
-            <span>Cetak Stand QR Meja {selectedTable}</span>
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

@@ -4,13 +4,7 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppFormModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
@@ -101,21 +95,48 @@ export function ExpenseFormDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md bg-white border-slate-200">
-        <DialogHeader>
-          <DialogTitle>
-            {initialData ? "Edit Pengeluaran" : "Catat Pengeluaran Baru"}
-          </DialogTitle>
-        </DialogHeader>
-
-        <form
-          onSubmit={handleSubmit(onSubmit, (errs) => {
-            const first = Object.values(errs).find((e) => e?.message);
-            if (first?.message) toast.error(String(first.message));
-          })}
-          className="space-y-4 py-2"
-        >
+    <AppFormModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onSubmit={handleSubmit(onSubmit, (errs) => {
+        const first = Object.values(errs).find((e) => e?.message);
+        if (first?.message) toast.error(String(first.message));
+      })}
+      size="sm"
+      testId="expense-form-modal"
+      title={initialData ? "Edit Pengeluaran" : "Catat Pengeluaran Baru"}
+      description="Catat biaya operasional, belanja bahan baku, gaji, atau utilitas."
+      bodyClassName="space-y-4"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white font-bold"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Menyimpan...
+              </>
+            ) : (
+              "Simpan Pengeluaran"
+            )}
+          </Button>
+        </div>
+      }
+    >
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700">
               Tanggal Pengeluaran *
@@ -169,33 +190,6 @@ export function ExpenseFormDialog({
               className="h-10 text-sm bg-slate-50"
             />
           </div>
-
-          <DialogFooter className="mt-6 pt-4 border-t border-slate-100">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-rose-600 hover:bg-rose-700 text-white font-bold"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Menyimpan...
-                </>
-              ) : (
-                "Simpan Pengeluaran"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    </AppFormModal>
   );
 }

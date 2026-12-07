@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Product } from "@/types";
@@ -108,19 +101,36 @@ export function BarcodeLabelPrintModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg bg-white">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Barcode className="h-5 w-5 text-emerald-600" />
-            <span>Cetak Label Harga & Barcode Rak</span>
-          </DialogTitle>
-          <DialogDescription>
-            Pilih produk yang ingin dicetak stiker label harga dan kode barcodenya.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-3 py-1">
+    <AppModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="md"
+      testId="barcode-label-print-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <Barcode className="h-4 w-4" />
+        </div>
+      }
+      title="Cetak Label Harga & Barcode Rak"
+      description="Pilih produk yang ingin dicetak stiker label harga dan kode barcodenya."
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
+            Tutup
+          </Button>
+          <Button
+            type="button"
+            onClick={handlePrintLabels}
+            disabled={selectedIds.length === 0}
+            className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold gap-1.5"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak {selectedIds.length * copiesPerProduct} Label
+          </Button>
+        </div>
+      }
+    >
+        <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs">
             <button
               type="button"
@@ -148,7 +158,7 @@ export function BarcodeLabelPrintModal({
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+          <div className="rounded-xl border border-slate-200 divide-y divide-slate-100">
             {products.map((p) => {
               const checked = selectedIds.includes(p.id);
               return (
@@ -178,22 +188,6 @@ export function BarcodeLabelPrintModal({
             })}
           </div>
         </div>
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Tutup
-          </Button>
-          <Button
-            type="button"
-            onClick={handlePrintLabels}
-            disabled={selectedIds.length === 0}
-            className="bg-slate-900 hover:bg-slate-800 text-white font-bold gap-1.5"
-          >
-            <Printer className="h-4 w-4" />
-            Cetak {selectedIds.length * copiesPerProduct} Label
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

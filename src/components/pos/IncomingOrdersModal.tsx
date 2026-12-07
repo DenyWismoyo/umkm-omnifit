@@ -4,12 +4,8 @@ import React, { useState } from "react";
 import { IncomingOrder, OrderStatus, Product } from "@/types";
 import { updateOrderStatus } from "@/services/firestore";
 import { formatRupiah } from "@/lib/utils";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
+import { DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -121,57 +117,67 @@ export function IncomingOrdersModal({
   const pendingCount = orders.filter((o) => o.status === "PENDING").length;
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl rounded-2xl sm:rounded-3xl p-0 gap-0 overflow-hidden border border-slate-200 shadow-2xl bg-white max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col">
-        {/* Modal Header */}
-        <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-4 sm:p-5 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 font-black shrink-0 shadow-md">
-              <BellRing className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-black text-white">
-                  Radar Pesanan Meja (Self-Order)
-                </h3>
-                {pendingCount > 0 && (
-                  <span className="bg-rose-500 text-white font-black text-[10px] px-2 py-0.2 rounded-full animate-pulse">
-                    {pendingCount} Baru
-                  </span>
-                )}
+    <AppModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="xl"
+      variant="dark-header"
+      testId="incoming-orders-modal"
+      noBodyPadding
+      customHeader={
+        <div>
+          {/* Modal Header */}
+          <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-4 sm:p-5 pr-12 text-white flex items-center justify-between">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 font-black shrink-0 shadow-md">
+                <BellRing className="h-4 w-4" />
               </div>
-              <p className="text-[11px] text-slate-300">
-                Pesanan masuk otomatis dari scan QR Meja pelanggan.
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogTitle className="text-sm sm:text-base font-black text-white">
+                    Radar Pesanan Meja (Self-Order)
+                  </DialogTitle>
+                  {pendingCount > 0 && (
+                    <span className="bg-rose-500 text-white font-black text-[10px] px-2 py-0.5 rounded-full animate-pulse">
+                      {pendingCount} Baru
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-300">
+                  Pesanan masuk otomatis dari scan QR Meja pelanggan.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Filter Pills */}
-        <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 text-xs">
-          {[
-            { id: "active", label: "Semua Aktif" },
-            { id: "pending", label: `Baru (${pendingCount})` },
-            { id: "cooking", label: "Sedang Dimasak" },
-            { id: "ready", label: "Di Meja (Belum Lunas)" },
-            { id: "completed", label: "Selesai / Lunas" },
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setSelectedFilter(f.id)}
-              className={`touch-press px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 ${
-                selectedFilter === f.id
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+          {/* Sticky Filter Pills */}
+          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+            {[
+              { id: "active", label: "Semua Aktif" },
+              { id: "pending", label: `Baru (${pendingCount})` },
+              { id: "cooking", label: "Sedang Dimasak" },
+              { id: "ready", label: "Di Meja (Belum Lunas)" },
+              { id: "completed", label: "Selesai / Lunas" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setSelectedFilter(f.id)}
+                className={`touch-press px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 cursor-pointer ${
+                  selectedFilter === f.id
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
-
-        {/* Orders Scrollable List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 text-xs no-scrollbar">
+      }
+      bodyClassName="p-4 space-y-3 text-xs"
+    >
           {filteredOrders.length === 0 ? (
             <div className="py-16 text-center space-y-2">
               <Utensils className="h-10 w-10 text-slate-300 mx-auto" />
@@ -342,8 +348,6 @@ export function IncomingOrdersModal({
               );
             })
           )}
-        </div>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

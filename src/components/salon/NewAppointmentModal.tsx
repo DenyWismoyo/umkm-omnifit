@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AppFormModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -83,12 +83,28 @@ export function NewAppointmentModal({ isOpen, onClose, stylists, services }: { i
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Buat Reservasi Baru</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+    <AppFormModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onSubmit={handleSubmit}
+      size="sm"
+      testId="new-appointment-modal"
+      title="Buat Reservasi Baru"
+      description="Atur jadwal janji temu pelanggan dengan kapster tanpa bentrok."
+      bodyClassName="space-y-4"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={loading} className="w-full sm:w-auto">
+            Batal
+          </Button>
+          <Button disabled={loading} type="submit" className="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white font-bold">
+            {loading ? "Menyimpan..." : "Simpan Reservasi"}
+          </Button>
+        </div>
+      }
+    >
           <div>
             <label className="text-xs font-bold text-slate-500">Nama Pelanggan</label>
             <input required type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm" placeholder="Nama Pelanggan" />
@@ -123,11 +139,6 @@ export function NewAppointmentModal({ isOpen, onClose, stylists, services }: { i
               <input required type="time" value={time} onChange={e => setTime(e.target.value)} className="w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-xl p-2.5 text-sm" />
             </div>
           </div>
-          <Button disabled={loading} type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold">
-            Simpan Reservasi
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    </AppFormModal>
   );
 }

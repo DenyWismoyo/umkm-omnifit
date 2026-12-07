@@ -4,10 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { saveShopProfile } from "@/services/firestore";
-import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
+import { DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
   Calculator,
@@ -82,10 +80,19 @@ export function TrialWelcomeModal() {
   if (!isOpen) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleDismiss(); else setIsOpen(true); }}>
-      <DialogContent className="max-w-lg sm:rounded-3xl p-0 gap-0 overflow-hidden border border-slate-200/80 shadow-2xl bg-white flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh]">
-        {/* Header with gradient and celebration */}
-        <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 p-5 sm:p-6 pr-12 text-white relative overflow-hidden shrink-0">
+    <AppModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleDismiss();
+        else setIsOpen(true);
+      }}
+      size="md"
+      variant="dark-header"
+      testId="trial-welcome-modal"
+      contentClassName="border-slate-200/80"
+      bodyClassName="p-4 sm:p-6 space-y-4 text-xs"
+      customHeader={
+        <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 p-5 sm:p-6 pr-12 text-white relative overflow-hidden">
           <div className="absolute top-0 right-0 -mt-8 -mr-8 h-36 w-36 rounded-full bg-emerald-500/20 blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-2">
@@ -94,19 +101,36 @@ export function TrialWelcomeModal() {
               <span>TRIAL AKTIF: {trialDaysLeft} HARI GRATIS</span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">
+            <DialogTitle className="text-lg sm:text-xl font-black text-white tracking-tight leading-tight">
               Selamat Datang! <br />
               Akses Trial Anda Siap Digunakan 🎉
-            </h2>
+            </DialogTitle>
 
             <p className="text-xs text-emerald-100/80 leading-relaxed">
               Kami tidak langsung meminta Anda berlangganan. Akses seluruh fitur PRO dan kalkulator HPP siap Anda nikmati selama {trialDaysLeft || 30} hari ke depan!
             </p>
           </div>
         </div>
+      }
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <Clock className="h-3.5 w-3.5 text-amber-500" />
+            <span>Aktif hingga {trialDaysLeft || 30} hari ke depan</span>
+          </div>
 
-        {/* Content Highlights (Scrollable on compact viewports) */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4 text-xs">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleDismiss}
+            className="text-xs font-bold text-slate-600 hover:text-slate-900 h-8"
+          >
+            Masuk ke Dashboard
+          </Button>
+        </div>
+      }
+    >
           <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 space-y-3">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -212,26 +236,6 @@ export function TrialWelcomeModal() {
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/80 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Clock className="h-3.5 w-3.5 text-amber-500" />
-            <span>Aktif hingga {trialDaysLeft || 30} hari ke depan</span>
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleDismiss}
-            className="text-xs font-bold text-slate-600 hover:text-slate-900 h-8"
-          >
-            Masuk ke Dashboard
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

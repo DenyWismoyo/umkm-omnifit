@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -128,25 +121,44 @@ export function AiScanReceiptDialog({
   };
 
   return (
-    <Dialog
+    <AppModal
       open={open}
       onOpenChange={(next) => {
         if (!next && !isScanning && !isSaving) reset();
         onOpenChange(next);
       }}
+      size="md"
+      testId="ai-scan-receipt-modal"
+      icon={
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white">
+          <Sparkles className="h-4 w-4" />
+        </span>
+      }
+      title="Scan Nota Belanja dengan AI"
+      description="Foto struk kulakan, kwitansi supplier, atau tagihan listrik/air — AI otomatis mengisi catatan pengeluaran."
+      footer={
+        scanned ? (
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form="ai-scan-expense-form"
+              disabled={isSaving}
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
+            >
+              {isSaving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
+              Simpan Pengeluaran
+            </Button>
+          </div>
+        ) : undefined
+      }
     >
-      <DialogContent className="sm:max-w-lg bg-white">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <span>Scan Nota Belanja dengan AI</span>
-          </DialogTitle>
-          <DialogDescription>
-            Foto struk kulakan, kwitansi supplier, atau tagihan listrik/air — AI otomatis mengisi catatan pengeluaran.
-          </DialogDescription>
-        </DialogHeader>
 
         {!scanned ? (
           <div className="space-y-4 py-2">
@@ -186,7 +198,7 @@ export function AiScanReceiptDialog({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSave} className="space-y-3.5 py-1">
+          <form id="ai-scan-expense-form" onSubmit={handleSave} className="space-y-3.5">
             <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs">
               <span className="font-bold text-emerald-900">
                 ✨ Nota berhasil diekstrak ({detectedItems.length} baris item terdeteksi)
@@ -266,27 +278,8 @@ export function AiScanReceiptDialog({
                 ))}
               </div>
             )}
-
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSaving}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
-              >
-                {isSaving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4" />
-                )}
-                Simpan Pengeluaran
-              </Button>
-            </DialogFooter>
           </form>
         )}
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

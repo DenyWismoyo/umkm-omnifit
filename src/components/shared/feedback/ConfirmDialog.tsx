@@ -1,14 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Info, Trash2 } from "lucide-react";
 
@@ -41,39 +34,42 @@ export function ConfirmDialog({
   const isWarning = variant === "warning";
 
   return (
-    <Dialog open={isOpen} onOpenChange={isLoading ? undefined : onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                isDanger
-                  ? "bg-rose-100 text-rose-600"
-                  : isWarning
-                  ? "bg-amber-100 text-amber-600"
-                  : "bg-blue-100 text-blue-600"
-              }`}
-            >
-              {isDanger ? (
-                <Trash2 className="h-5 w-5" />
-              ) : isWarning ? (
-                <AlertTriangle className="h-5 w-5" />
-              ) : (
-                <Info className="h-5 w-5" />
-              )}
-            </div>
-            <DialogTitle className="text-lg">{title}</DialogTitle>
-          </div>
-          <DialogDescription className="pt-3 pb-2 text-slate-600">
-            {description}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="sm:justify-end gap-2 mt-2">
+    <AppModal
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!isLoading) onOpenChange(next);
+      }}
+      size="xs"
+      mobileBehavior="center"
+      testId="confirm-dialog"
+      icon={
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+            isDanger
+              ? "bg-rose-100 text-rose-600"
+              : isWarning
+              ? "bg-amber-100 text-amber-600"
+              : "bg-blue-100 text-blue-600"
+          }`}
+        >
+          {isDanger ? (
+            <Trash2 className="h-4 w-4" />
+          ) : isWarning ? (
+            <AlertTriangle className="h-4 w-4" />
+          ) : (
+            <Info className="h-4 w-4" />
+          )}
+        </div>
+      }
+      title={title}
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
+            className="w-full sm:w-auto bg-white"
           >
             {cancelText}
           </Button>
@@ -82,14 +78,18 @@ export function ConfirmDialog({
             variant={isDanger ? "destructive" : "default"}
             onClick={onConfirm}
             disabled={isLoading}
-            className={
+            className={`w-full sm:w-auto font-bold ${
               isWarning ? "bg-amber-600 text-white hover:bg-amber-700" : ""
-            }
+            }`}
           >
             {isLoading ? "Memproses..." : confirmText}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      }
+    >
+      <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+        {description}
+      </p>
+    </AppModal>
   );
 }

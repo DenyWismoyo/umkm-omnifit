@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppFormModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Transaction } from "@/types";
@@ -73,20 +66,48 @@ export function VoidTransactionModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-rose-700">
-            <Ban className="h-5 w-5" />
-            <span>Batalkan / Void Transaksi</span>
-          </DialogTitle>
-          <DialogDescription>
-            Membatalkan faktur <strong>{transaction.invoiceNumber}</strong> senilai{" "}
-            <strong>{formatRupiah(transaction.totalAmount)}</strong>. Stok barang otomatis dikembalikan dan tercatat di Kartu Stok.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4 py-1">
+    <AppFormModal
+      open={open}
+      onOpenChange={onOpenChange}
+      onSubmit={handleSubmit}
+      size="sm"
+      testId="void-transaction-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+          <Ban className="h-4 w-4" />
+        </div>
+      }
+      title={<span className="text-rose-700">Batalkan / Void Transaksi</span>}
+      description={
+        <>
+          Membatalkan faktur <strong>{transaction.invoiceNumber}</strong> senilai{" "}
+          <strong>{formatRupiah(transaction.totalAmount)}</strong>. Stok barang otomatis dikembalikan dan tercatat di Kartu Stok.
+        </>
+      }
+      bodyClassName="space-y-4"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            variant="destructive"
+            disabled={isSubmitting}
+            className="w-full sm:w-auto font-bold gap-1.5"
+          >
+            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
+            Konfirmasi Void & Pulihkan Stok
+          </Button>
+        </div>
+      }
+    >
           <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-900 flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
             <span>
@@ -119,28 +140,6 @@ export function VoidTransactionModal({
               />
             </div>
           )}
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              disabled={isSubmitting}
-              className="font-bold gap-1.5"
-            >
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
-              Konfirmasi Void & Pulihkan Stok
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    </AppFormModal>
   );
 }

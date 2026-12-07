@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -111,23 +104,53 @@ export function StockOpnameModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl bg-white max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ClipboardCheck className="h-5 w-5 text-emerald-600" />
-            <span>Stock Opname & Kartu Stok (Audit Mutasi)</span>
-          </DialogTitle>
-          <DialogDescription>
-            Sesuaikan stok sistem dengan hitungan fisik rak/gudang dan pantau riwayat keluar-masuk stok.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold shrink-0">
+    <AppModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="2xl"
+      testId="stock-opname-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <ClipboardCheck className="h-4 w-4" />
+        </div>
+      }
+      title="Stock Opname & Kartu Stok (Audit Mutasi)"
+      description="Sesuaikan stok sistem dengan hitungan fisik rak/gudang dan pantau riwayat keluar-masuk stok."
+      bodyClassName="space-y-3"
+      footer={
+        tab === "opname" ? (
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
+              Tutup
+            </Button>
+            <Button
+              type="button"
+              disabled={saving || changedItems.length === 0}
+              onClick={handleSaveOpname}
+              className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
+              Simpan Opname ({changedItems.length} Produk)
+            </Button>
+          </div>
+        ) : (
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
+              Tutup
+            </Button>
+          </div>
+        )
+      }
+    >
+        <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold">
           <button
             type="button"
             onClick={() => setTab("opname")}
-            className={`flex-1 rounded-lg py-2 transition-all ${
+            className={`flex-1 rounded-lg py-2 transition-all cursor-pointer ${
               tab === "opname" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
             }`}
           >
@@ -136,7 +159,7 @@ export function StockOpnameModal({
           <button
             type="button"
             onClick={() => setTab("logs")}
-            className={`flex-1 rounded-lg py-2 transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 rounded-lg py-2 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               tab === "logs" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500"
             }`}
           >
@@ -146,8 +169,8 @@ export function StockOpnameModal({
         </div>
 
         {tab === "opname" ? (
-          <div className="flex-1 min-h-0 overflow-hidden flex flex-col space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 shrink-0">
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="relative">
                 <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
@@ -165,7 +188,7 @@ export function StockOpnameModal({
               />
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 divide-y divide-slate-100">
+            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100">
               {filteredProducts.map((p) => {
                 const sysStock = Number(p.stock) || 0;
                 const phys = physicalMap[p.id] ?? sysStock;
@@ -214,28 +237,9 @@ export function StockOpnameModal({
                 );
               })}
             </div>
-
-            <DialogFooter className="pt-2 shrink-0">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Tutup
-              </Button>
-              <Button
-                type="button"
-                disabled={saving || changedItems.length === 0}
-                onClick={handleSaveOpname}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
-              >
-                {saving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4" />
-                )}
-                Simpan Opname ({changedItems.length} Produk)
-              </Button>
-            </DialogFooter>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 divide-y divide-slate-100">
+          <div className="rounded-xl border border-slate-200 divide-y divide-slate-100">
             {loadingLogs ? (
               <div className="p-8 text-center text-xs text-slate-400">Memuat riwayat kartu stok...</div>
             ) : logs.length === 0 ? (
@@ -276,7 +280,6 @@ export function StockOpnameModal({
             )}
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

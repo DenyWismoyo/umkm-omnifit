@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
+import { DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Printer, MessageSquare, Check, Bluetooth, Loader2, Ban } from "lucide-react";
 import { Transaction, ShopProfile } from "@/types";
@@ -95,32 +96,95 @@ export function ReceiptModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] bg-slate-900/95 backdrop-blur-md border-slate-700">
-        <div className="p-4 sm:p-5 pb-3 text-center text-white shrink-0">
+    <AppModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="sm"
+      variant="dark-header"
+      testId="receipt-modal"
+      contentClassName="border-slate-700"
+      bodyClassName="bg-slate-100 p-4 sm:p-5"
+      footerClassName="bg-white border-t border-slate-200 p-3.5 sm:p-4"
+      customHeader={
+        <div className="bg-slate-900 px-5 pt-6 sm:pt-5 pb-4 text-center text-white">
           <div
-            className={`mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full ${
+            className={`mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full ${
               isCancelled
                 ? "bg-rose-500/20 text-rose-400"
                 : "bg-emerald-500/20 text-emerald-400"
             }`}
           >
-            {isCancelled ? <Ban className="h-6 w-6" /> : <Check className="h-6 w-6" />}
+            {isCancelled ? <Ban className="h-5 w-5" /> : <Check className="h-5 w-5" />}
           </div>
-          <DialogTitle className="text-lg sm:text-xl font-bold text-white">
+          <DialogTitle className="text-base sm:text-lg font-extrabold text-white">
             {isCancelled ? "Transaksi Dibatalkan (VOID)" : "Transaksi Berhasil!"}
           </DialogTitle>
-          <p className="text-xs text-slate-300 mt-1">
+          <p className="text-xs text-slate-300 mt-0.5">
             Faktur: {transaction.invoiceNumber}
           </p>
         </div>
-
-        {/* Printable Receipt Paper Visual (Scrollable on small phones & landscape tablets) */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 bg-slate-100 flex justify-center items-start">
-          <div
-            id="printable-receipt"
-            className="w-full max-w-[320px] bg-white p-5 rounded-lg shadow-md border border-slate-200 text-slate-800 text-[12px] font-mono leading-relaxed relative"
-          >
+      }
+      footer={
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="default"
+              className="w-full gap-1.5 bg-slate-900 hover:bg-slate-800 text-xs font-bold"
+              onClick={handlePrint}
+            >
+              <Printer className="h-4 w-4" />
+              <span>Cetak Struk</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPrintingBt || !isBluetoothPrintSupported()}
+              className="w-full gap-1.5 border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 text-xs font-bold"
+              onClick={handleBluetoothPrint}
+              title={
+                isBluetoothPrintSupported()
+                  ? "Cetak langsung ke Printer Thermal Bluetooth ESC/POS"
+                  : "Web Bluetooth hanya tersedia di Chrome Android/Desktop"
+              }
+            >
+              {isPrintingBt ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Bluetooth className="h-4 w-4" />
+              )}
+              <span>Bluetooth</span>
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs font-bold"
+              onClick={handleSendWhatsApp}
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Kirim WA</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full text-xs font-bold"
+              onClick={onClose}
+            >
+              Selesai
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      {/* Printable Receipt Paper Visual — block + mx-auto menjamin scroll vertikal 100% mulus */}
+      <div
+        id="printable-receipt"
+        className="mx-auto w-full max-w-[320px] bg-white p-4 sm:p-5 rounded-xl shadow-md border border-slate-200 text-slate-800 text-[12px] font-mono leading-relaxed relative"
+      >
             {isCancelled && (
               <div className="mb-2 rounded border border-rose-300 bg-rose-50 px-2 py-1 text-center text-[10px] font-bold text-rose-700">
                 VOID / DIBATALKAN {transaction.voidReason ? `— ${transaction.voidReason}` : ""}
@@ -238,62 +302,7 @@ export function ReceiptModal({
                 </p>
               )}
             </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="p-3.5 sm:p-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-slate-200 space-y-2 shrink-0">
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="default"
-              className="w-full gap-1.5 bg-slate-900 hover:bg-slate-800 text-xs font-bold"
-              onClick={handlePrint}
-            >
-              <Printer className="h-4 w-4" />
-              <span>Cetak Struk</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPrintingBt || !isBluetoothPrintSupported()}
-              className="w-full gap-1.5 border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 text-xs font-bold"
-              onClick={handleBluetoothPrint}
-              title={
-                isBluetoothPrintSupported()
-                  ? "Cetak langsung ke Printer Thermal Bluetooth ESC/POS"
-                  : "Web Bluetooth hanya tersedia di Chrome Android/Desktop"
-              }
-            >
-              {isPrintingBt ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Bluetooth className="h-4 w-4" />
-              )}
-              <span>Bluetooth</span>
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-xs font-bold"
-              onClick={handleSendWhatsApp}
-            >
-              <MessageSquare className="h-4 w-4" />
-              <span>Kirim WA</span>
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full text-xs font-bold"
-              onClick={onClose}
-            >
-              Selesai
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </AppModal>
   );
 }

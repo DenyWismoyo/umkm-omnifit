@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
+import { DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { X, Clock, Sparkles, BookOpen, CheckCircle2, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -17,9 +18,15 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
   if (!selectedArticle) return null;
 
   return (
-    <Dialog open={!!selectedArticle} onOpenChange={() => setSelectedArticle(null)}>
-      <DialogContent className="w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-w-3xl rounded-2xl sm:rounded-3xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[88dvh] p-0 gap-0 overflow-hidden border border-slate-200/80 shadow-2xl flex flex-col bg-white">
-        <div className="shrink-0 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-6 pr-14 py-3 flex items-center justify-between">
+    <AppModal
+      open={!!selectedArticle}
+      onOpenChange={(open) => {
+        if (!open) setSelectedArticle(null);
+      }}
+      size="2xl"
+      testId="article-modal"
+      customHeader={
+        <div className="bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-6 pr-14 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
               {selectedArticle.categoryLabel}
@@ -30,8 +37,34 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
             </span>
           </div>
         </div>
+      }
+      bodyClassName="px-4 sm:px-6 py-4 space-y-3.5 text-xs"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedArticle(null)}
+            className="touch-press text-xs h-8 px-3"
+          >
+            Tutup
+          </Button>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3.5 text-xs">
+          {selectedArticle.actionLink && (
+            <Link href={selectedArticle.actionLink.href}>
+              <Button
+                size="sm"
+                className="touch-press bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1 text-xs h-8 px-3"
+              >
+                <span>{selectedArticle.actionLink.label}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          )}
+        </div>
+      }
+    >
           <DialogTitle className="text-base sm:text-lg font-black text-slate-900 leading-snug">
             {selectedArticle.title}
           </DialogTitle>
@@ -73,32 +106,6 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
           <div className="py-1">
             <AcademyMarkdownRenderer content={selectedArticle.content} />
           </div>
-        </div>
-
-        <div className="mobile-safe-bottom px-4 sm:px-6 py-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setSelectedArticle(null)}
-            className="touch-press text-xs h-8 px-3"
-          >
-            Tutup
-          </Button>
-
-          {selectedArticle.actionLink && (
-            <Link href={selectedArticle.actionLink.href}>
-              <Button
-                size="sm"
-                className="touch-press bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1 text-xs h-8 px-3"
-              >
-                <span>{selectedArticle.actionLink.label}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

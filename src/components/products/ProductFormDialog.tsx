@@ -4,13 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppFormModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
@@ -250,14 +244,39 @@ export function ProductFormDialog({
   const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-xl bg-white border-slate-200 p-0 gap-0 overflow-hidden flex flex-col max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh]">
-        <DialogHeader className="px-5 pt-5 pb-3 border-b border-slate-100 shrink-0">
-          <DialogTitle>{initialData ? "Edit Produk" : "Tambah Produk Baru"}</DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="flex flex-col flex-1 min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-4">
+    <AppFormModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      onSubmit={handleSubmit(onSubmit, onInvalid)}
+      size="lg"
+      testId="product-form-modal"
+      title={initialData ? "Edit Produk" : "Tambah Produk Baru"}
+      description="Lengkapi informasi produk, harga jual, modal, stok, varian & harga grosir."
+      bodyClassName="space-y-4"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting} className="w-full sm:w-auto">
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting || isUploadingImage}
+            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Menyimpan...
+              </>
+            ) : (
+              "Simpan Produk"
+            )}
+          </Button>
+        </div>
+      }
+    >
           {/* FOTO PRODUK */}
           <div className="flex justify-center mb-6">
             <div className="relative group">
@@ -591,25 +610,6 @@ export function ProductFormDialog({
               )}
             </div>
           </div>
-          </div>
-
-          <DialogFooter className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 shrink-0">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={isSubmitting || isUploadingImage} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Menyimpan...
-                </>
-              ) : (
-                "Simpan Produk"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    </AppFormModal>
   );
 }

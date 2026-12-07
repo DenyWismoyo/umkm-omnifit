@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -195,19 +189,20 @@ export function CashDrawerModal({
   const previewDiff = actualCash - expectedNow;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl bg-white">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-              <Wallet className="h-4 w-4" />
-            </div>
-            <span>Laci Kasir & Rekonsiliasi Shift</span>
-          </DialogTitle>
-          <DialogDescription>
-            Catat modal awal, kas masuk/keluar, dan hitung selisih uang fisik saat tutup kasir.
-          </DialogDescription>
-        </DialogHeader>
+    <AppModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      testId="cash-drawer-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <Wallet className="h-4 w-4" />
+        </div>
+      }
+      title="Laci Kasir & Rekonsiliasi Shift"
+      description="Catat modal awal, kas masuk/keluar, dan hitung selisih uang fisik saat tutup kasir."
+      bodyClassName="space-y-4"
+    >
 
         {/* Sub Tabs */}
         <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold">
@@ -542,7 +537,6 @@ export function CashDrawerModal({
             )}
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

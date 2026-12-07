@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
@@ -244,17 +237,54 @@ export function CheckoutModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] overflow-y-auto overscroll-contain">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-            <Receipt className="h-5 w-5 text-emerald-600" />
-            <span>Pembayaran Pesanan</span>
-          </DialogTitle>
-          <DialogDescription>
-            Pilih metode pembayaran dan konfirmasi transaksi.
-          </DialogDescription>
-        </DialogHeader>
+    <AppModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      size="lg"
+      testId="checkout-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <Receipt className="h-4 w-4" />
+        </div>
+      }
+      title="Pembayaran Pesanan"
+      description="Pilih metode pembayaran dan konfirmasi transaksi."
+      bodyClassName="space-y-4"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto"
+          >
+            Batal
+          </Button>
+
+          <Button
+            type="button"
+            variant="default"
+            onClick={handleCheckout}
+            disabled={isSubmitting || (paymentMethod === "cash" && isCashInsufficient)}
+            className="w-full sm:w-auto h-10 px-6 shadow-emerald-600/25 flex items-center justify-center gap-2 font-bold"
+          >
+            {isSubmitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            <span>
+              {isSubmitting
+                ? "Menyimpan Transaksi..."
+                : `Konfirmasi Bayar (${formatRupiah(totalAmount)})`}
+            </span>
+          </Button>
+        </div>
+      }
+    >
 
         {/* Ringkasan Biaya */}
         <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 flex items-center justify-between">
@@ -655,37 +685,6 @@ export function CheckoutModal({
             </div>
           )}
         </div>
-
-        <DialogFooter className="gap-2 sm:gap-0 mt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Batal
-          </Button>
-
-          <Button
-            type="button"
-            variant="default"
-            onClick={handleCheckout}
-            disabled={isSubmitting || (paymentMethod === "cash" && isCashInsufficient)}
-            className="w-full sm:w-auto h-11 px-6 shadow-emerald-600/25 flex items-center gap-2"
-          >
-            {isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            <span>
-              {isSubmitting
-                ? "Menyimpan Transaksi..."
-                : `Konfirmasi Bayar (${formatRupiah(totalAmount)})`}
-            </span>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

@@ -8,13 +8,7 @@ import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import {
   Sparkles,
   Upload,
@@ -342,31 +336,81 @@ export function BatchImportProductsDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-5xl w-[calc(100vw-1rem)] sm:w-[95vw] max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col gap-0 p-0 overflow-hidden">
-        <DialogHeader className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-            <div>
-              <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                  <Sparkles className="h-4 w-4" />
-                </span>
-                Import Batch Produk dengan AI
-              </DialogTitle>
-              <p className="text-xs text-slate-500 mt-1">
-                Baca cepat dari Foto Menu/Nota, PDF, Excel, CSV, atau daftar teks WhatsApp dalam hitungan detik.
-              </p>
-            </div>
-            <Badge
-              variant="outline"
-              className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-semibold"
-            >
-              Gemini 3.5 Flash Lite
-            </Badge>
+    <AppModal
+      open={open}
+      onOpenChange={handleClose}
+      size="full"
+      testId="batch-import-products-modal"
+      headerClassName="bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50"
+      icon={
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+          <Sparkles className="h-4 w-4" />
+        </span>
+      }
+      title="Import Batch Produk dengan AI"
+      description="Baca cepat dari Foto Menu/Nota, PDF, Excel, CSV, atau daftar teks WhatsApp dalam hitungan detik."
+      badge={
+        <Badge
+          variant="outline"
+          className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10.5px] font-semibold"
+        >
+          Gemini 3.5 Flash Lite
+        </Badge>
+      }
+      bodyClassName="space-y-4"
+      footer={
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="text-xs text-slate-500 hidden sm:block">
+            {rows.length > 0 ? (
+              <span>
+                Terpilih:{" "}
+                <strong className="text-slate-900">{selectedRows.length} produk</strong> • Total
+                nilai jual:{" "}
+                <strong className="text-emerald-700">
+                  {formatRupiah(
+                    selectedRows.reduce((acc, r) => acc + r.sellingPrice * Math.max(1, r.stock), 0)
+                  )}
+                </strong>
+              </span>
+            ) : (
+              <span>Data tidak langsung tersimpan — Anda bisa meninjau & mengedit dulu.</span>
+            )}
           </div>
-        </DialogHeader>
-
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
+          <div className="flex items-center justify-end gap-2 w-full sm:w-auto sm:ml-auto">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleClose(false)}
+              disabled={isExtracting || isSaving}
+            >
+              Tutup
+            </Button>
+            {rows.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSaveBatch}
+                disabled={isSaving || selectedRows.length === 0}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 shadow-sm"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Menyimpan...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    Simpan {selectedRows.length} Produk
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </div>
+      }
+    >
           {/* LANGKAH 1: INPUT SUMBER (Tampil penuh jika belum ada hasil, atau ringkas jika sudah diekstrak) */}
           {rows.length === 0 ? (
             <div className="space-y-4">
@@ -953,60 +997,6 @@ export function BatchImportProductsDialog({
               </div>
             </div>
           )}
-        </div>
-
-        {/* Footer */}
-        <DialogFooter className="px-4 sm:px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 flex flex-row items-center justify-between gap-2 shrink-0">
-          <div className="text-xs text-slate-500 hidden sm:block">
-            {rows.length > 0 ? (
-              <span>
-                Terpilih:{" "}
-                <strong className="text-slate-900">{selectedRows.length} produk</strong> • Total
-                nilai jual:{" "}
-                <strong className="text-emerald-700">
-                  {formatRupiah(
-                    selectedRows.reduce((acc, r) => acc + r.sellingPrice * Math.max(1, r.stock), 0)
-                  )}
-                </strong>
-              </span>
-            ) : (
-              <span>Data tidak langsung tersimpan — Anda bisa meninjau & mengedit dulu.</span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 ml-auto">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleClose(false)}
-              disabled={isExtracting || isSaving}
-            >
-              Tutup
-            </Button>
-            {rows.length > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSaveBatch}
-                disabled={isSaving || selectedRows.length === 0}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 shadow-sm"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    Simpan {selectedRows.length} Produk
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

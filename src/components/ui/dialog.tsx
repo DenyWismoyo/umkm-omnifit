@@ -64,31 +64,76 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+export interface DialogContentProps
+  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  hideCloseButton?: boolean;
+  mobileBehavior?: "sheet" | "center";
+  viewportClassName?: string;
+}
+
+/**
+ * Viewport-Bounded DialogContent (Anti-Potong Keyboard & Native Bottom-Sheet di HP).
+ * - HP (< 640px): Default menempel manis di bawah layar (sheet) dengan max-h-[92dvh] & safe-area-bottom.
+ * - Tablet & Desktop (>= 640px): Terpusat presisi tanpa transform translate(-50%, -50%) yang sering memotong header.
+ */
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 flex flex-col w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-w-lg max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] translate-x-[-50%] translate-y-[-50%] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] gap-4 border border-slate-200 bg-white p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-2xl sm:rounded-3xl",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
-        className="touch-press absolute right-3 top-3 sm:right-4 sm:top-4 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-white/85 backdrop-blur-xs text-slate-500 shadow-2xs ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 disabled:pointer-events-none"
-        aria-label="Tutup modal"
+  DialogContentProps
+>(
+  (
+    {
+      className,
+      children,
+      hideCloseButton = false,
+      mobileBehavior = "sheet",
+      viewportClassName,
+      ...props
+    },
+    ref
+  ) => (
+    <DialogPortal>
+      <DialogOverlay />
+      <div
+        className={cn(
+          "fixed inset-0 z-50 flex justify-center pointer-events-none",
+          mobileBehavior === "sheet"
+            ? "items-end sm:items-center p-0 sm:p-4 md:p-6"
+            : "items-center p-3 sm:p-4 md:p-6",
+          viewportClassName
+        )}
       >
-        <X className="h-4 w-4" />
-        <span className="sr-only">Tutup</span>
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
+        <DialogPrimitive.Content
+          ref={ref}
+          className={cn(
+            "pointer-events-auto relative flex flex-col w-full max-w-lg border border-slate-200 bg-white shadow-2xl duration-200",
+            mobileBehavior === "sheet"
+              ? "max-h-[92dvh] sm:max-h-[88dvh] rounded-t-3xl sm:rounded-3xl border-b-0 sm:border-b"
+              : "max-h-[90dvh] sm:max-h-[88dvh] rounded-2xl sm:rounded-3xl",
+            "overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]",
+            "gap-4 p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6",
+            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+            mobileBehavior === "sheet"
+              ? "data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95"
+              : "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            className
+          )}
+          {...props}
+        >
+          {children}
+          {!hideCloseButton && (
+            <DialogPrimitive.Close
+              className="touch-press absolute right-3 top-3 sm:right-4 sm:top-4 z-30 flex h-8 w-8 items-center justify-center rounded-xl bg-white/90 backdrop-blur-xs text-slate-500 shadow-xs ring-1 ring-slate-200/80 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 disabled:pointer-events-none cursor-pointer"
+              aria-label="Tutup modal"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Tutup</span>
+            </DialogPrimitive.Close>
+          )}
+        </DialogPrimitive.Content>
+      </div>
+    </DialogPortal>
+  )
+);
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({
@@ -97,7 +142,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-left pr-8",
+      "flex flex-col space-y-1 text-left pr-9 shrink-0",
       className
     )}
     {...props}
@@ -105,13 +150,27 @@ const DialogHeader = ({
 );
 DialogHeader.displayName = "DialogHeader";
 
+const DialogBody = ({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      "min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]",
+      className
+    )}
+    {...props}
+  />
+);
+DialogBody.displayName = "DialogBody";
+
 const DialogFooter = ({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-2",
+      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-2 shrink-0",
       className
     )}
     {...props}
@@ -154,6 +213,7 @@ export {
   DialogTrigger,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogFooter,
   DialogTitle,
   DialogDescription,

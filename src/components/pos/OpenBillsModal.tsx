@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -119,7 +113,7 @@ export function OpenBillsModal({
   };
 
   return (
-    <Dialog
+    <AppModal
       open={open}
       onOpenChange={(next) => {
         if (!next) {
@@ -128,17 +122,16 @@ export function OpenBillsModal({
         }
         onOpenChange(next);
       }}
+      size="md"
+      testId="open-bills-modal"
+      icon={
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+          <ClipboardList className="h-4 w-4" />
+        </div>
+      }
+      title="Open Bill (Simpan Tagihan) & Split Bill"
+      description="Simpan pesanan meja / pelanggan yang belum bayar, lalu lanjutkan atau pisah tagihan kapan saja."
     >
-      <DialogContent className="sm:max-w-lg bg-white">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ClipboardList className="h-5 w-5 text-emerald-600" />
-            <span>Open Bill (Simpan Tagihan) & Split Bill</span>
-          </DialogTitle>
-          <DialogDescription>
-            Simpan pesanan meja / pelanggan yang belum bayar, lalu lanjutkan atau pisah tagihan kapan saja.
-          </DialogDescription>
-        </DialogHeader>
 
         {splittingBill ? (
           /* MODE SPLIT BILL */
@@ -343,7 +336,6 @@ export function OpenBillsModal({
             </div>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </AppModal>
   );
 }

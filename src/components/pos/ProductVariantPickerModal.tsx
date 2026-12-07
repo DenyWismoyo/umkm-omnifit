@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Product } from "@/types";
@@ -68,18 +62,45 @@ export function ProductVariantPickerModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-white">
-        <DialogHeader>
-          <DialogTitle className="text-base font-black text-slate-900">
-            {product.name}
-          </DialogTitle>
-          <p className="text-xs text-slate-500">
-            Pilih varian, tambahan topping, atau catatan pesanan.
-          </p>
-        </DialogHeader>
-
-        <div className="space-y-4 py-1">
+    <AppModal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      testId="variant-picker-modal"
+      title={product.name}
+      description="Pilih varian, tambahan topping, atau catatan pesanan."
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            className="w-full sm:w-auto"
+          >
+            Batal
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              onConfirm({
+                quantity: qty,
+                variantName: selectedVariant?.name,
+                unitPrice: basePrice,
+                unitCost: baseCost,
+                modifiers: chosenModifiers.map((m) => ({ name: m.name, price: m.price })),
+                notes: notes.trim(),
+              });
+              onOpenChange(false);
+            }}
+            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
+          >
+            <ShoppingCart className="h-4 w-4" />
+            <span>Tambah · {formatRupiah(lineTotal)}</span>
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
           {variants.length > 0 && (
             <div className="space-y-2">
               <label className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
@@ -186,32 +207,7 @@ export function ProductVariantPickerModal({
               </button>
             </div>
           </div>
-        </div>
-
-        <DialogFooter className="pt-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Batal
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              onConfirm({
-                quantity: qty,
-                variantName: selectedVariant?.name,
-                unitPrice: basePrice,
-                unitCost: baseCost,
-                modifiers: chosenModifiers.map((m) => ({ name: m.name, price: m.price })),
-                notes: notes.trim(),
-              });
-              onOpenChange(false);
-            }}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
-          >
-            <ShoppingCart className="h-4 w-4" />
-            <span>Tambah · {formatRupiah(lineTotal)}</span>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </AppModal>
   );
 }
