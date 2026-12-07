@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { AppModal } from "@/components/shared/modal/AppModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CurrencyInput } from "@/components/shared/forms/CurrencyInput";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Banknote,
@@ -23,6 +22,7 @@ import {
   Copy,
   Settings,
   ExternalLink,
+  Delete,
 } from "lucide-react";
 import { CartItem, Customer, IndustryPack, PaymentMethod, ShopProfile, Stylist, Transaction } from "@/types";
 import { formatRupiah, generateInvoiceNumber } from "@/lib/utils";
@@ -92,6 +92,7 @@ export function CheckoutModal({
 }: CheckoutModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountPaidInput, setAmountPaidInput] = useState<string>(totalAmount.toString());
+  const [isFreshAmount, setIsFreshAmount] = useState<boolean>(true);
   const [localCustomer, setLocalCustomer] = useState<Customer | null>(selectedCustomer || null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [redeemPointsEnabled, setRedeemPointsEnabled] = useState(false);
@@ -166,8 +167,66 @@ export function CheckoutModal({
   useEffect(() => {
     if (isOpen) {
       setAmountPaidInput(effectiveTotalAmount.toString());
+      setIsFreshAmount(true);
     }
   }, [isOpen, effectiveTotalAmount]);
+
+  const handleNumpadInput = useCallback(
+    (token: string) => {
+      setAmountPaidInput((prev) => {
+        if (token === "C") {
+          setIsFreshAmount(false);
+          return "";
+        }
+        if (token === "BACK") {
+          if (isFreshAmount) {
+            setIsFreshAmount(false);
+            return "";
+          }
+          return prev.slice(0, -1);
+        }
+        const base = isFreshAmount ? "" : prev;
+        setIsFreshAmount(false);
+        const next = `${base}${token}`.replace(/^0+(?=\d)/, "");
+        // Batas aman maksimal 11 digit (Rp 99 Miliar)
+        if (next.length > 11) return prev;
+        return next;
+      });
+    },
+    [isFreshAmount]
+  );
+
+  // Dukungan keyboard fisik (Desktop/Laptop) tanpa memicu keyboard virtual HP/Tablet
+  useEffect(() => {
+    if (!isOpen || paymentMethod !== "cash" || isPickerOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handleNumpadInput(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        handleNumpadInput("BACK");
+      } else if (e.key === "Delete" || e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        handleNumpadInput("C");
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, paymentMethod, isPickerOpen, handleNumpadInput]);
 
   const numAmountPaid = Number(amountPaidInput) || 0;
   const changeAmount =
@@ -330,7 +389,7 @@ export function CheckoutModal({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      size="lg"
+      size="md"
       testId="checkout-modal"
       icon={
         <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
@@ -339,7 +398,7 @@ export function CheckoutModal({
       }
       title="Pembayaran Pesanan"
       description="Pilih metode pembayaran dan konfirmasi transaksi."
-      bodyClassName="space-y-4"
+      bodyClassName="space-y-3 p-3.5 sm:p-4"
       footer={
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <Button
@@ -378,23 +437,23 @@ export function CheckoutModal({
       }
     >
 
-        {/* Ringkasan Biaya */}
-        <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 flex items-center justify-between gap-3">
+        {/* Ringkasan Biaya (Compact agar keypad & rincian tampil bersamaan di 1 layar) */}
+        <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-2.5 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">
-              Total yang Harus Dibayar
+            <p className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+              Total Tagihan
             </p>
-            <p className="text-2xl font-black text-emerald-950">
+            <p className="text-xl sm:text-2xl font-black text-emerald-950 leading-tight">
               {formatRupiah(effectiveTotalAmount)}
             </p>
-            <p className="text-[11px] text-emerald-700">
-              {cart.reduce((a, b) => a + b.quantity, 0)} item dalam keranjang
+            <p className="text-[10.5px] text-emerald-700">
+              {cart.reduce((a, b) => a + b.quantity, 0)} item
               {pointsEarned > 0 ? ` • +${pointsEarned} Poin` : ""}
             </p>
           </div>
-          <div className="text-right text-xs text-slate-500 space-y-0.5">
+          <div className="text-right text-[11px] text-slate-600 space-y-0.5">
             <p>Subtotal: {formatRupiah(subtotal)}</p>
-            {discount > 0 && <p className="text-emerald-600">Diskon: -{formatRupiah(discount)}</p>}
+            {discount > 0 && <p className="text-emerald-700 font-semibold">Diskon: -{formatRupiah(discount)}</p>}
             {pointsDiscountAmount > 0 && (
               <p className="text-purple-700 font-semibold">
                 Tukar Poin: -{formatRupiah(pointsDiscountAmount)}
@@ -563,71 +622,99 @@ export function CheckoutModal({
               )}
             </TabsList>
 
-            {/* TAB TUNAI */}
-            <TabsContent value="cash" className="space-y-4 pt-2">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                  Jumlah Uang Tunai Diterima (Rp)
-                </label>
-                <CurrencyInput
-                  value={numAmountPaid}
-                  onChange={(val) => setAmountPaidInput(val ? String(val) : "")}
-                  className="text-lg font-bold text-slate-900 h-12"
-                  placeholder="0"
-                  autoFocus
-                />
-              </div>
-
-              {/* Preset Tombol Cepat Pecahan Uang */}
-              <div>
-                <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">
-                  Pilihan Cepat Pecahan Uang:
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {getCashPresets().map((presetVal, idx) => (
-                    <Button
-                      key={idx}
+            {/* TAB TUNAI — Built-in Compact POS Numeric Keypad (Tanpa Keyboard OS HP) */}
+            <TabsContent value="cash" className="space-y-2.5 pt-2">
+              {/* Dual Display Strip: Uang Diterima + Kembalian dalam 1 baris ringkas */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 flex items-center justify-between gap-1.5">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Uang Diterima
+                    </span>
+                    <span className="text-base sm:text-lg font-black font-mono text-slate-950 truncate block leading-tight">
+                      {formatRupiah(numAmountPaid)}
+                    </span>
+                  </div>
+                  {numAmountPaid > 0 && (
+                    <button
                       type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setAmountPaidInput(presetVal.toString())}
-                      className={`text-xs font-semibold h-9 ${
-                        numAmountPaid === presetVal
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                          : ""
-                      }`}
+                      onClick={() => handleNumpadInput("C")}
+                      title="Reset nominal (C)"
+                      className="touch-press h-7 w-7 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 flex items-center justify-center text-[11px] font-black shrink-0 cursor-pointer"
                     >
-                      {presetVal === effectiveTotalAmount ? "Uang Pas" : formatRupiah(presetVal)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Kembalian Box */}
-              <div
-                className={`rounded-xl p-3 flex items-center justify-between border ${
-                  isCashInsufficient
-                    ? "bg-rose-50 border-rose-200 text-rose-800"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-900"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  {isCashInsufficient ? (
-                    <AlertCircle className="h-5 w-5 text-rose-600" />
-                  ) : (
-                    <CheckCircle className="h-5 w-5 text-emerald-600" />
+                      C
+                    </button>
                   )}
-                  <div>
-                    <p className="text-xs font-semibold">
-                      {isCashInsufficient ? "Uang Masih Kurang" : "Kembalian"}
-                    </p>
-                    <p className="text-base font-bold">
+                </div>
+
+                <div
+                  className={`rounded-xl px-3 py-2 border flex items-center gap-2 ${
+                    isCashInsufficient
+                      ? "bg-rose-50 border-rose-200 text-rose-800"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                  }`}
+                >
+                  {isCashInsufficient ? (
+                    <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                  ) : (
+                    <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-wider block opacity-80">
+                      {isCashInsufficient ? "Kurang" : "Kembalian"}
+                    </span>
+                    <span className="text-base sm:text-lg font-black font-mono truncate block leading-tight">
                       {isCashInsufficient
-                        ? `Kurang ${formatRupiah(effectiveTotalAmount - numAmountPaid)}`
+                        ? formatRupiah(effectiveTotalAmount - numAmountPaid)
                         : formatRupiah(changeAmount)}
-                    </p>
+                    </span>
                   </div>
                 </div>
+              </div>
+
+              {/* Preset Pecahan Uang Cepat (1 Baris Compact) */}
+              <div className="grid grid-cols-4 gap-1.5">
+                {getCashPresets().map((presetVal, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setAmountPaidInput(presetVal.toString());
+                      setIsFreshAmount(true);
+                    }}
+                    className={`touch-press h-8.5 rounded-xl border text-[11px] font-extrabold transition-all truncate px-1.5 cursor-pointer ${
+                      numAmountPaid === presetVal
+                        ? "border-emerald-600 bg-emerald-600 text-white shadow-2xs"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/50"
+                    }`}
+                  >
+                    {presetVal === effectiveTotalAmount ? "Uang Pas" : formatRupiah(presetVal)}
+                  </button>
+                ))}
+              </div>
+
+              {/* In-App Tactile Numeric Keypad (Angka Saja + 000 + Hapus) */}
+              <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100/90 p-1.5 border border-slate-200/80 select-none">
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0"].map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleNumpadInput(key)}
+                    className={`touch-press h-11 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:bg-slate-50 active:bg-emerald-50 active:border-emerald-300 flex items-center justify-center font-mono font-black text-slate-900 transition-all cursor-pointer ${
+                      key === "000" ? "text-sm text-emerald-700" : "text-base"
+                    }`}
+                  >
+                    {key}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => handleNumpadInput("BACK")}
+                  aria-label="Hapus 1 digit"
+                  className="touch-press h-11 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-700 hover:bg-rose-100 active:scale-95 flex items-center justify-center transition-all cursor-pointer"
+                >
+                  <Delete className="h-4.5 w-4.5" />
+                </button>
               </div>
             </TabsContent>
 
