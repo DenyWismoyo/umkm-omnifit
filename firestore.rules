@@ -40,11 +40,12 @@ rules_version = '2';
 // 4. Collection: users/{userId}
 //    Document ID: Owner's Firebase Auth UID
 //    Fields: ShopProfile (userId, industry, shopName, ownerName, email, phoneNumber, address,
-//            receiptFooter, taxPercentage, currency, paperSize, logoUrl, bannerUrl, tagline,
-//            instagram, tiktok, brandThemePreset, brandColorPrimary, brandColorSecondary,
-//            hideWatermark, qrisImageUrl, qrisNmid, qrisMerchantName, bankName,
-//            bankAccountNumber, bankAccountName, storeCode, ownerPin, trialWelcomeSeen,
-//            onboardingCompleted, initialCashierCount, tableCount, createdAt, updatedAt)
+//            operatingHours, receiptFooter, taxPercentage, currency, paperSize, logoUrl,
+//            bannerUrl, tagline, instagram, tiktok, brandThemePreset, brandColorPrimary,
+//            brandColorSecondary, hideWatermark, qrisImageUrl, qrisNmid, qrisMerchantName,
+//            bankName, bankAccountNumber, bankAccountName, storeCode, ownerPin,
+//            trialWelcomeSeen, onboardingCompleted, initialCashierCount, tableCount,
+//            posConfig, createdAt, updatedAt)
 //    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
 //
 // 5. Subcollections under users/{userId}/:
@@ -168,6 +169,12 @@ service cloud.firestore {
         data[field] is bool;
     }
 
+    function isOptionalEnum(data, field, allowed) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] in allowed;
+    }
+
     // Supports https://, http://, and compressed data:image/* base64 fallback with DoS length cap
     function isOptionalUrlOrDataUri(data, field, maxLen) {
       return !(field in data) ||
@@ -225,16 +232,64 @@ service cloud.firestore {
         isString(data.updatedAt, 1, 64);
     }
 
+    function isValidShopPosConfig(cfg) {
+      return cfg is map &&
+        hasOnlyAllowedFields(cfg, [
+          'enabledPaymentMethods', 'taxMode', 'serviceChargePercentage', 'priceRounding',
+          'quickCashPresets', 'invoicePrefix', 'allowNegativeStock', 'requireOpenShift',
+          'soundFeedbackEnabled', 'posGridDensity', 'defaultMinStockAlert',
+          'receiptHeaderNote', 'receiptShowLogo', 'receiptShowAddress', 'receiptShowPhone',
+          'receiptShowCashier', 'receiptShowSocial', 'receiptWifiName', 'receiptWifiPassword',
+          'receiptCopies', 'autoShowReceiptModal',
+          'cashierCanDiscount', 'cashierMaxDiscountPct', 'cashierBlindCloseShift',
+          'waReceiptTemplate', 'waDebtTemplate', 'waLaundryTemplate', 'uiFontScale'
+        ]) &&
+        (!('enabledPaymentMethods' in cfg) || cfg.enabledPaymentMethods == null ||
+          (cfg.enabledPaymentMethods is list &&
+            cfg.enabledPaymentMethods.size() <= 4 &&
+            cfg.enabledPaymentMethods.toSet().hasOnly(['cash', 'qris', 'transfer', 'debt']))) &&
+        isOptionalEnum(cfg, 'taxMode', ['exclusive', 'inclusive']) &&
+        isOptionalNumber(cfg, 'serviceChargePercentage', 0, 50) &&
+        (!('priceRounding' in cfg) || cfg.priceRounding == null ||
+          (cfg.priceRounding is int && cfg.priceRounding in [0, 100, 500, 1000])) &&
+        (!('quickCashPresets' in cfg) || cfg.quickCashPresets == null ||
+          (cfg.quickCashPresets is list && cfg.quickCashPresets.size() <= 6)) &&
+        isOptionalString(cfg, 'invoicePrefix', 0, 20) &&
+        isOptionalBool(cfg, 'allowNegativeStock') &&
+        isOptionalBool(cfg, 'requireOpenShift') &&
+        isOptionalBool(cfg, 'soundFeedbackEnabled') &&
+        isOptionalEnum(cfg, 'posGridDensity', ['compact', 'normal', 'comfortable']) &&
+        isOptionalNumber(cfg, 'defaultMinStockAlert', 0, 100000) &&
+        isOptionalString(cfg, 'receiptHeaderNote', 0, 200) &&
+        isOptionalBool(cfg, 'receiptShowLogo') &&
+        isOptionalBool(cfg, 'receiptShowAddress') &&
+        isOptionalBool(cfg, 'receiptShowPhone') &&
+        isOptionalBool(cfg, 'receiptShowCashier') &&
+        isOptionalBool(cfg, 'receiptShowSocial') &&
+        isOptionalString(cfg, 'receiptWifiName', 0, 80) &&
+        isOptionalString(cfg, 'receiptWifiPassword', 0, 80) &&
+        (!('receiptCopies' in cfg) || cfg.receiptCopies == null ||
+          (cfg.receiptCopies is int && cfg.receiptCopies in [1, 2])) &&
+        isOptionalBool(cfg, 'autoShowReceiptModal') &&
+        isOptionalBool(cfg, 'cashierCanDiscount') &&
+        isOptionalNumber(cfg, 'cashierMaxDiscountPct', 0, 100) &&
+        isOptionalBool(cfg, 'cashierBlindCloseShift') &&
+        isOptionalString(cfg, 'waReceiptTemplate', 0, 2000) &&
+        isOptionalString(cfg, 'waDebtTemplate', 0, 2000) &&
+        isOptionalString(cfg, 'waLaundryTemplate', 0, 2000) &&
+        isOptionalEnum(cfg, 'uiFontScale', ['compact', 'normal', 'comfortable']);
+    }
+
     function isValidShopProfile(data, userId) {
       return hasOnlyAllowedFields(data, [
           'id', 'userId', 'industry', 'shopName', 'ownerName', 'email', 'phoneNumber',
-          'address', 'receiptFooter', 'taxPercentage', 'currency', 'paperSize',
+          'address', 'operatingHours', 'receiptFooter', 'taxPercentage', 'currency', 'paperSize',
           'logoUrl', 'bannerUrl', 'tagline', 'instagram', 'tiktok',
           'brandThemePreset', 'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
           'qrisImageUrl', 'qrisNmid', 'qrisMerchantName',
           'bankName', 'bankAccountNumber', 'bankAccountName',
           'storeCode', 'ownerPin', 'trialWelcomeSeen',
-          'onboardingCompleted', 'initialCashierCount', 'tableCount',
+          'onboardingCompleted', 'initialCashierCount', 'tableCount', 'posConfig',
           'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['userId']) &&
@@ -246,6 +301,7 @@ service cloud.firestore {
         isOptionalString(data, 'email', 0, 200) &&
         isOptionalString(data, 'phoneNumber', 0, 40) &&
         isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'operatingHours', 0, 200) &&
         isOptionalString(data, 'receiptFooter', 0, 500) &&
         isOptionalNumber(data, 'taxPercentage', 0, 100) &&
         isOptionalString(data, 'currency', 0, 10) &&
@@ -271,6 +327,7 @@ service cloud.firestore {
         isOptionalBool(data, 'onboardingCompleted') &&
         isOptionalNumber(data, 'initialCashierCount', 0, 100) &&
         isOptionalNumber(data, 'tableCount', 0, 200) &&
+        (!('posConfig' in data) || data.posConfig == null || isValidShopPosConfig(data.posConfig)) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }

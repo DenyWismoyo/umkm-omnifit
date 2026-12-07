@@ -12,10 +12,21 @@ import { NetworkStatusBanner } from "@/components/common/NetworkStatusBanner";
 import { Loader2 } from "lucide-react";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, shopProfile } = useAuth();
   const router = useRouter();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
+
+  // Sinkronkan preferensi ukuran font UI kustom milik toko
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const scale = shopProfile?.posConfig?.uiFontScale;
+    if (scale && scale !== "normal") {
+      document.documentElement.setAttribute("data-font-scale", scale);
+    } else {
+      document.documentElement.removeAttribute("data-font-scale");
+    }
+  }, [shopProfile?.posConfig?.uiFontScale]);
 
   useEffect(() => {
     if (!loading && !user) {

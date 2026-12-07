@@ -35,6 +35,11 @@ import {
   Stylist,
 } from "@/types";
 import { formatRupiah } from "@/lib/utils";
+import {
+  calculateOrderTotals,
+  getEffectivePosConfig,
+  playPosBeep,
+} from "@/lib/posConfig";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -304,11 +309,15 @@ export default function PosPage() {
 
     if (candidate) {
       e.preventDefault();
-      if (candidate.isAvailable === false || candidate.stock <= 0) {
+      if (
+        candidate.isAvailable === false ||
+        (!posConfig.allowNegativeStock && candidate.stock <= 0)
+      ) {
         toast.warning(`"${candidate.name}" sedang habis / tidak tersedia.`);
         return;
       }
       addToCart(candidate);
+      if (posConfig.soundFeedbackEnabled) playPosBeep("add");
       setSearchQuery("");
       toast.success(`+1 ${candidate.name} masuk keranjang`, { duration: 1500 });
     }
@@ -341,10 +350,36 @@ export default function PosPage() {
     return cart.reduce((acc, item) => acc + item.subtotal, 0);
   }, [cart]);
 
+  const posConfig = useMemo(() => getEffectivePosConfig(shopProfile), [shopProfile]);
+  const isCashierRole = activeRole === "cashier";
+  const canUseManualDiscount = !isCashierRole || posConfig.cashierCanDiscount;
+
   const taxRate = shopProfile?.taxPercentage || 0;
-  const taxableAmount = Math.max(0, subtotal - cartDiscount);
-  const taxAmount = (taxableAmount * taxRate) / 100;
-  const totalAmount = taxableAmount + taxAmount;
+  const orderTotals = useMemo(
+    () =>
+      calculateOrderTotals({
+        subtotal,
+        discount: cartDiscount,
+        taxPercentage: taxRate,
+        config: posConfig,
+      }),
+    [subtotal, cartDiscount, taxRate, posConfig]
+  );
+  const serviceChargeAmount = orderTotals.serviceChargeAmount;
+  const taxAmount = orderTotals.taxAmount;
+  const roundingDelta = orderTotals.roundingDelta;
+  const totalAmount = orderTotals.totalAmount;
+
+  const openCheckoutWithShiftGuard = () => {
+    if (posConfig.requireOpenShift && !activeShift) {
+      toast.warning("Wajib membuka Shift Laci Kasir terlebih dahulu sebelum memproses transaksi.");
+      setMobileCartSheetOpen(false);
+      setIsCashDrawerOpen(true);
+      return;
+    }
+    setMobileCartSheetOpen(false);
+    setIsCheckoutOpen(true);
+  };
 
 
 
@@ -626,14 +661,16 @@ export default function PosPage() {
           {/* Diskon Manual & Voucher Promo */}
           <div className="flex items-center justify-between text-slate-500">
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowDiscountInput(!showDiscountInput)}
-                className="flex items-center gap-1 text-emerald-600 hover:underline font-medium text-[11px]"
-              >
-                <Percent className="h-3 w-3" />
-                <span>{cartDiscount > 0 ? "Edit Diskon" : "+ Diskon"}</span>
-              </button>
+              {canUseManualDiscount && (
+                <button
+                  type="button"
+                  onClick={() => setShowDiscountInput(!showDiscountInput)}
+                  className="flex items-center gap-1 text-emerald-600 hover:underline font-medium text-[11px]"
+                >
+                  <Percent className="h-3 w-3" />
+                  <span>{cartDiscount > 0 ? "Edit Diskon" : "+ Diskon"}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setIsPromoModalOpen(true)}
@@ -650,7 +687,7 @@ export default function PosPage() {
             )}
           </div>
 
-          {showDiscountInput && (
+          {showDiscountInput && canUseManualDiscount && (
             <div className="flex items-center gap-2 pt-1 pb-1">
               <span className="text-[11px] text-slate-400">Rp</span>
               <Input
@@ -658,18 +695,51 @@ export default function PosPage() {
                 min="0"
                 placeholder="Nominal Diskon"
                 value={cartDiscount || ""}
-                onChange={(e) => setCartDiscount(Number(e.target.value) || 0)}
+                onChange={(e) => {
+                  const raw = Math.max(0, Number(e.target.value) || 0);
+                  if (isCashierRole && posConfig.cashierMaxDiscountPct < 100) {
+                    const maxAllowed = Math.round((subtotal * posConfig.cashierMaxDiscountPct) / 100);
+                    if (raw > maxAllowed) {
+                      toast.warning(`Batas maksimal diskon kasir ${posConfig.cashierMaxDiscountPct}% (${formatRupiah(maxAllowed)}).`);
+                      setCartDiscount(maxAllowed);
+                      return;
+                    }
+                  }
+                  setCartDiscount(raw);
+                }}
                 className="h-8 text-xs bg-white"
               />
+            </div>
+          )}
+
+          {/* Service Charge jika ada */}
+          {serviceChargeAmount > 0 && (
+            <div className="flex justify-between text-slate-500">
+              <span>Service Charge ({posConfig.serviceChargePercentage}%)</span>
+              <span className="font-semibold text-slate-800">
+                {formatRupiah(serviceChargeAmount)}
+              </span>
             </div>
           )}
 
           {/* Pajak PPN jika ada */}
           {taxRate > 0 && (
             <div className="flex justify-between text-slate-500">
-              <span>PPN ({taxRate}%)</span>
+              <span>
+                PPN ({taxRate}%{posConfig.taxMode === "inclusive" ? " incl." : ""})
+              </span>
               <span className="font-semibold text-slate-800">
                 {formatRupiah(taxAmount)}
+              </span>
+            </div>
+          )}
+
+          {/* Pembulatan jika aktif */}
+          {roundingDelta !== 0 && (
+            <div className="flex justify-between text-slate-500">
+              <span>Pembulatan</span>
+              <span className="font-semibold text-slate-700">
+                {roundingDelta > 0 ? `+${formatRupiah(roundingDelta)}` : formatRupiah(roundingDelta)}
               </span>
             </div>
           )}
@@ -687,10 +757,7 @@ export default function PosPage() {
           type="button"
           variant="default"
           disabled={cart.length === 0}
-          onClick={() => {
-            setMobileCartSheetOpen(false);
-            setIsCheckoutOpen(true);
-          }}
+          onClick={openCheckoutWithShiftGuard}
           className="touch-press w-full h-11 sm:h-12 rounded-xl text-xs sm:text-sm font-extrabold shadow-md bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2"
         >
           <Sparkles className="h-4 w-4" />
@@ -877,14 +944,23 @@ export default function PosPage() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 pb-10 lg:pb-0">
+              <div
+                className={`grid gap-2.5 sm:gap-3 pb-10 lg:pb-0 ${
+                  posConfig.posGridDensity === "compact"
+                    ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5"
+                    : posConfig.posGridDensity === "comfortable"
+                    ? "grid-cols-2 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-3"
+                    : "grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4"
+                }`}
+              >
                 {filteredProducts.map((product) => {
                   const isAvailable = product.isAvailable !== false;
-                  const isOutOfStock = product.stock <= 0 || !isAvailable;
+                  const isOutOfStock =
+                    !isAvailable || (!posConfig.allowNegativeStock && product.stock <= 0);
                   const isLowStock =
                     isAvailable &&
                     product.stock > 0 &&
-                    product.stock <= (product.minStockAlert || 5);
+                    product.stock <= (product.minStockAlert || posConfig.defaultMinStockAlert || 5);
                   const cartItem = cart.find((i) => i.product.id === product.id);
 
                   return (
@@ -908,6 +984,7 @@ export default function PosPage() {
                           setVariantPickerProduct(product);
                         } else {
                           addToCart(product);
+                          if (posConfig.soundFeedbackEnabled) playPosBeep("add");
                         }
                       }}
                       className={`touch-press group relative flex flex-col justify-between rounded-2xl p-3 transition-all text-left select-none border ${
@@ -1105,7 +1182,16 @@ export default function PosPage() {
           onSuccess={(trx, custPhone) => {
             setCompletedTransaction(trx);
             setReceiptCustomerPhone(custPhone);
-            setIsReceiptOpen(true);
+            if (posConfig.autoShowReceiptModal) {
+              setIsReceiptOpen(true);
+            } else {
+              toast.success(`Transaksi ${trx.invoiceNumber} selesai!`, {
+                action: {
+                  label: "Lihat Struk",
+                  onClick: () => setIsReceiptOpen(true),
+                },
+              });
+            }
           }}
         />
       )}

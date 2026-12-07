@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -8,10 +8,11 @@ import { useConfirm } from "@/context/ConfirmContext";
 import {
   saveShopProfile,
   createCashier,
+  updateCashier,
   deleteCashier,
-  getCashiers,
 } from "@/services/firestore";
 import { Cashier, UserRole, BrandThemePreset } from "@/types";
+import { getEffectivePosConfig, DEFAULT_POS_CONFIG } from "@/lib/posConfig";
 import { storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ import { PaymentTab } from "@/components/settings/tabs/PaymentTab";
 import { ProfileTab } from "@/components/settings/tabs/ProfileTab";
 import { StaffTab } from "@/components/settings/tabs/StaffTab";
 import { ReceiptQrTab } from "@/components/settings/tabs/ReceiptQrTab";
+import { PosOperationsTab } from "@/components/settings/tabs/PosOperationsTab";
+import { DataPreferencesTab } from "@/components/settings/tabs/DataPreferencesTab";
 import {
   Store,
   Save,
@@ -30,8 +33,29 @@ import {
   QrCode,
   Users,
   Palette,
+  SlidersHorizontal,
+  Database,
 } from "lucide-react";
 import { toast } from "sonner";
+
+type SettingsTabId =
+  | "branding"
+  | "pos_ops"
+  | "payment"
+  | "receipt_qr"
+  | "staff"
+  | "profile"
+  | "data_prefs";
+
+const VALID_TABS: SettingsTabId[] = [
+  "branding",
+  "pos_ops",
+  "payment",
+  "receipt_qr",
+  "staff",
+  "profile",
+  "data_prefs",
+];
 
 function SettingsPageContent() {
   const {
@@ -46,10 +70,12 @@ function SettingsPageContent() {
   const confirmAction = useConfirm();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeUid = storeOwnerUid || user?.uid;
-  
+  const activeUid = storeOwnerUid || user?.uid || "";
+
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingQris, setIsUploadingQris] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
   // Cashier form state
@@ -70,6 +96,7 @@ function SettingsPageContent() {
     ownerName: "",
     phoneNumber: "",
     address: "",
+    operatingHours: "",
     receiptFooter: "Terima kasih atas kunjungan Anda!",
     taxPercentage: 0,
     paperSize: "58mm" as "58mm" | "80mm",
@@ -83,9 +110,13 @@ function SettingsPageContent() {
     brandColorPrimary: "#059669",
     brandColorSecondary: "#10b981",
     tagline: "",
+    logoUrl: "",
     bannerUrl: "",
     instagram: "",
+    tiktok: "",
+    ownerPin: "",
     hideWatermark: false,
+    posConfig: { ...DEFAULT_POS_CONFIG },
   });
 
   const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>("");
@@ -97,6 +128,7 @@ function SettingsPageContent() {
         ownerName: shopProfile.ownerName || "",
         phoneNumber: shopProfile.phoneNumber || "",
         address: shopProfile.address || "",
+        operatingHours: shopProfile.operatingHours || "",
         receiptFooter: shopProfile.receiptFooter || "Terima kasih atas kunjungan Anda!",
         taxPercentage: shopProfile.taxPercentage || 0,
         paperSize: shopProfile.paperSize || "58mm",
@@ -110,9 +142,13 @@ function SettingsPageContent() {
         brandColorPrimary: shopProfile.brandColorPrimary || "#059669",
         brandColorSecondary: shopProfile.brandColorSecondary || "#10b981",
         tagline: shopProfile.tagline || "",
+        logoUrl: shopProfile.logoUrl || "",
         bannerUrl: shopProfile.bannerUrl || "",
         instagram: shopProfile.instagram || "",
+        tiktok: shopProfile.tiktok || "",
+        ownerPin: shopProfile.ownerPin || "",
         hideWatermark: !!shopProfile.hideWatermark,
+        posConfig: getEffectivePosConfig(shopProfile),
       };
       setFormData(nextData);
       setInitialFormSnapshot(JSON.stringify(nextData));
@@ -134,38 +170,63 @@ function SettingsPageContent() {
     }
   };
 
-  const handleQrisFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !activeUid) return;
+  // Generic image upload helper (Firebase Storage dengan fallback base64 terkompresi)
+  const uploadAssetFile = async (
+    file: File,
+    prefix: "qris" | "logo" | "banner",
+    field: "qrisImageUrl" | "logoUrl" | "bannerUrl",
+    setLoading: (b: boolean) => void
+  ) => {
+    if (!activeUid) return;
     if (file.size > 3 * 1024 * 1024) {
-      toast.error("Ukuran file gambar QRIS maksimal 3MB!");
+      toast.error("Ukuran gambar maksimal 3MB!");
       return;
     }
     try {
-      setIsUploadingQris(true);
-      toast.loading("Mengunggah gambar QRIS...", { id: "upload-qris" });
+      setLoading(true);
+      toast.loading(`Mengunggah ${prefix.toUpperCase()}...`, { id: `upload-${prefix}` });
       try {
         const fileExt = file.name.split(".").pop() || "png";
-        const storageRef = ref(storage, `users/${activeUid}/qris_${Date.now()}.${fileExt}`);
+        const storageRef = ref(storage, `users/${activeUid}/${prefix}_${Date.now()}.${fileExt}`);
         const snap = await uploadBytes(storageRef, file);
         const downloadUrl = await getDownloadURL(snap.ref);
-        setFormData((prev) => ({ ...prev, qrisImageUrl: downloadUrl }));
-        toast.success("Foto QRIS berhasil diunggah!", { id: "upload-qris" });
-      } catch (storageErr) {
-        console.warn("Storage upload failed, falling back to base64 encoding", storageErr);
+        setFormData((prev) => ({ ...prev, [field]: downloadUrl }));
+        toast.success(`Gambar ${prefix.toUpperCase()} berhasil diunggah!`, { id: `upload-${prefix}` });
+      } catch {
         const reader = new FileReader();
         reader.onload = (event) => {
-          const base64 = event.target?.result as string;
-          setFormData((prev) => ({ ...prev, qrisImageUrl: base64 }));
-          toast.success("Foto QRIS berhasil dimuat!", { id: "upload-qris" });
+          const base64 = String(event.target?.result || "");
+          if (base64.length > 340000) {
+            toast.error("Gambar terlalu besar untuk fallback offline. Gunakan gambar < 250KB.", {
+              id: `upload-${prefix}`,
+            });
+            return;
+          }
+          setFormData((prev) => ({ ...prev, [field]: base64 }));
+          toast.success(`Gambar ${prefix.toUpperCase()} berhasil dimuat!`, { id: `upload-${prefix}` });
         };
         reader.readAsDataURL(file);
       }
     } catch (err: any) {
-      toast.error("Gagal mengunggah QRIS: " + err.message, { id: "upload-qris" });
+      toast.error(`Gagal mengunggah ${prefix}: ` + err.message, { id: `upload-${prefix}` });
     } finally {
-      setIsUploadingQris(false);
+      setLoading(false);
     }
+  };
+
+  const handleQrisFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadAssetFile(file, "qris", "qrisImageUrl", setIsUploadingQris);
+  };
+
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadAssetFile(file, "logo", "logoUrl", setIsUploadingLogo);
+  };
+
+  const handleBannerFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadAssetFile(file, "banner", "bannerUrl", setIsUploadingBanner);
   };
 
   const handleRemoveQris = () => {
@@ -176,8 +237,14 @@ function SettingsPageContent() {
   const handleAddCashier = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeUid) return;
-    if (!newCashierName.trim()) { toast.error("Nama kasir tidak boleh kosong!"); return; }
-    if (!newCashierPin || newCashierPin.length < 4) { toast.error("PIN Kasir minimal 4 digit angka!"); return; }
+    if (!newCashierName.trim()) {
+      toast.error("Nama kasir tidak boleh kosong!");
+      return;
+    }
+    if (!newCashierPin || newCashierPin.length < 4) {
+      toast.error("PIN Kasir minimal 4 digit angka!");
+      return;
+    }
     try {
       setIsAddingCashier(true);
       await createCashier(activeUid, {
@@ -195,6 +262,17 @@ function SettingsPageContent() {
       toast.error("Gagal menambah kasir: " + err.message);
     } finally {
       setIsAddingCashier(false);
+    }
+  };
+
+  const handleUpdateCashier = async (id: string, patch: Partial<Cashier>) => {
+    if (!activeUid) return;
+    try {
+      await updateCashier(activeUid, id, patch);
+      toast.success("Data kasir berhasil diperbarui!");
+      await refreshCashiers();
+    } catch (err: any) {
+      toast.error("Gagal memperbarui kasir: " + err.message);
     }
   };
 
@@ -250,6 +328,10 @@ function SettingsPageContent() {
       toast.error("Nama toko tidak boleh kosong!");
       return;
     }
+    if (formData.ownerPin.trim() && !/^\d{4,6}$/.test(formData.ownerPin.trim())) {
+      toast.error("PIN Pemilik harus berupa 4–6 digit angka (atau kosongkan).");
+      return;
+    }
     try {
       setIsSaving(true);
       await saveShopProfile(activeUid, {
@@ -257,6 +339,7 @@ function SettingsPageContent() {
         ownerName: formData.ownerName.trim(),
         phoneNumber: formData.phoneNumber.trim(),
         address: formData.address.trim(),
+        operatingHours: formData.operatingHours.trim(),
         receiptFooter: formData.receiptFooter.trim(),
         taxPercentage: Number(formData.taxPercentage) || 0,
         paperSize: formData.paperSize,
@@ -270,14 +353,18 @@ function SettingsPageContent() {
         brandColorPrimary: formData.brandColorPrimary,
         brandColorSecondary: formData.brandColorSecondary,
         tagline: formData.tagline.trim(),
+        logoUrl: formData.logoUrl.trim(),
         bannerUrl: formData.bannerUrl.trim(),
         instagram: formData.instagram.trim(),
+        tiktok: formData.tiktok.trim(),
+        ownerPin: formData.ownerPin.trim(),
         hideWatermark: formData.hideWatermark,
+        posConfig: formData.posConfig,
         email: user?.email || "",
       });
       await refreshShopProfile();
       setInitialFormSnapshot(JSON.stringify(formData));
-      toast.success("Pengaturan profil toko, branding & metode pembayaran berhasil disimpan!");
+      toast.success("Seluruh pengaturan toko, kasir POS, struk & branding berhasil disimpan!");
     } catch (err: any) {
       toast.error("Gagal menyimpan pengaturan: " + err.message);
     } finally {
@@ -285,14 +372,11 @@ function SettingsPageContent() {
     }
   };
 
-  type SettingsTabId = "branding" | "payment" | "profile" | "staff" | "receipt_qr";
-  const VALID_TABS: SettingsTabId[] = ["branding", "payment", "profile", "staff", "receipt_qr"];
   const tabFromUrl = searchParams.get("tab") as SettingsTabId | null;
   const [activeTab, setActiveTab] = useState<SettingsTabId>(
-    tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : "branding"
+    tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : "pos_ops"
   );
 
-  // Sinkronkan activeTab saat URL ?tab= berubah (misal via tombol Back/Forward atau link ProfileDropdown)
   useEffect(() => {
     if (tabFromUrl && VALID_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) {
       setActiveTab(tabFromUrl);
@@ -312,23 +396,23 @@ function SettingsPageContent() {
     label: string;
     shortLabel: string;
     icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
-    badgeColor?: string;
     badgeCount?: number;
   }[] = [
-    { id: "branding", label: "Branding & Tema", shortLabel: "Branding", icon: Palette, badge: "PRO", badgeColor: "bg-indigo-100 text-indigo-900 border-indigo-200" },
-    { id: "payment", label: "QRIS & Pembayaran", shortLabel: "Pembayaran", icon: QrCode },
-    { id: "profile", label: "Profil & Alamat", shortLabel: "Profil", icon: Store },
-    { id: "staff", label: "Akun Kasir (Shift)", shortLabel: "Kasir", icon: Users, badgeCount: cashiers.length },
-    { id: "receipt_qr", label: "Struk & QR Meja", shortLabel: "Struk & QR", icon: Printer },
+    { id: "pos_ops", label: "Operasional POS", shortLabel: "Kasir POS", icon: SlidersHorizontal },
+    { id: "receipt_qr", label: "Struk & Printer", shortLabel: "Struk", icon: Printer },
+    { id: "payment", label: "QRIS & Rekening", shortLabel: "Bayar", icon: QrCode },
+    { id: "staff", label: "Staf & Keamanan", shortLabel: "Staf", icon: Users, badgeCount: cashiers.length },
+    { id: "branding", label: "Branding & Logo", shortLabel: "Branding", icon: Palette },
+    { id: "profile", label: "Profil & Jam Buka", shortLabel: "Profil", icon: Store },
+    { id: "data_prefs", label: "Data, WA & UI", shortLabel: "Data & WA", icon: Database },
   ];
 
   return (
     <DashboardLayout>
-      <div className="space-y-5 max-w-4xl pb-12">
+      <div className="space-y-5 max-w-5xl pb-16">
         <PageHeader
-          title="Pengaturan Toko & Kasir"
-          description="Kelola kustomisasi merek, barcode QRIS, akun kasir shift, dan format struk printer."
+          title="Pengaturan & Kustomisasi Toko"
+          description="Sesuaikan operasional kasir POS, struk thermal, metode pembayaran, hak akses kasir, branding, dan backup data."
           actions={
             <Button
               type="button"
@@ -343,6 +427,7 @@ function SettingsPageContent() {
           }
         />
 
+        {/* Scrollable 7-Tab Navigation Bar */}
         <div className="flex items-center p-1.5 bg-slate-100/90 border border-slate-200/90 rounded-2xl gap-1 overflow-x-auto no-scrollbar shadow-2xs">
           {SETTING_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -352,38 +437,52 @@ function SettingsPageContent() {
                 key={tab.id}
                 type="button"
                 onClick={() => handleSelectTab(tab.id)}
-                className={`touch-press flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs font-bold transition-all shrink-0 sm:flex-1 ${
+                className={`touch-press flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   isActive
                     ? "bg-white text-slate-950 shadow-xs border border-slate-200/80 font-black ring-1 ring-black/5"
                     : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? "text-emerald-600" : "text-slate-400"}`} />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="inline sm:hidden">{tab.shortLabel}</span>
-                {tab.badge && <span className={`text-[9px] font-black px-1.5 py-0.2 rounded-md border ${tab.badgeColor}`}>{tab.badge}</span>}
-                {typeof tab.badgeCount === "number" && <span className="text-[10px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full">{tab.badgeCount}</span>}
+                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-emerald-600" : "text-slate-400"}`} />
+                <span className="hidden md:inline">{tab.label}</span>
+                <span className="inline md:hidden">{tab.shortLabel}</span>
+                {typeof tab.badgeCount === "number" && (
+                  <span className="text-[10px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full">
+                    {tab.badgeCount}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        <form onSubmit={handleSave} className="space-y-6">
-          {activeTab === "branding" && (
-            <div className="animate-in fade-in duration-200 space-y-6">
-              <WhiteLabelSettingsCard formData={formData} onChange={(fields) => setFormData((prev) => ({ ...prev, ...fields }))} />
-            </div>
+        <form onSubmit={handleSave} className="space-y-5">
+          {activeTab === "pos_ops" && (
+            <PosOperationsTab formData={formData} setFormData={setFormData} />
+          )}
+          {activeTab === "receipt_qr" && (
+            <ReceiptQrTab
+              formData={formData}
+              setFormData={setFormData}
+              shopProfile={shopProfile}
+              setIsQrModalOpen={setIsQrModalOpen}
+            />
           )}
           {activeTab === "payment" && (
-            <PaymentTab formData={formData} setFormData={setFormData} handleQrisFileChange={handleQrisFileChange} handleRemoveQris={handleRemoveQris} isUploadingQris={isUploadingQris} />
-          )}
-          {activeTab === "profile" && (
-            <ProfileTab formData={formData} setFormData={setFormData} />
+            <PaymentTab
+              formData={formData}
+              setFormData={setFormData}
+              handleQrisFileChange={handleQrisFileChange}
+              handleRemoveQris={handleRemoveQris}
+              isUploadingQris={isUploadingQris}
+            />
           )}
           {activeTab === "staff" && (
             <StaffTab
               cashiers={cashiers}
               shopProfile={shopProfile}
+              formData={formData}
+              setFormData={setFormData}
               handleCopyStoreCode={handleCopyStoreCode}
               isCopiedCode={isCopiedCode}
               showCustomCodeInput={showCustomCodeInput}
@@ -399,30 +498,61 @@ function SettingsPageContent() {
               newCashierRole={newCashierRole}
               setNewCashierRole={setNewCashierRole}
               handleAddCashier={handleAddCashier}
+              handleUpdateCashier={handleUpdateCashier}
               isAddingCashier={isAddingCashier}
               showPins={showPins}
               toggleShowPin={toggleShowPin}
               handleDeleteCashier={handleDeleteCashier}
             />
           )}
-          {activeTab === "receipt_qr" && (
-            <ReceiptQrTab formData={formData} setFormData={setFormData} shopProfile={shopProfile} setIsQrModalOpen={setIsQrModalOpen} />
+          {activeTab === "branding" && (
+            <div className="animate-in fade-in duration-200">
+              <WhiteLabelSettingsCard
+                formData={formData}
+                onChange={(fields) => setFormData((prev) => ({ ...prev, ...fields }))}
+                onUploadLogo={handleLogoFileChange}
+                onUploadBanner={handleBannerFileChange}
+                isUploadingLogo={isUploadingLogo}
+                isUploadingBanner={isUploadingBanner}
+              />
+            </div>
+          )}
+          {activeTab === "profile" && (
+            <ProfileTab formData={formData} setFormData={setFormData} />
+          )}
+          {activeTab === "data_prefs" && (
+            <DataPreferencesTab
+              activeUid={activeUid}
+              shopName={formData.shopName}
+              formData={formData}
+              setFormData={setFormData}
+            />
           )}
 
           <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/60 to-teal-50/60 p-4 text-xs space-y-1.5">
             <div className="flex items-center gap-2 font-bold text-emerald-950">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>Keamanan & Isolasi Data Multi-Tenant</span>
+              <span>Keamanan &amp; Isolasi Data Multi-Tenant</span>
             </div>
             <p className="text-slate-600 leading-relaxed">
-              Akun Anda terhubung dengan Google UID: <code className="font-mono bg-white px-1 py-0.5 rounded border border-emerald-200 text-[11px] text-emerald-800">{user?.uid}</code>.
-              Semua data profil toko, file QRIS, produk, transaksi, pengeluaran, dan kasbon terisolasi aman untuk toko Anda sendiri.
+              Akun terhubung dengan UID:{" "}
+              <code className="font-mono bg-white px-1 py-0.5 rounded border border-emerald-200 text-[11px] text-emerald-800">
+                {user?.uid}
+              </code>
+              . Semua profil, konfigurasi POS, QRIS, transaksi, dan kasbon tersimpan terisolasi aman di cloud.
             </p>
           </div>
 
-          <div className="flex items-center justify-between pt-2">
-            <span className="text-xs text-slate-400 italic hidden sm:block">Perubahan pada tab aktif akan tersimpan saat Anda menekan tombol di samping ➡️</span>
-            <Button type="submit" disabled={isSaving} size="lg" className="gap-2 shadow-md shadow-emerald-600/20 px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold w-full sm:w-auto">
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-xs text-slate-400 italic hidden sm:block">
+              Tekan tombol di kanan untuk menyimpan perubahan seluruh tab ➡️
+            </span>
+            <Button
+              type="submit"
+              disabled={isSaving}
+              size="lg"
+              className="gap-2 shadow-md shadow-emerald-600/20 px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold w-full sm:w-auto"
+            >
               <Save className="h-4 w-4" />
               <span>{isSaving ? "Menyimpan..." : "Simpan Semua Pengaturan"}</span>
             </Button>
@@ -477,7 +607,7 @@ export default function SettingsPage() {
     <React.Suspense
       fallback={
         <DashboardLayout>
-          <div className="space-y-4 max-w-4xl">
+          <div className="space-y-4 max-w-5xl">
             <div className="h-10 w-64 skeleton rounded-xl" />
             <div className="h-12 w-full skeleton rounded-2xl" />
             <div className="h-72 w-full skeleton rounded-2xl" />

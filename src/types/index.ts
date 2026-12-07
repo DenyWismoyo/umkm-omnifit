@@ -7,6 +7,42 @@ export type BrandThemePreset =
   | "midnight"
   | "custom";
 
+export interface ShopPosConfig {
+  // Paket 1: Operasional Kasir POS
+  enabledPaymentMethods?: PaymentMethod[];
+  taxMode?: "exclusive" | "inclusive";
+  serviceChargePercentage?: number;
+  priceRounding?: 0 | 100 | 500 | 1000;
+  quickCashPresets?: number[];
+  invoicePrefix?: string;
+  allowNegativeStock?: boolean;
+  requireOpenShift?: boolean;
+  soundFeedbackEnabled?: boolean;
+  posGridDensity?: "compact" | "normal" | "comfortable";
+  defaultMinStockAlert?: number;
+
+  // Paket 2: Struk Thermal & Printer
+  receiptHeaderNote?: string;
+  receiptShowLogo?: boolean;
+  receiptShowAddress?: boolean;
+  receiptShowPhone?: boolean;
+  receiptShowCashier?: boolean;
+  receiptShowSocial?: boolean;
+  receiptWifiName?: string;
+  receiptWifiPassword?: string;
+  receiptCopies?: 1 | 2;
+  autoShowReceiptModal?: boolean;
+
+  // Paket 3: Kontrol Staf Kasir, Template WA & Preferensi UI
+  cashierCanDiscount?: boolean;
+  cashierMaxDiscountPct?: number;
+  cashierBlindCloseShift?: boolean;
+  waReceiptTemplate?: string;
+  waDebtTemplate?: string;
+  waLaundryTemplate?: string;
+  uiFontScale?: "compact" | "normal" | "comfortable";
+}
+
 export interface ShopProfile {
   id?: string;
   userId: string;
@@ -16,6 +52,7 @@ export interface ShopProfile {
   email: string;
   phoneNumber?: string;
   address?: string;
+  operatingHours?: string;
   receiptFooter?: string;
   taxPercentage?: number; // e.g. 0, 10, 11%
   currency?: string; // default: IDR
@@ -41,6 +78,7 @@ export interface ShopProfile {
   onboardingCompleted?: boolean;
   initialCashierCount?: number;
   tableCount?: number;
+  posConfig?: ShopPosConfig;
   createdAt?: string;
   updatedAt?: string;
 }

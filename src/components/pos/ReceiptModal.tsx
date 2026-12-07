@@ -8,6 +8,11 @@ import { Printer, MessageSquare, Check, Bluetooth, Loader2, Ban } from "lucide-r
 import { Transaction, ShopProfile } from "@/types";
 import { formatRupiah } from "@/lib/utils";
 import {
+  DEFAULT_WA_RECEIPT_TEMPLATE,
+  getEffectivePosConfig,
+  renderWaTemplate,
+} from "@/lib/posConfig";
+import {
   isBluetoothPrintSupported,
   printReceiptBluetooth,
 } from "@/lib/bluetoothPrinter";
@@ -33,6 +38,7 @@ export function ReceiptModal({
   if (!transaction) return null;
 
   const isCancelled = transaction.status === "cancelled";
+  const posConfig = getEffectivePosConfig(shopProfile);
 
   const handlePrint = () => {
     window.print();
@@ -64,25 +70,30 @@ export function ReceiptModal({
       })
       .join("\n");
 
-    const message =
-      `*${shopProfile?.shopName || "STRUK PENJUALAN"}*\n` +
-      (isCancelled ? `*[TRANSAKSI DIBATALKAN / VOID]*\n` : "") +
-      `No. Faktur: ${transaction.invoiceNumber}\n` +
-      `Tanggal: ${new Date(transaction.date).toLocaleString("id-ID")}\n` +
-      `Kasir: ${transaction.cashierName || shopProfile?.ownerName || "Kasir"}\n` +
-      `--------------------------------\n` +
-      `${itemsText}\n` +
-      `--------------------------------\n` +
-      `Subtotal: ${formatRupiah(transaction.subtotal)}\n` +
+    const extraLines =
       (transaction.discount > 0 ? `Diskon: -${formatRupiah(transaction.discount)}\n` : "") +
       (transaction.taxAmount > 0
         ? `Pajak (${transaction.taxRate}%): ${formatRupiah(transaction.taxAmount)}\n`
-        : "") +
-      `*TOTAL: ${formatRupiah(transaction.totalAmount)}*\n` +
-      `Metode: ${transaction.paymentMethod.toUpperCase()}\n` +
-      `Bayar: ${formatRupiah(transaction.amountPaid)}\n` +
-      `Kembalian: ${formatRupiah(transaction.changeAmount)}\n\n` +
-      `${shopProfile?.receiptFooter || "Terima kasih atas kunjungan Anda!"}`;
+        : "");
+
+    const rawTemplate = posConfig.waReceiptTemplate.trim() || DEFAULT_WA_RECEIPT_TEMPLATE;
+    const message =
+      (isCancelled ? `*[TRANSAKSI DIBATALKAN / VOID]*\n` : "") +
+      renderWaTemplate(rawTemplate, {
+        nama_toko: shopProfile?.shopName || "STRUK PENJUALAN",
+        nama_pelanggan: transaction.customerName || "Pelanggan",
+        faktur: transaction.invoiceNumber,
+        tanggal: new Date(transaction.date).toLocaleString("id-ID"),
+        kasir: transaction.cashierName || shopProfile?.ownerName || "Kasir",
+        daftar_item: itemsText,
+        subtotal: formatRupiah(transaction.subtotal),
+        rincian_tambahan: extraLines,
+        total: formatRupiah(transaction.totalAmount),
+        metode: transaction.paymentMethod.toUpperCase(),
+        bayar: formatRupiah(transaction.amountPaid),
+        kembalian: formatRupiah(transaction.changeAmount),
+        footer: shopProfile?.receiptFooter || "Terima kasih atas kunjungan Anda!",
+      });
 
     const cleanPhone = (customerPhone || "").replace(/\D/g, "");
     const formattedPhone = cleanPhone.startsWith("0")
@@ -193,13 +204,23 @@ export function ReceiptModal({
 
             {/* Store Header */}
             <div className="text-center pb-3 border-b border-dashed border-slate-300">
+              {posConfig.receiptShowLogo && shopProfile?.logoUrl && (
+                <img
+                  src={shopProfile.logoUrl}
+                  alt={shopProfile.shopName || "Logo"}
+                  className="h-12 w-12 object-contain mx-auto mb-1.5 rounded"
+                />
+              )}
               <h3 className="font-bold text-sm tracking-wider text-slate-950 uppercase">
                 {shopProfile?.shopName || "TOKO UMKM"}
               </h3>
-              {shopProfile?.address && (
+              {posConfig.receiptHeaderNote && (
+                <p className="text-[10.5px] text-slate-600 mt-0.5">{posConfig.receiptHeaderNote}</p>
+              )}
+              {posConfig.receiptShowAddress && shopProfile?.address && (
                 <p className="text-[11px] text-slate-600 mt-0.5">{shopProfile.address}</p>
               )}
-              {shopProfile?.phoneNumber && (
+              {posConfig.receiptShowPhone && shopProfile?.phoneNumber && (
                 <p className="text-[11px] text-slate-600">Telp: {shopProfile.phoneNumber}</p>
               )}
             </div>
@@ -210,15 +231,17 @@ export function ReceiptModal({
                 <span>No: {transaction.invoiceNumber}</span>
                 <span>{new Date(transaction.date).toLocaleDateString("id-ID")}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Kasir: {transaction.cashierName || shopProfile?.ownerName || "Kasir"}</span>
-                <span>
-                  {new Date(transaction.date).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-              </div>
+              {posConfig.receiptShowCashier && (
+                <div className="flex justify-between">
+                  <span>Kasir: {transaction.cashierName || shopProfile?.ownerName || "Kasir"}</span>
+                  <span>
+                    {new Date(transaction.date).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+              )}
               {transaction.customerName && (
                 <div className="flex justify-between font-semibold text-slate-900">
                   <span>Pelanggan:</span>
@@ -294,8 +317,19 @@ export function ReceiptModal({
             </div>
 
             {/* Receipt Footer */}
-            <div className="text-center pt-3 text-[10px] text-slate-500 italic">
-              <p>{shopProfile?.receiptFooter || "Terima kasih telah berbelanja!"}</p>
+            <div className="text-center pt-3 text-[10px] text-slate-500 space-y-1">
+              {posConfig.receiptWifiName && (
+                <p className="font-semibold text-slate-700">
+                  Wi-Fi: {posConfig.receiptWifiName}
+                  {posConfig.receiptWifiPassword ? ` • Pass: ${posConfig.receiptWifiPassword}` : ""}
+                </p>
+              )}
+              {posConfig.receiptShowSocial && (shopProfile?.instagram || shopProfile?.tiktok) && (
+                <p className="text-[9.5px] text-slate-600">
+                  {[shopProfile.instagram, shopProfile.tiktok].filter(Boolean).join(" • ")}
+                </p>
+              )}
+              <p className="italic">{shopProfile?.receiptFooter || "Terima kasih telah berbelanja!"}</p>
               {!shopProfile?.hideWatermark && (
                 <p className="mt-0.5 text-[9px] not-italic text-slate-400">
                   Powered by POS UMKM Pro

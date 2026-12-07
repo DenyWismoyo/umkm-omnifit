@@ -14,6 +14,7 @@ import {
   getShifts,
 } from "@/services/firestore";
 import { formatRupiah } from "@/lib/utils";
+import { getEffectivePosConfig } from "@/lib/posConfig";
 import {
   printShiftSummaryBluetooth,
   isBluetoothPrintSupported,
@@ -187,6 +188,8 @@ export function CashDrawerModal({
       (activeShift.cashOutTotal || 0)
     : 0;
   const previewDiff = actualCash - expectedNow;
+  const posConfig = getEffectivePosConfig(shopProfile);
+  const isBlindClose = role === "cashier" && posConfig.cashierBlindCloseShift;
 
   return (
     <AppModal
@@ -221,7 +224,7 @@ export function CashDrawerModal({
             <button
               type="button"
               onClick={() => {
-                setActualCash(expectedNow);
+                setActualCash(isBlindClose ? 0 : expectedNow);
                 setTab("close");
               }}
               className={`flex-1 rounded-lg py-2 transition-all ${
@@ -424,19 +427,28 @@ export function CashDrawerModal({
         ) : tab === "close" && activeShift ? (
           /* FORM TUTUP SHIFT & HITUNG SELISIH */
           <form onSubmit={handleCloseShift} className="space-y-4">
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Modal Awal + Jual Tunai + Kas Masuk - Kas Keluar</span>
+            {isBlindClose ? (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-950 space-y-1">
+                <p className="font-extrabold">Mode Blind Close Shift Aktif</p>
+                <p className="text-[11px] text-amber-800 leading-relaxed">
+                  Hitung seluruh uang tunai fisik di laci kasir lalu masukkan jumlah sebenarnya di bawah. Selisih kas akan tercatat otomatis untuk rekap Pemilik Toko.
+                </p>
               </div>
-              <div className="flex justify-between font-black text-slate-900 text-sm pt-1 border-t border-slate-200">
-                <span>Ekspektasi Uang di Laci:</span>
-                <span className="text-emerald-700">{formatRupiah(expectedNow)}</span>
+            ) : (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Modal Awal + Jual Tunai + Kas Masuk - Kas Keluar</span>
+                </div>
+                <div className="flex justify-between font-black text-slate-900 text-sm pt-1 border-t border-slate-200">
+                  <span>Ekspektasi Uang di Laci:</span>
+                  <span className="text-emerald-700">{formatRupiah(expectedNow)}</span>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">
-                Hitung & Masukkan Uang Fisik Aktual di Laci (Rp) *
+                Hitung &amp; Masukkan Uang Fisik Aktual di Laci (Rp) *
               </label>
               <CurrencyInput
                 value={actualCash}
@@ -445,6 +457,7 @@ export function CashDrawerModal({
               />
             </div>
 
+            {!isBlindClose && (
             <div
               className={`rounded-xl border p-3 flex items-center justify-between text-xs font-bold ${
                 previewDiff === 0
@@ -468,6 +481,7 @@ export function CashDrawerModal({
                   : `${previewDiff > 0 ? "+" : ""}${formatRupiah(previewDiff)}`}
               </span>
             </div>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">Catatan Tutup Shift</label>

@@ -11,6 +11,11 @@ import {
 } from "@/services/firestore";
 import { Customer, DebtPayment } from "@/types";
 import { formatRupiah } from "@/lib/utils";
+import {
+  DEFAULT_WA_DEBT_TEMPLATE,
+  getEffectivePosConfig,
+  renderWaTemplate,
+} from "@/lib/posConfig";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -35,8 +40,9 @@ import {
 } from "@/components/debts/DebtModals";
 
 export default function DebtsPage() {
-  const { user, storeOwnerUid } = useAuth();
+  const { user, storeOwnerUid, shopProfile } = useAuth();
   const activeUid = storeOwnerUid || user?.uid;
+  const posConfig = useMemo(() => getEffectivePosConfig(shopProfile), [shopProfile]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [payments, setPayments] = useState<DebtPayment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,7 +126,13 @@ export default function DebtsPage() {
     }
     let phone = cust.phone.replace(/[^0-9]/g, "");
     if (phone.startsWith("0")) phone = "62" + phone.slice(1);
-    const message = `Halo Kak ${cust.name}, ini pengingat ramah dari toko kami mengenai catatan kasbon/piutang sebesar *${formatRupiah(cust.totalDebt)}*. Mohon konfirmasi untuk waktu pelunasannya ya. Terima kasih banyak!`;
+    const template = posConfig.waDebtTemplate?.trim() || DEFAULT_WA_DEBT_TEMPLATE;
+    const message = renderWaTemplate(template, {
+      nama_pelanggan: cust.name,
+      nama_toko: shopProfile?.shopName || "Toko Kami",
+      total: formatRupiah(cust.totalDebt),
+      faktur: "-",
+    });
     const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
     window.open(url, "_blank");
   };

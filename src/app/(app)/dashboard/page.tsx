@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getDashboardData, getTransactions, getProducts } from "@/services/firestore";
 import { DashboardSummary, Transaction, Product } from "@/types";
 import { formatRupiah } from "@/lib/utils";
+import { getEffectivePosConfig } from "@/lib/posConfig";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -62,8 +63,9 @@ export default function DashboardPage() {
         ]);
         setSummary(dashData);
         setRecentTransactions(trxs);
+        const defaultMinStock = getEffectivePosConfig(shopProfile).defaultMinStockAlert;
         setLowStockProducts(
-          prods.filter((p) => p.stock <= (p.minStockAlert || 5)).slice(0, 6)
+          prods.filter((p) => p.stock <= (p.minStockAlert ?? defaultMinStock)).slice(0, 6)
         );
       } catch (err) {
         console.error(err);

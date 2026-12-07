@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { CartItem, Customer, IndustryPack, PaymentMethod, ShopProfile, Stylist, Transaction } from "@/types";
 import { formatRupiah, generateInvoiceNumber } from "@/lib/utils";
+import { getEffectivePosConfig, playPosBeep } from "@/lib/posConfig";
 import confetti from "canvas-confetti";
 import { toast } from "sonner";
 import { createCustomer } from "@/services/firestore";
@@ -80,34 +81,38 @@ export function CheckoutModal({
   const [notes, setNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const posConfig = getEffectivePosConfig(shopProfile);
+  const enabledMethods = posConfig.enabledPaymentMethods;
+
   useEffect(() => {
     if (isOpen) {
       setAmountPaidInput(totalAmount.toString());
-      setPaymentMethod("cash");
+      setPaymentMethod(enabledMethods[0] || "cash");
       setSelectedCustomerId("");
       setSelectedStylistId("");
       setIsAddingNewCustomer(false);
       setNotes("");
     }
-  }, [isOpen, totalAmount]);
+  }, [isOpen, totalAmount, enabledMethods]);
 
   const numAmountPaid = Number(amountPaidInput) || 0;
   const changeAmount = paymentMethod === "cash" ? Math.max(0, numAmountPaid - totalAmount) : 0;
   const isCashInsufficient = paymentMethod === "cash" && numAmountPaid < totalAmount;
 
-  // Preset pecahan uang tunai
+  // Preset pecahan uang tunai (menggunakan kustomisasi Pengaturan Operasional POS)
   const getCashPresets = () => {
-    const presets = [totalAmount]; // Uang Pas
-    const next10k = Math.ceil(totalAmount / 10000) * 10000;
-    const next20k = Math.ceil(totalAmount / 20000) * 20000;
-    const next50k = Math.ceil(totalAmount / 50000) * 50000;
-    const next100k = Math.ceil(totalAmount / 100000) * 100000;
-
-    if (!presets.includes(next10k) && next10k > totalAmount) presets.push(next10k);
-    if (!presets.includes(next20k) && next20k > totalAmount) presets.push(next20k);
-    if (!presets.includes(next50k) && next50k > totalAmount) presets.push(next50k);
-    if (!presets.includes(next100k) && next100k > totalAmount) presets.push(next100k);
-
+    const presets: number[] = [totalAmount]; // Uang Pas
+    for (const customVal of posConfig.quickCashPresets) {
+      if (customVal > totalAmount && !presets.includes(customVal)) {
+        presets.push(customVal);
+      }
+    }
+    for (const step of [10000, 20000, 50000, 100000]) {
+      const nextRounded = Math.ceil(totalAmount / step) * step;
+      if (nextRounded > totalAmount && !presets.includes(nextRounded)) {
+        presets.push(nextRounded);
+      }
+    }
     return presets.slice(0, 4);
   };
 
@@ -171,7 +176,7 @@ export function CheckoutModal({
       }
 
       const trxPayload: Omit<Transaction, "id"> = {
-        invoiceNumber: generateInvoiceNumber("POS"),
+        invoiceNumber: generateInvoiceNumber(posConfig.invoicePrefix || "INV"),
         date: new Date().toISOString(),
         items: cart.map((it) => ({
           productId: it.product.id,
@@ -224,6 +229,10 @@ export function CheckoutModal({
           colors: ["#10b981", "#06b6d4", "#3b82f6", "#f59e0b"],
         });
       } catch (e) {}
+
+      if (posConfig.soundFeedbackEnabled) {
+        playPosBeep("success");
+      }
 
       toast.success("Transaksi berhasil diproses!");
       onSuccess(savedTrx, resolvedCustomerPhone);
@@ -313,35 +322,53 @@ export function CheckoutModal({
             onValueChange={(val) => setPaymentMethod(val as PaymentMethod)}
             className="w-full"
           >
-            <TabsList className="grid grid-cols-4 w-full h-12 rounded-xl bg-slate-100 p-1">
-              <TabsTrigger
-                value="cash"
-                className="flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <Banknote className="h-4 w-4 text-emerald-600" />
-                <span>Tunai</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="qris"
-                className="flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <QrCode className="h-4 w-4 text-teal-600" />
-                <span>QRIS</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="transfer"
-                className="flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <CreditCard className="h-4 w-4 text-blue-600" />
-                <span>Transfer</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="debt"
-                className="flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <UserCheck className="h-4 w-4 text-amber-600" />
-                <span>Kasbon</span>
-              </TabsTrigger>
+            <TabsList
+              className={`grid w-full h-11 rounded-xl bg-slate-100 p-1 ${
+                enabledMethods.length === 1
+                  ? "grid-cols-1"
+                  : enabledMethods.length === 2
+                  ? "grid-cols-2"
+                  : enabledMethods.length === 3
+                  ? "grid-cols-3"
+                  : "grid-cols-4"
+              }`}
+            >
+              {enabledMethods.includes("cash") && (
+                <TabsTrigger
+                  value="cash"
+                  className="flex items-center gap-1.5 text-xs font-semibold"
+                >
+                  <Banknote className="h-4 w-4 text-emerald-600" />
+                  <span>Tunai</span>
+                </TabsTrigger>
+              )}
+              {enabledMethods.includes("qris") && (
+                <TabsTrigger
+                  value="qris"
+                  className="flex items-center gap-1.5 text-xs font-semibold"
+                >
+                  <QrCode className="h-4 w-4 text-teal-600" />
+                  <span>QRIS</span>
+                </TabsTrigger>
+              )}
+              {enabledMethods.includes("transfer") && (
+                <TabsTrigger
+                  value="transfer"
+                  className="flex items-center gap-1.5 text-xs font-semibold"
+                >
+                  <CreditCard className="h-4 w-4 text-blue-600" />
+                  <span>Transfer</span>
+                </TabsTrigger>
+              )}
+              {enabledMethods.includes("debt") && (
+                <TabsTrigger
+                  value="debt"
+                  className="flex items-center gap-1.5 text-xs font-semibold"
+                >
+                  <UserCheck className="h-4 w-4 text-amber-600" />
+                  <span>Kasbon</span>
+                </TabsTrigger>
+              )}
             </TabsList>
 
             {/* TAB TUNAI */}

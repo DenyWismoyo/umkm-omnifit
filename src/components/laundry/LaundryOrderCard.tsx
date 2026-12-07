@@ -3,6 +3,8 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { LaundryOrder } from "@/types";
+import { useAuth } from "@/context/AuthContext";
+import { getEffectivePosConfig, renderWaTemplate } from "@/lib/posConfig";
 import { Button } from "@/components/ui/button";
 import { formatRupiah } from "@/lib/utils";
 import { Shirt, CheckCircle2, ShoppingCart, MessageSquare } from "lucide-react";
@@ -29,6 +31,8 @@ export function LaundryOrderCard({
   shopName,
 }: LaundryOrderCardProps) {
   const router = useRouter();
+  const { shopProfile } = useAuth();
+  const posConfig = getEffectivePosConfig(shopProfile);
 
   const handleSendWhatsApp = () => {
     const origin =
@@ -37,17 +41,25 @@ export function LaundryOrderCard({
       ? `${origin}/track/${encodeURIComponent(storeCode)}/${encodeURIComponent(order.orderNumber)}`
       : "";
     const statusText = STATUS_LABELS[order.status] || order.status;
+    const customTemplate = posConfig.waLaundryTemplate?.trim();
     const msg =
-      `Halo *${order.customerName}* 👋\n` +
-      `Update cucian Anda di *${shopName || "Laundry Kami"}*:\n\n` +
-      `• No. Nota: *#${order.orderNumber}*\n` +
-      `• Layanan: ${order.serviceType.toUpperCase()} (${
-        order.serviceType === "kiloan" ? `${order.weightKg || 1} Kg` : `${order.totalItems || 1} Pcs`
-      })\n` +
-      `• Status: *${statusText}*\n` +
-      `• Total Tagihan: *${formatRupiah(order.totalAmount)}*\n` +
-      (trackUrl ? `\nPantau status real-time di:\n${trackUrl}\n` : "") +
-      `\nTerima kasih telah mempercayakan cucian Anda kepada kami!`;
+      customTemplate && order.status === "ready"
+        ? renderWaTemplate(customTemplate, {
+            nama_pelanggan: order.customerName,
+            nama_toko: shopName || shopProfile?.shopName || "Laundry Kami",
+            faktur: `#${order.orderNumber}`,
+            total: formatRupiah(order.totalAmount),
+          }) + (trackUrl ? `\n\nPantau status di:\n${trackUrl}` : "")
+        : `Halo *${order.customerName}* 👋\n` +
+          `Update cucian Anda di *${shopName || "Laundry Kami"}*:\n\n` +
+          `• No. Nota: *#${order.orderNumber}*\n` +
+          `• Layanan: ${order.serviceType.toUpperCase()} (${
+            order.serviceType === "kiloan" ? `${order.weightKg || 1} Kg` : `${order.totalItems || 1} Pcs`
+          })\n` +
+          `• Status: *${statusText}*\n` +
+          `• Total Tagihan: *${formatRupiah(order.totalAmount)}*\n` +
+          (trackUrl ? `\nPantau status real-time di:\n${trackUrl}\n` : "") +
+          `\nTerima kasih telah mempercayakan cucian Anda kepada kami!`;
 
     const cleanPhone = (order.customerPhone || "").replace(/\D/g, "");
     const phone62 = cleanPhone.startsWith("0") ? `62${cleanPhone.slice(1)}` : cleanPhone;

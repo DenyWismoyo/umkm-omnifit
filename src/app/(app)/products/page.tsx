@@ -19,6 +19,7 @@ import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { compressImage, CompressionResult } from "@/lib/imageCompressor";
 import { Product, Category } from "@/types";
 import { formatRupiah } from "@/lib/utils";
+import { getEffectivePosConfig } from "@/lib/posConfig";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -61,6 +62,10 @@ export default function ProductsPage() {
   const { user, storeOwnerUid, shopProfile } = useAuth();
   const confirmAction = useConfirm();
   const activeUid = storeOwnerUid || user?.uid;
+  const defaultMinStock = useMemo(
+    () => getEffectivePosConfig(shopProfile).defaultMinStockAlert,
+    [shopProfile]
+  );
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -276,7 +281,7 @@ export default function ProductsPage() {
       costPrice: 0,
       sellingPrice: 0,
       stock: 10,
-      minStockAlert: 5,
+      minStockAlert: defaultMinStock,
       unit: "Pcs",
       description: "",
       imageUrl: "",
@@ -414,9 +419,9 @@ export default function ProductsPage() {
       (p) =>
         p.isAvailable !== false &&
         p.stock > 0 &&
-        p.stock <= (p.minStockAlert || 5)
+        p.stock <= (p.minStockAlert ?? defaultMinStock)
     ).length;
-  }, [products]);
+  }, [products, defaultMinStock]);
   const outOfStockCount = useMemo(() => {
     return products.filter((p) => p.stock <= 0 || p.isAvailable === false).length;
   }, [products]);
@@ -444,14 +449,14 @@ export default function ProductsPage() {
         matchStock =
           p.isAvailable !== false &&
           p.stock > 0 &&
-          p.stock <= (p.minStockAlert || 5);
+          p.stock <= (p.minStockAlert ?? defaultMinStock);
       } else if (stockFilter === "out") {
         matchStock = p.stock <= 0 || p.isAvailable === false;
       }
 
       return matchSearch && matchCat && matchStock;
     });
-  }, [products, searchQuery, selectedCategory, stockFilter]);
+  }, [products, searchQuery, selectedCategory, stockFilter, defaultMinStock]);
 
   return (
     <DashboardLayout>
@@ -684,7 +689,7 @@ export default function ProductsPage() {
               <div className="divide-y divide-slate-100 block sm:hidden">
                 {filteredProducts.map((p) => {
                   const isAvailable = p.isAvailable !== false;
-                  const isLow = isAvailable && p.stock > 0 && p.stock <= (p.minStockAlert || 5);
+                  const isLow = isAvailable && p.stock > 0 && p.stock <= (p.minStockAlert ?? defaultMinStock);
                   const isOut = p.stock <= 0 || !isAvailable;
 
                   return (
@@ -800,7 +805,7 @@ export default function ProductsPage() {
                   <tbody className="divide-y divide-slate-100">
                     {filteredProducts.map((p) => {
                       const isAvailable = p.isAvailable !== false;
-                      const isLow = isAvailable && p.stock > 0 && p.stock <= (p.minStockAlert || 5);
+                      const isLow = isAvailable && p.stock > 0 && p.stock <= (p.minStockAlert ?? defaultMinStock);
                       const isOut = p.stock <= 0 || !isAvailable;
 
                       return (

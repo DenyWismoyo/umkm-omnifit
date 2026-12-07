@@ -2,6 +2,7 @@
 
 import { CashierShift, ShopProfile, Transaction } from "@/types";
 import { formatRupiah } from "@/lib/utils";
+import { getEffectivePosConfig } from "@/lib/posConfig";
 
 /**
  * Web Bluetooth ESC/POS Thermal Printer Driver (58mm & 80mm)
@@ -135,6 +136,7 @@ export async function printReceiptBluetooth(
   transaction: Transaction,
   shopProfile: ShopProfile | null
 ): Promise<void> {
+  const cfg = getEffectivePosConfig(shopProfile);
   const width = shopProfile?.paperSize === "80mm" ? 42 : 32;
   const divider = "-".repeat(width);
   const rp = (n: number) => formatRupiah(n).replace(/\u00A0/g, " ");
@@ -143,8 +145,15 @@ export async function printReceiptBluetooth(
     { text: (shopProfile?.shopName || "POS UMKM").toUpperCase(), align: "center", bold: true },
   ];
 
-  if (shopProfile?.address) lines.push({ text: shopProfile.address, align: "center" });
-  if (shopProfile?.phoneNumber) lines.push({ text: `Telp: ${shopProfile.phoneNumber}`, align: "center" });
+  if (cfg.receiptHeaderNote) {
+    lines.push({ text: cfg.receiptHeaderNote, align: "center" });
+  }
+  if (cfg.receiptShowAddress && shopProfile?.address) {
+    lines.push({ text: shopProfile.address, align: "center" });
+  }
+  if (cfg.receiptShowPhone && shopProfile?.phoneNumber) {
+    lines.push({ text: `Telp: ${shopProfile.phoneNumber}`, align: "center" });
+  }
 
   lines.push({ text: divider });
   lines.push({ text: `No   : ${transaction.invoiceNumber}` });
@@ -157,7 +166,9 @@ export async function printReceiptBluetooth(
       minute: "2-digit",
     })}`,
   });
-  lines.push({ text: `Kasir: ${transaction.cashierName || shopProfile?.ownerName || "Kasir"}` });
+  if (cfg.receiptShowCashier) {
+    lines.push({ text: `Kasir: ${transaction.cashierName || shopProfile?.ownerName || "Kasir"}` });
+  }
   if (transaction.customerName) lines.push({ text: `Plgn : ${transaction.customerName}` });
   if (transaction.stylistName) lines.push({ text: `Staf : ${transaction.stylistName}` });
   lines.push({ text: divider });
@@ -189,6 +200,23 @@ export async function printReceiptBluetooth(
   });
   lines.push({ text: padRow("Kembalian", rp(transaction.changeAmount), width) });
   lines.push({ text: divider });
+
+  if (cfg.receiptWifiName) {
+    lines.push({
+      text: `Wi-Fi: ${cfg.receiptWifiName}${cfg.receiptWifiPassword ? ` | Pass: ${cfg.receiptWifiPassword}` : ""}`,
+      align: "center",
+    });
+  }
+  if (cfg.receiptShowSocial && (shopProfile?.instagram || shopProfile?.tiktok)) {
+    const soc = [
+      shopProfile.instagram ? `IG: ${shopProfile.instagram}` : "",
+      shopProfile.tiktok ? `TikTok: ${shopProfile.tiktok}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
+    lines.push({ text: soc, align: "center" });
+  }
+
   lines.push({
     text: shopProfile?.receiptFooter || "Terima kasih atas kunjungan Anda!",
     align: "center",
@@ -198,7 +226,46 @@ export async function printReceiptBluetooth(
   }
 
   const payload = buildEscPosPayload(lines);
-  await writeEscPosBytes(payload);
+  for (let c = 0; c < cfg.receiptCopies; c++) {
+    await writeEscPosBytes(payload);
+    if (c + 1 < cfg.receiptCopies) {
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+}
+
+export async function printTestReceiptBluetooth(shopProfile: ShopProfile | null): Promise<void> {
+  const sampleTrx: Transaction = {
+    id: "TEST",
+    invoiceNumber: `${getEffectivePosConfig(shopProfile).invoicePrefix}-TEST-001`,
+    date: new Date().toISOString(),
+    items: [
+      {
+        productId: "p1",
+        productName: "Produk Contoh A",
+        costPrice: 10000,
+        sellingPrice: 18000,
+        quantity: 2,
+        discount: 0,
+        subtotal: 36000,
+        unit: "Pcs",
+      },
+    ],
+    itemCount: 2,
+    subtotal: 36000,
+    discount: 0,
+    taxRate: shopProfile?.taxPercentage || 0,
+    taxAmount: Math.round((36000 * (shopProfile?.taxPercentage || 0)) / 100),
+    totalAmount: 36000 + Math.round((36000 * (shopProfile?.taxPercentage || 0)) / 100),
+    totalCost: 20000,
+    grossProfit: 16000,
+    paymentMethod: "cash",
+    amountPaid: 50000,
+    changeAmount: 50000 - (36000 + Math.round((36000 * (shopProfile?.taxPercentage || 0)) / 100)),
+    cashierName: shopProfile?.ownerName || "Owner",
+    status: "completed",
+  };
+  await printReceiptBluetooth(sampleTrx, shopProfile);
 }
 
 export async function printShiftSummaryBluetooth(
