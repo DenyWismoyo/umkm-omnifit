@@ -75,6 +75,7 @@ export default function LoginPage() {
   const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
   const [otpCodeInput, setOtpCodeInput] = useState("");
   const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [otpFallbackNotice, setOtpFallbackNotice] = useState<string | null>(null);
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
 
   // Cashier Anonymous Login state
@@ -135,12 +136,26 @@ export default function LoginPage() {
       setIsSubmittingAuth(true);
       if (ownerAuthMethod === "phone") {
         if (phoneAuthSubMode === "otp") {
+          setOtpFallbackNotice(null);
           if (!otpConfirmation) {
             setIsSendingOtp(true);
             try {
               const conf = await sendPhoneOtp(phoneInput, "login-recaptcha-container");
               setOtpConfirmation(conf);
               toast.success("Kode OTP 6 digit telah dikirim via SMS ke nomor HP Anda!");
+            } catch (otpErr: any) {
+              const code = String(otpErr?.code || "");
+              if (
+                code.includes("-39") ||
+                code === "auth/quota-exceeded" ||
+                code === "auth/billing-not-enabled" ||
+                code === "auth/too-many-requests"
+              ) {
+                setOtpFallbackNotice(
+                  "SMS OTP dibatasi sementara oleh sistem anti-spam Google/operator. Gunakan No. HP + Kata Sandi agar langsung masuk tanpa tunggu SMS."
+                );
+              }
+              throw otpErr;
             } finally {
               setIsSendingOtp(false);
             }
@@ -638,9 +653,27 @@ export default function LoginPage() {
                         />
                       </div>
                     ) : (
-                      <p className="text-[10.5px] text-slate-400 leading-snug">
-                        Kami akan mengirimkan kode verifikasi 6 digit melalui SMS ke nomor HP Anda.
-                      </p>
+                      <div className="space-y-2">
+                        <p className="text-[10.5px] text-slate-400 leading-snug">
+                          Kami akan mengirimkan kode verifikasi 6 digit melalui SMS ke nomor HP Anda.
+                        </p>
+                        {otpFallbackNotice && (
+                          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-2 text-[10.5px] text-amber-200">
+                            <p className="leading-snug">{otpFallbackNotice}</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPhoneAuthSubMode("password");
+                                setOtpFallbackNotice(null);
+                                setOtpConfirmation(null);
+                              }}
+                              className="w-full h-8 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] cursor-pointer transition-colors"
+                            >
+                              Beralih ke No. HP + Kata Sandi (Gratis &amp; Instan)
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </>
                 ) : (

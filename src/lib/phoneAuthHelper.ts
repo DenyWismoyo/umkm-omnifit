@@ -82,6 +82,10 @@ export function translateFirebaseAuthError(error: any): string {
     case "auth/billing-not-enabled":
     case "auth/quota-exceeded":
       return "Kuota SMS OTP sedang penuh. Gunakan metode Nomor HP + Kata Sandi (Gratis & Instan).";
+    case "auth/error-code:-39":
+    case "auth/captcha-check-failed":
+    case "auth/missing-client-identifier":
+      return "SMS OTP sedang dibatasi otomatis oleh filter anti-spam Google/operator (Error 39). Silakan gunakan metode Nomor HP + Kata Sandi yang gratis & langsung aktif.";
     case "auth/invalid-verification-code":
       return "Kode OTP 6 digit salah. Periksa kembali SMS Anda.";
     case "auth/code-expired":
