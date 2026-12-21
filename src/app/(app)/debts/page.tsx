@@ -417,8 +417,7 @@ export default function DebtsPage() {
       >
         <div className="space-y-5">
           <PageHeader
-            title="Pelanggan, Member & Kasbon"
-            description="Kelola profil member, tier diskon otomatis, saldo poin loyalty, catatan preferensi, serta buku piutang kasbon."
+            title="Pelanggan & Kasbon"
             actions={
               <div className="flex items-center gap-2">
                 <Link href="/settings?tab=customers_crm">

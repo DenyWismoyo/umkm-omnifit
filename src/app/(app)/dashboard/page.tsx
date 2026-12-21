@@ -81,20 +81,15 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 sm:space-y-6">
-        {/* Welcome Banner - Compact & Elegant on Mobile & Tablet */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-900 via-teal-950 to-slate-950 p-4 sm:p-6 md:p-7 text-white shadow-md border-0 sm:border border-emerald-800/40">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 h-48 w-48 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
-            <div className="space-y-1 sm:space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10.5px] sm:text-xs font-semibold text-emerald-200 backdrop-blur-sm">
-                <Sparkles className="h-3 w-3" />
-                <span>Ringkasan Operasional Real-Time</span>
-              </div>
-              <h1 className="text-base sm:text-xl md:text-2xl font-black tracking-tight leading-tight">
-                Halo, {shopProfile?.ownerName || user?.displayName || "Pengusaha Sukses"}! 👋
+        {/* Compact Welcome Strip */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-900 via-teal-950 to-slate-950 px-4 py-3.5 sm:px-6 sm:py-5 text-white shadow-sm">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-black tracking-tight leading-tight truncate">
+                {shopProfile?.shopName || "POS UMKM"}
               </h1>
-              <p className="text-[11.5px] sm:text-[13px] text-emerald-100/80 max-w-xl leading-relaxed">
-                Pantau performa harian <strong className="text-white">{shopProfile?.shopName || "POS UMKM"}</strong> dengan cepat.
+              <p className="text-[11px] sm:text-xs text-emerald-200/80 truncate">
+                Halo, {shopProfile?.ownerName || user?.displayName || "Pemilik"}
               </p>
             </div>
 
@@ -102,7 +97,7 @@ export default function DashboardPage() {
               <Link href="/pos" className="sm:order-2">
                 <Button
                   size="default"
-                  className="touch-press w-full sm:w-auto bg-white text-emerald-950 hover:bg-emerald-50 font-black shadow-md gap-1.5 text-xs sm:text-sm h-10 sm:h-10.5 rounded-xl"
+                  className="touch-press w-full sm:w-auto bg-white text-emerald-950 hover:bg-emerald-50 font-black shadow-sm gap-1.5 text-xs h-9.5 rounded-xl"
                 >
                   <ShoppingCart className="h-4 w-4 text-emerald-700" />
                   <span>Buka Kasir</span>
@@ -113,7 +108,7 @@ export default function DashboardPage() {
                 <Button
                   size="default"
                   variant="outline"
-                  className="touch-press w-full sm:w-auto border-emerald-400/50 bg-emerald-800/40 text-emerald-100 hover:bg-emerald-800/60 font-bold gap-1.5 text-xs sm:text-sm h-10 sm:h-10.5 rounded-xl"
+                  className="touch-press w-full sm:w-auto border-emerald-400/50 bg-emerald-800/40 text-emerald-100 hover:bg-emerald-800/60 font-bold gap-1.5 text-xs h-9.5 rounded-xl"
                 >
                   <Calculator className="h-4 w-4 text-amber-300" />
                   <span>Hitung HPP</span>

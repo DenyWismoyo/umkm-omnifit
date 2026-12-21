@@ -167,31 +167,22 @@ export function MobileDrawer({
             )}
           </div>
 
-          {/* PRO / Trial Upgrade Banner */}
+          {/* PRO / Trial Compact Status */}
           {!isCashier && (
             <Link
               href="/upgrade"
               onClick={onClose}
-              className="touch-press bg-gradient-to-r from-amber-500/20 to-emerald-500/20 border border-amber-400/40 rounded-xl p-2 flex items-center justify-between cursor-pointer"
+              className="touch-press bg-amber-500/15 border border-amber-400/35 rounded-xl px-2.5 py-2 flex items-center justify-between cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <div className="leading-tight text-left">
-                  <span className="text-[11px] font-black text-amber-300 block">
-                    {isTrialActive
-                      ? `Trial: ${trialDaysLeft} Hari Lagi`
-                      : activeTier === "basic"
-                      ? "Paket Basic (Upgrade ke PRO)"
-                      : "Status: Akun PRO Aktif"}
-                  </span>
-                  <span className="text-[9px] text-slate-300">
-                    {activeTier === "basic"
-                      ? "Buka akses HPP & Laporan"
-                      : isTrialActive
-                      ? "Ketuk untuk langganan tanpa batas"
-                      : "Semua fitur aktif"}
-                  </span>
-                </div>
+                <span className="text-[11px] font-extrabold text-amber-300">
+                  {isTrialActive
+                    ? `Trial • ${trialDaysLeft} Hari`
+                    : activeTier === "basic"
+                    ? "Upgrade ke PRO"
+                    : "PRO Aktif"}
+                </span>
               </div>
               <ChevronRight className="h-3.5 w-3.5 text-amber-400" />
             </Link>

@@ -14,6 +14,8 @@ import {
   BellRing,
   Calendar,
   PackageCheck,
+  Users,
+  QrCode,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { checkRouteAccess } from "@/lib/routePermissions";
@@ -32,30 +34,46 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
     icon: React.ComponentType<{ className?: string }>;
     isPrimary?: boolean;
   }> => {
-    const base = { href: "/dashboard", label: "Beranda", icon: LayoutDashboard };
-    const productsTab = { href: "/products", label: "Produk", icon: Package };
     const posTab = { href: "/pos", label: "Kasir", icon: ShoppingCart, isPrimary: true };
+    const productsTab = { href: "/products", label: "Produk", icon: Package };
+    const debtsTab = { href: "/debts", label: "Kasbon", icon: Users };
 
-    // Tab ke-4: menu operasional harian yang paling sering diakses sesuai industri
-    let fourthTab = { href: "/reports", label: "Laporan", icon: BarChart3 };
+    // Operasional harian sesuai industri
+    let opsTab = { href: "/orders", label: "Pesanan", icon: BellRing };
     if (activeIndustry === "laundry") {
-      fourthTab = { href: "/laundry-queue", label: "Antrean", icon: BellRing };
+      opsTab = { href: "/laundry-queue", label: "Antrean", icon: BellRing };
     } else if (activeIndustry === "salon") {
-      fourthTab = { href: "/appointments", label: "Jadwal", icon: Calendar };
+      opsTab = { href: "/appointments", label: "Jadwal", icon: Calendar };
     } else if (activeIndustry === "retail") {
-      fourthTab = { href: "/barcode-scanner", label: "Scan", icon: PackageCheck };
+      opsTab = { href: "/barcode-scanner", label: "Scan", icon: PackageCheck };
     } else if (activeIndustry === "coffeeshop") {
-      fourthTab = { href: "/barista-queue", label: "Barista", icon: BellRing };
+      opsTab = { href: "/barista-queue", label: "Barista", icon: BellRing };
+    } else if (activeIndustry === "fnb") {
+      opsTab = { href: "/tables", label: "Meja", icon: QrCode };
     }
 
-    return [base, productsTab, posTab, fourthTab];
+    // Mode Kasir: 100% tab yang benar-benar bisa diakses kasir (tanpa gembok /dashboard & /reports)
+    if (activeRole === "cashier") {
+      return [posTab, opsTab, productsTab, debtsTab];
+    }
+
+    // Mode Owner / Supervisor
+    const homeTab = { href: "/dashboard", label: "Beranda", icon: LayoutDashboard };
+    const fourthTab =
+      activeRole === "supervisor"
+        ? opsTab
+        : activeIndustry === "fnb" || activeIndustry === "universal"
+        ? { href: "/reports", label: "Laporan", icon: BarChart3 }
+        : opsTab;
+
+    return [homeTab, productsTab, posTab, fourthTab];
   };
 
   const NAV_TABS = getDynamicNavTabs();
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-slate-200/70 md:hidden shadow-[0_-4px_20px_rgba(15,23,42,0.05)] pb-[env(safe-area-inset-bottom)]">
-      <div className="grid grid-cols-5 items-center h-[60px] px-1.5 max-w-md mx-auto">
+      <div className="grid grid-cols-5 items-center h-[58px] px-1.5 max-w-md mx-auto">
         {NAV_TABS.map((item) => {
           const isActive =
             pathname === item.href ||

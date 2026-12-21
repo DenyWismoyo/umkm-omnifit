@@ -56,18 +56,18 @@ export function PageHeader({
           </button>
         )}
 
-        <div className="space-y-1 min-w-0">
+        <div className="space-y-0.5 min-w-0">
           {badge && (
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold">
-              <Sparkles className="h-3 w-3 text-emerald-600" />
+            <div className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-bold">
+              <Sparkles className="h-2.5 w-2.5 text-emerald-600" />
               <span>{badge}</span>
             </div>
           )}
-          <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+          <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight truncate">
             {title}
           </h1>
           {description && (
-            <p className="text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
+            <p className="hidden sm:block text-xs text-slate-500 max-w-xl truncate">
               {description}
             </p>
           )}

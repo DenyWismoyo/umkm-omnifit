@@ -463,8 +463,7 @@ export default function ProductsPage() {
       <div className="space-y-6">
         {/* Reusable Standard Page Header */}
         <PageHeader
-          title="Katalog Produk & Stok"
-          description="Kelola daftar barang dagangan, harga modal, harga jual, dan kontrol stok."
+          title="Produk & Stok"
           actions={
             <>
               <Button

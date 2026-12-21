@@ -201,8 +201,7 @@ export default function ExpensesPage() {
       >
         <div className="space-y-6">
           <PageHeader
-            title="Pencatatan Biaya & Pengeluaran"
-            description="Catat setiap beban operasional usaha agar perhitungan laba bersih akurat."
+            title="Pengeluaran"
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <Button

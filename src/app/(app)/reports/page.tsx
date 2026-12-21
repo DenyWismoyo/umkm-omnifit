@@ -539,8 +539,7 @@ export default function ReportsPage() {
       >
         <div className="space-y-5">
           <PageHeader
-            title="Laporan Keuangan & Analitik Bisnis"
-            description="Laba rugi akurat, produk terlaris, dead stock, jam ramai, rekap shift, dan analisa AI."
+            title="Laporan Keuangan"
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <Button

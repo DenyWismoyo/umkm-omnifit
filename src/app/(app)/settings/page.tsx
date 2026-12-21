@@ -483,8 +483,7 @@ function SettingsPageContent() {
     <DashboardLayout>
       <div className="space-y-5 max-w-5xl pb-16">
         <PageHeader
-          title="Pengaturan & Kustomisasi Toko"
-          description="Sesuaikan operasional kasir POS, struk thermal, metode pembayaran, hak akses kasir, branding, dan backup data."
+          title="Pengaturan"
           actions={
             <Button
               type="button"
@@ -494,7 +493,7 @@ function SettingsPageContent() {
               className="gap-2 shadow-md shadow-emerald-600/20 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 rounded-xl hidden sm:flex"
             >
               <Save className="h-4 w-4" />
-              <span>{isSaving ? "Menyimpan..." : "Simpan Pengaturan"}</span>
+              <span>{isSaving ? "Menyimpan..." : "Simpan"}</span>
             </Button>
           }
         />
@@ -619,24 +618,7 @@ function SettingsPageContent() {
             />
           )}
 
-          <div className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/60 to-teal-50/60 p-4 text-xs space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-emerald-950">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>Keamanan &amp; Isolasi Data Multi-Tenant</span>
-            </div>
-            <p className="text-slate-600 leading-relaxed">
-              Akun terhubung dengan UID:{" "}
-              <code className="font-mono bg-white px-1 py-0.5 rounded border border-emerald-200 text-[11px] text-emerald-800">
-                {user?.uid}
-              </code>
-              . Semua profil, konfigurasi POS, QRIS, transaksi, dan kasbon tersimpan terisolasi aman di cloud.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-xs text-slate-400 italic hidden sm:block">
-              Tekan tombol di kanan untuk menyimpan perubahan seluruh tab ➡️
-            </span>
+          <div className="flex justify-end pt-1">
             <Button
               type="submit"
               disabled={isSaving}
@@ -644,7 +626,7 @@ function SettingsPageContent() {
               className="gap-2 shadow-md shadow-emerald-600/20 px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold w-full sm:w-auto"
             >
               <Save className="h-4 w-4" />
-              <span>{isSaving ? "Menyimpan..." : "Simpan Semua Pengaturan"}</span>
+              <span>{isSaving ? "Menyimpan..." : "Simpan Pengaturan"}</span>
             </Button>
           </div>
         </form>

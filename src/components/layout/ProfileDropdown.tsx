@@ -212,130 +212,93 @@ export function ProfileDropdown() {
             )}
           </div>
 
-          {/* Navigation Links */}
-          <div className="p-2 space-y-1 text-xs">
-            {!isCashier && (
+          {/* Navigation Links (Ringkas & Tanpa Subteks Berulang) */}
+          <div className="p-2 space-y-0.5 text-xs">
+            {!isCashier ? (
               <>
                 <Link
-                  href="/settings?tab=profile"
+                  href="/settings"
                   onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                      <Store className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Identitas & Profil Usaha</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Nama toko, alamat, dan kontak</span>
-                    </div>
+                    <Settings className="h-4 w-4 text-slate-500" />
+                    <span>Pengaturan Toko</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </Link>
+
+                <Link
+                  href="/settings?tab=security"
+                  onClick={() => setIsOpen(false)}
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <User className="h-4 w-4 text-emerald-600" />
+                    <span>Keamanan Akun</span>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 </Link>
 
                 <Link
                   href="/onboarding?edit=true"
                   onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
-                      <RefreshCw className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Setup Awal Usaha & Industri</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Nama toko, jumlah kasir, jenis usaha & struk</span>
-                    </div>
+                    <RefreshCw className="h-4 w-4 text-blue-600" />
+                    <span>Setup Industri</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 </Link>
 
                 <Link
                   href="/upgrade"
                   onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
-                      <Crown className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Paket & Langganan PRO</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Kelola tier langganan & invoice</span>
-                    </div>
+                    <Crown className="h-4 w-4 text-amber-600" />
+                    <span>Langganan PRO</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
-                </Link>
-
-                <Link
-                  href="/settings?tab=receipt_qr"
-                  onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                      <Settings className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Pengaturan Toko & Kasir</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Struk, thermal printer, staf kasir & QRIS</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 </Link>
 
                 <Link
                   href="/docs"
                   onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                      <BookOpen className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Buku Panduan & Manual</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Panduan fitur 6 industri & kasir</span>
-                    </div>
+                    <BookOpen className="h-4 w-4 text-indigo-600" />
+                    <span>Panduan</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 </Link>
               </>
-            )}
-
-            {isCashier && (
+            ) : (
               <>
-                <Link
-                  href="/docs"
-                  onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                      <BookOpen className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Buku Panduan Kasir</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Panduan transaksi & printer</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
-                </Link>
                 <Link
                   href="/pos"
                   onClick={() => setIsOpen(false)}
-                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-semibold transition-colors"
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                      <Store className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="block font-bold text-slate-900">Kembali ke Kasir POS</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Akses kasir aktif</span>
-                    </div>
+                    <Store className="h-4 w-4 text-emerald-600" />
+                    <span>Kasir</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                </Link>
+                <Link
+                  href="/docs"
+                  onClick={() => setIsOpen(false)}
+                  className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <BookOpen className="h-4 w-4 text-indigo-600" />
+                    <span>Panduan</span>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                 </Link>
               </>
             )}

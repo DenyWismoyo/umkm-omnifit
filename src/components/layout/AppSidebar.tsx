@@ -87,30 +87,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
               isTrial: isTrialActive,
             });
             const isLocked = !access.allowed;
-            // Label singkat 1 kata untuk rail tablet
-            const shortLabel = item.title
-              .replace("Mesin Kasir (POS)", "Kasir")
-              .replace("Produk & Stok", "Produk")
-              .replace("Laporan Laba/Rugi", "Laporan")
-              .replace("Pengeluaran Toko", "Biaya")
-              .replace("Pelanggan & Kasbon", "Kasbon")
-              .replace("Pengaturan Toko", "Setting")
-              .replace("Kalkulator HPP", "HPP")
-              .replace("Akademi & Simulator", "Akademi")
-              .replace("Stok Bahan Baku", "Bahan")
-              .replace("Antrean Pesanan", "Pesanan")
-              .replace("Manajemen Meja", "Meja")
-              .replace("Antrian Barista", "Barista")
-              .replace("Loyalty & Stamp", "Loyalty")
-              .replace("Antrean Laundry", "Laundry")
-              .replace("Timbangan Kiloan", "Timbang")
-              .replace("Antar Jemput", "Kurir")
-              .replace("Jadwal Booking", "Jadwal")
-              .replace("Manajemen Kapster", "Kapster")
-              .replace("Katalog Servis", "Servis")
-              .replace("Purchase Orders", "PO")
-              .replace("Barcode Scanner", "Scan")
-              .split(" ")[0];
+            const shortLabel = item.shortTitle || item.title;
 
             return (
               <Link
@@ -279,14 +256,11 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
         {/* Footer Mode & Status Kasir / Trial Countdown / Upgrade Promo */}
         <div className="pt-3 shrink-0">
           {isCashier ? (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs space-y-2.5">
-              <div className="flex items-center gap-2 font-bold text-amber-950">
-                <UserCheck className="h-4 w-4 text-amber-600" />
-                <span>Shift: {activeCashier?.name || "Kasir Aktif"}</span>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-xs space-y-2">
+              <div className="flex items-center gap-2 font-bold text-amber-950 truncate">
+                <UserCheck className="h-4 w-4 text-amber-600 shrink-0" />
+                <span className="truncate">{activeCashier?.name || "Kasir Aktif"}</span>
               </div>
-              <p className="text-[11px] text-amber-800 leading-tight">
-                Menu laporan keuangan dan HPP dibatasi demi keamanan toko.
-              </p>
               {!isAnonymousCashier ? (
                 <Button
                   type="button"
