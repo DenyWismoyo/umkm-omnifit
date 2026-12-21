@@ -1,0 +1,12 @@
+# Lefthook local git hooks — jalankan `lefthook install` setelah memasang lefthook
+pre-commit:
+  parallel: true
+  commands:
+    typecheck:
+      run: npm run typecheck
+    unit-tests:
+      run: npm test
+    secrets:
+      run: gitleaks protect --staged --no-banner --redact
+      skip:
+        - run: "! command -v gitleaks >/dev/null 2>&1"

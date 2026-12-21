@@ -29,6 +29,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
   const pathname = usePathname();
   const confirmAction = useConfirm();
   const {
+    shopProfile,
     activeRole,
     activeCashier,
     activeIndustry,
@@ -292,6 +293,19 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
                   variant="outline"
                   size="sm"
                   onClick={async () => {
+                    if (shopProfile?.ownerPin && shopProfile.ownerPin.trim().length > 0) {
+                      const pin = window.prompt(
+                        "Masukkan PIN Pemilik (4–6 digit) untuk kembali ke Mode Owner:"
+                      );
+                      if (!pin) return;
+                      const res = await switchRoleToOwner(pin);
+                      if (res.success) {
+                        toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                      } else {
+                        toast.error(res.message || "PIN Pemilik salah.");
+                      }
+                      return;
+                    }
                     const ok = await confirmAction({
                       title: "Kembali ke Mode Pemilik?",
                       description:
@@ -300,8 +314,12 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
                       confirmText: "Ya, Masuk Mode Owner",
                     });
                     if (ok) {
-                      switchRoleToOwner();
-                      toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                      const res = await switchRoleToOwner();
+                      if (res.success) {
+                        toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                      } else {
+                        toast.error(res.message || "Gagal beralih ke Mode Owner.");
+                      }
                     }
                   }}
                   className="w-full h-8 text-[11px] font-bold border-amber-300 bg-white hover:bg-amber-100 text-amber-950 gap-1.5"

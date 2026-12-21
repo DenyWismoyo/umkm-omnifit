@@ -36,6 +36,7 @@ export const DEFAULT_POS_CONFIG: Required<ShopPosConfig> = {
   cashierCanDiscount: true,
   cashierMaxDiscountPct: 100,
   cashierBlindCloseShift: false,
+  idleLockMinutes: 0,
   waReceiptTemplate: "",
   waDebtTemplate: "",
   waLaundryTemplate: "",

@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 
-function verifyMayarSignature(rawBody: string, signatureHeader: string | null, secret?: string): boolean {
-  if (!secret || !signatureHeader) return true; // Jika Mayar belum mengirim header signature khusus, tidak blokir ping/testing
+/**
+ * Verifikasi HMAC-SHA256 secara FAIL-CLOSED:
+ * Jika secret server belum dikonfigurasi atau header signature kosong, WAJIB ditolak.
+ */
+function verifyMayarSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  secret?: string
+): boolean {
+  if (!secret || !signatureHeader) return false;
   try {
     const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
     const cleanHeader = signatureHeader.replace(/^sha256=/i, "").trim();
@@ -23,6 +31,14 @@ export async function POST(request: Request) {
 
     const webhookSecret =
       process.env.MAYAR_WEBHOOK_SECRET_V2 || process.env.MAYAR_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      console.error("[MAYAR WEBHOOK] MAYAR_WEBHOOK_SECRET belum dikonfigurasi.");
+      return NextResponse.json(
+        { error: "Webhook secret is not configured" },
+        { status: 500 }
+      );
+    }
+
     if (!verifyMayarSignature(rawBody, signature, webhookSecret)) {
       return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
     }
@@ -34,7 +50,7 @@ export async function POST(request: Request) {
       payload = {};
     }
 
-    // Testing / Ping Event from Mayar Dashboard
+    // Testing / Ping Event from Mayar Dashboard (hanya diproses setelah signature valid)
     if (payload.event === "testing" || payload.event === "ping") {
       return NextResponse.json({
         status: "success",
@@ -72,25 +88,32 @@ export async function POST(request: Request) {
       payload.reference_id ||
       "";
 
-    // Teruskan payload terverifikasi ke Cloud Function paymentWebhook (Firebase Admin SDK) agar Firestore terupdate aman
+    // Teruskan payload terverifikasi ke Cloud Function paymentWebhook (Firebase Admin SDK)
     const cfWebhookUrl =
       process.env.FIREBASE_PAYMENT_WEBHOOK_URL ||
       "https://paymentwebhook-zq5eve2xoa-as.a.run.app";
 
+    const internalSecret =
+      process.env.INTERNAL_WEBHOOK_SECRET || webhookSecret;
+
     if (cfWebhookUrl) {
-      try {
-        await fetch(cfWebhookUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(webhookSecret
-              ? { "x-internal-webhook-secret": webhookSecret }
-              : {}),
-          },
-          body: JSON.stringify(payload),
-        });
-      } catch (forwardErr) {
-        console.warn("[MAYAR WEBHOOK] Forward to Cloud Function failed:", forwardErr);
+      const forwardRes = await fetch(cfWebhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-webhook-secret": internalSecret,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!forwardRes.ok) {
+        console.error(
+          "[MAYAR WEBHOOK] Forward to Cloud Function failed:",
+          forwardRes.status
+        );
+        return NextResponse.json(
+          { error: "Upstream payment processor error" },
+          { status: 502 }
+        );
       }
     }
 

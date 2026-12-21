@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAdminDb, verifyRequestAuth } from "@/lib/firebaseAdmin";
 
 const PAID_STATUSES = ["PAID", "SUCCESS", "SETTLED", "COMPLETED"];
 
@@ -16,19 +17,21 @@ async function triggerInternalSubscriptionActivation(params: {
   planId?: string;
 }) {
   const webhookSecret =
-    process.env.MAYAR_WEBHOOK_SECRET_V2 || process.env.MAYAR_WEBHOOK_SECRET;
+    process.env.INTERNAL_WEBHOOK_SECRET ||
+    process.env.MAYAR_WEBHOOK_SECRET_V2 ||
+    process.env.MAYAR_WEBHOOK_SECRET;
   const cfWebhookUrl =
     process.env.FIREBASE_PAYMENT_WEBHOOK_URL ||
     "https://paymentwebhook-zq5eve2xoa-as.a.run.app";
 
-  if (!cfWebhookUrl || !params.transactionId) return;
+  if (!cfWebhookUrl || !params.transactionId || !webhookSecret) return;
 
   try {
     await fetch(cfWebhookUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(webhookSecret ? { "x-internal-webhook-secret": webhookSecret } : {}),
+        "x-internal-webhook-secret": webhookSecret,
       },
       body: JSON.stringify({
         event: "payment.received",
@@ -54,16 +57,27 @@ async function triggerInternalSubscriptionActivation(params: {
 }
 
 /**
- * GET /api/payment/verify?mayarId=...&transactionId=...&userId=...&planId=...
+ * GET /api/payment/verify?mayarId=...&transactionId=...
  * Memverifikasi status transaksi secara langsung ke server Mayar API V2 (Anti-Bypass).
+ * Wajib terautentikasi sebagai pemilik transaksi asli.
  */
 export async function GET(request: Request) {
   try {
+    const authUser = await verifyRequestAuth(request);
+    if (
+      !authUser ||
+      authUser.firebase?.sign_in_provider === "anonymous" ||
+      authUser.isCashierSession === true
+    ) {
+      return NextResponse.json(
+        { paid: false, error: "Autentikasi pemilik toko diperlukan." },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
-    const mayarId = searchParams.get("mayarId") || "";
+    let mayarId = searchParams.get("mayarId") || "";
     const transactionId = searchParams.get("transactionId") || "";
-    const userId = searchParams.get("userId") || "";
-    const planId = searchParams.get("planId") || "";
 
     const mayarApiKey = process.env.MAYAR_API_KEY_V2 || process.env.MAYAR_API_KEY;
     if (!mayarApiKey) {
@@ -78,6 +92,27 @@ export async function GET(request: Request) {
         { paid: false, error: "Parameter mayarId atau transactionId wajib diisi." },
         { status: 400 }
       );
+    }
+
+    // Ambil userId, planId, dan mayarId secara otoritatif dari Firestore (anti-spoofing query params)
+    const userId = authUser.uid;
+    let planId = searchParams.get("planId") || "";
+    if (transactionId) {
+      const txSnap = await getAdminDb()
+        .collection("payment_transactions")
+        .doc(transactionId)
+        .get();
+      if (txSnap.exists) {
+        const txDoc = txSnap.data();
+        if (txDoc?.userId && txDoc.userId !== authUser.uid) {
+          return NextResponse.json(
+            { paid: false, error: "Transaksi bukan milik akun Anda." },
+            { status: 403 }
+          );
+        }
+        planId = txDoc?.planId || planId;
+        mayarId = txDoc?.mayarTransactionId || mayarId;
+      }
     }
 
     // 1. Cek langsung detail payment request di Mayar API V2 (GET /hl/v2/payments/{id})

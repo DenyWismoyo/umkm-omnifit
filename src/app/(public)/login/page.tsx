@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useBrand } from "@/context/BrandContext";
 import { translateFirebaseAuthError } from "@/lib/phoneAuthHelper";
+import { checkRouteAccess } from "@/lib/routePermissions";
+import { auth } from "@/lib/firebase";
+import { signOut as firebaseSignOut } from "firebase/auth";
 import type { ConfirmationResult } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,12 +74,26 @@ export default function LoginPage() {
   const [phoneInput, setPhoneInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [passwordInput, setPasswordInput] = useState("");
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
   const [otpCodeInput, setOtpCodeInput] = useState("");
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [otpFallbackNotice, setOtpFallbackNotice] = useState<string | null>(null);
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
+
+  // Alur Pemulihan Kata Sandi No. HP (Opsi A: SMS OTP + Opsi B: Email Pemulihan / Super Admin)
+  const [isPhoneResetOpen, setIsPhoneResetOpen] = useState(false);
+  const [phoneResetMethod, setPhoneResetMethod] = useState<"otp" | "recovery">("otp");
+  const [resetPhoneInput, setResetPhoneInput] = useState("");
+  const [resetOtpConf, setResetOtpConf] = useState<ConfirmationResult | null>(null);
+  const [resetOtpCode, setResetOtpCode] = useState("");
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [isProcessingPhoneReset, setIsProcessingPhoneReset] = useState(false);
+
+  // Safe ?redirect=... target
+  const [redirectTarget, setRedirectTarget] = useState<string | null>(null);
 
   // Cashier Anonymous Login state
   const [storeCodeInput, setStoreCodeInput] = useState<string>(lockedStoreCode);
@@ -94,26 +111,51 @@ export default function LoginPage() {
         setStoreCodeInput(savedLastCode);
       }
     }
-    // Cek query ?tab=cashier dari halaman depan
+    // Cek query ?tab=cashier & ?redirect=... (validasi ketat anti Open Redirect)
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("tab") === "cashier") {
         setLoginTab("cashier");
       }
+      const rawRedirect = params.get("redirect")?.trim() || "";
+      if (
+        rawRedirect.startsWith("/") &&
+        !rawRedirect.startsWith("//") &&
+        !rawRedirect.startsWith("/login") &&
+        !rawRedirect.startsWith("/api/")
+      ) {
+        setRedirectTarget(rawRedirect);
+      }
     }
   }, [lockedStoreCode]);
 
   useEffect(() => {
+    // Jangan redirect saat pengguna sedang menyelesaikan proses reset sandi via SMS OTP sementara
+    if (isPhoneResetOpen) return;
+
     if (!loading && user) {
       if (activeRole === "cashier") {
+        if (redirectTarget) {
+          const check = checkRouteAccess({
+            pathname: redirectTarget,
+            role: "cashier",
+            tier: "pro",
+            industry: shopProfile?.industry || "universal",
+            isTrial: true,
+          });
+          if (check.allowed) {
+            router.replace(redirectTarget);
+            return;
+          }
+        }
         router.replace("/pos");
       } else if (!shopProfile || !shopProfile.industry || !shopProfile.shopName) {
         router.replace("/onboarding");
       } else {
-        router.replace("/dashboard");
+        router.replace(redirectTarget || "/dashboard");
       }
     }
-  }, [user, loading, activeRole, router, shopProfile]);
+  }, [user, loading, activeRole, router, shopProfile, redirectTarget, isPhoneResetOpen]);
 
   const handleGoogleLogin = async () => {
     try {
@@ -174,11 +216,15 @@ export default function LoginPage() {
           toast.error("Masukkan nomor HP / WhatsApp Anda.");
           return;
         }
-        if (passwordInput.length < 6) {
-          toast.error("Kata sandi minimal 6 karakter.");
-          return;
-        }
         if (ownerAuthMode === "register") {
+          if (passwordInput.length < 8) {
+            toast.error("Kata sandi pendaftaran minimal 8 karakter.");
+            return;
+          }
+          if (passwordInput !== confirmPasswordInput) {
+            toast.error("Konfirmasi kata sandi tidak cocok.");
+            return;
+          }
           if (!ownerNameInput.trim()) {
             toast.error("Masukkan nama lengkap / nama pemilik.");
             return;
@@ -186,6 +232,10 @@ export default function LoginPage() {
           await registerWithPhonePassword(phoneInput, passwordInput, ownerNameInput);
           toast.success("Pendaftaran dengan Nomor HP berhasil!");
         } else {
+          if (passwordInput.length < 6) {
+            toast.error("Kata sandi minimal 6 karakter.");
+            return;
+          }
           await signInWithPhonePassword(phoneInput, passwordInput);
           toast.success(`Selamat datang kembali di ${brand.appName}!`);
         }
@@ -194,18 +244,26 @@ export default function LoginPage() {
           toast.error("Masukkan alamat email Anda.");
           return;
         }
-        if (passwordInput.length < 6) {
-          toast.error("Kata sandi minimal 6 karakter.");
-          return;
-        }
         if (ownerAuthMode === "register") {
+          if (passwordInput.length < 8) {
+            toast.error("Kata sandi pendaftaran minimal 8 karakter.");
+            return;
+          }
+          if (passwordInput !== confirmPasswordInput) {
+            toast.error("Konfirmasi kata sandi tidak cocok.");
+            return;
+          }
           if (!ownerNameInput.trim()) {
             toast.error("Masukkan nama lengkap / nama pemilik.");
             return;
           }
           await registerWithEmailPassword(emailInput, passwordInput, ownerNameInput);
-          toast.success("Pendaftaran dengan Email berhasil!");
+          toast.success("Pendaftaran berhasil! Cek kotak masuk email Anda untuk tautan verifikasi.");
         } else {
+          if (passwordInput.length < 6) {
+            toast.error("Kata sandi minimal 6 karakter.");
+            return;
+          }
           await signInWithEmailPassword(emailInput, passwordInput);
           toast.success(`Selamat datang kembali di ${brand.appName}!`);
         }
@@ -227,6 +285,80 @@ export default function LoginPage() {
       toast.success("Tautan reset kata sandi telah dikirim ke email Anda.");
     } catch (err: any) {
       toast.error(translateFirebaseAuthError(err));
+    }
+  };
+
+  // Opsi A: Reset Sandi Akun No. HP via SMS OTP Firebase + Admin SDK
+  const handleSendPhoneResetOtp = async () => {
+    if (!resetPhoneInput.trim()) {
+      toast.error("Masukkan nomor HP terdaftar Anda.");
+      return;
+    }
+    try {
+      setIsProcessingPhoneReset(true);
+      const conf = await sendPhoneOtp(resetPhoneInput, "phone-reset-recaptcha");
+      setResetOtpConf(conf);
+      toast.success("Kode OTP 6 digit telah dikirim via SMS!");
+    } catch (err: any) {
+      toast.error(translateFirebaseAuthError(err));
+    } finally {
+      setIsProcessingPhoneReset(false);
+    }
+  };
+
+  const handleConfirmPhonePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetOtpConf) {
+      await handleSendPhoneResetOtp();
+      return;
+    }
+    if (resetOtpCode.trim().length < 6) {
+      toast.error("Masukkan 6 digit kode OTP dari SMS.");
+      return;
+    }
+    if (resetNewPassword.length < 8) {
+      toast.error("Kata sandi baru minimal 8 karakter.");
+      return;
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      toast.error("Konfirmasi kata sandi baru tidak cocok.");
+      return;
+    }
+
+    try {
+      setIsProcessingPhoneReset(true);
+      const cred = await resetOtpConf.confirm(resetOtpCode.trim());
+      const otpIdToken = await cred.user.getIdToken(true);
+
+      const res = await fetch("/api/auth/reset-phone-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${otpIdToken}`,
+        },
+        body: JSON.stringify({ newPassword: resetNewPassword }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      // Logout sesi OTP sementara agar owner masuk bersih dengan akun No. HP + Sandi barunya
+      await firebaseSignOut(auth).catch(() => {});
+
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Gagal memperbarui kata sandi.");
+      }
+
+      toast.success(json.message || "Kata sandi berhasil diperbarui! Silakan masuk.");
+      setPhoneInput(resetPhoneInput);
+      setPasswordInput("");
+      setIsPhoneResetOpen(false);
+      setResetOtpConf(null);
+      setResetOtpCode("");
+      setResetNewPassword("");
+      setResetConfirmPassword("");
+    } catch (err: any) {
+      toast.error(translateFirebaseAuthError(err));
+    } finally {
+      setIsProcessingPhoneReset(false);
     }
   };
 
@@ -604,27 +736,59 @@ export default function LoginPage() {
                     </div>
 
                     {phoneAuthSubMode === "password" ? (
-                      <div>
-                        <label className="font-bold text-slate-300 block mb-1 text-[11px]">
-                          Kata Sandi (Min. 6 Karakter)
-                        </label>
-                        <div className="relative">
-                          <Input
-                            type={showPassword ? "text" : "password"}
-                            value={passwordInput}
-                            onChange={(e) => setPasswordInput(e.target.value)}
-                            placeholder="••••••••"
-                            className="h-9.5 pr-9 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword((v) => !v)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
-                          >
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
+                      <>
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="font-bold text-slate-300 text-[11px]">
+                              Kata Sandi ({ownerAuthMode === "register" ? "Min. 8 Karakter" : "Min. 6 Karakter"})
+                            </label>
+                            {ownerAuthMode === "login" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setResetPhoneInput(phoneInput);
+                                  setIsPhoneResetOpen((v) => !v);
+                                  setResetOtpConf(null);
+                                }}
+                                className="text-[10px] font-semibold text-emerald-400 hover:underline cursor-pointer"
+                              >
+                                Lupa sandi?
+                              </button>
+                            )}
+                          </div>
+                          <div className="relative">
+                            <Input
+                              type={showPassword ? "text" : "password"}
+                              value={passwordInput}
+                              onChange={(e) => setPasswordInput(e.target.value)}
+                              placeholder="••••••••"
+                              className="h-9.5 pr-9 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((v) => !v)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
                         </div>
-                      </div>
+
+                        {ownerAuthMode === "register" && (
+                          <div>
+                            <label className="font-bold text-slate-300 block mb-1 text-[11px]">
+                              Konfirmasi Kata Sandi
+                            </label>
+                            <Input
+                              type={showPassword ? "text" : "password"}
+                              value={confirmPasswordInput}
+                              onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                              placeholder="Ketik ulang kata sandi"
+                              className="h-9.5 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                            />
+                          </div>
+                        )}
+                      </>
                     ) : otpConfirmation ? (
                       <div>
                         <div className="flex items-center justify-between mb-1">
@@ -710,7 +874,7 @@ export default function LoginPage() {
                           type={showPassword ? "text" : "password"}
                           value={passwordInput}
                           onChange={(e) => setPasswordInput(e.target.value)}
-                          placeholder="Min. 6 karakter"
+                          placeholder={ownerAuthMode === "register" ? "Min. 8 karakter" : "Min. 6 karakter"}
                           className="h-9.5 pr-9 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
                         />
                         <button
@@ -722,6 +886,20 @@ export default function LoginPage() {
                         </button>
                       </div>
                     </div>
+                    {ownerAuthMode === "register" && (
+                      <div>
+                        <label className="font-bold text-slate-300 block mb-1 text-[11px]">
+                          Konfirmasi Kata Sandi
+                        </label>
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          value={confirmPasswordInput}
+                          onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                          placeholder="Ketik ulang kata sandi"
+                          className="h-9.5 bg-slate-900 border-slate-700 text-white text-xs rounded-xl focus:border-emerald-400"
+                        />
+                      </div>
+                    )}
                   </>
                 )}
 
@@ -746,6 +924,157 @@ export default function LoginPage() {
                   </span>
                 </button>
               </form>
+
+              {/* Panel Pemulihan Kata Sandi Akun No. HP (Opsi A: SMS OTP + Opsi B: Email/Super Admin) */}
+              {isPhoneResetOpen && ownerAuthMethod === "phone" && (
+                <div className="rounded-2xl border border-emerald-500/40 bg-slate-900/95 p-3.5 space-y-3 text-xs animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-emerald-300 flex items-center gap-1.5 text-[11px]">
+                      <KeyRound className="h-3.5 w-3.5" />
+                      <span>Reset Kata Sandi No. HP</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPhoneResetOpen(false);
+                        setResetOtpConf(null);
+                      }}
+                      className="text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+
+                  {/* Pilihan Opsi A vs Opsi B */}
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-950 p-0.5 border border-slate-800 text-[10.5px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setPhoneResetMethod("otp")}
+                      className={`py-1.5 rounded-md transition-colors cursor-pointer ${
+                        phoneResetMethod === "otp"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      Via SMS OTP (Otomatis)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPhoneResetMethod("recovery")}
+                      className={`py-1.5 rounded-md transition-colors cursor-pointer ${
+                        phoneResetMethod === "recovery"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      Email / Bantuan Admin
+                    </button>
+                  </div>
+
+                  {phoneResetMethod === "otp" ? (
+                    <form onSubmit={handleConfirmPhonePasswordReset} className="space-y-2">
+                      <div>
+                        <label className="text-[10.5px] font-bold text-slate-300 block mb-1">
+                          Nomor HP Terdaftar
+                        </label>
+                        <Input
+                          type="tel"
+                          value={resetPhoneInput}
+                          onChange={(e) => setResetPhoneInput(e.target.value)}
+                          disabled={Boolean(resetOtpConf)}
+                          placeholder="0812xxxxxxxx"
+                          className="h-9 font-mono bg-slate-950 border-slate-700 text-white text-xs rounded-xl"
+                        />
+                      </div>
+
+                      {resetOtpConf && (
+                        <>
+                          <div>
+                            <label className="text-[10.5px] font-bold text-emerald-300 block mb-1">
+                              Kode OTP 6 Digit (SMS)
+                            </label>
+                            <Input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={resetOtpCode}
+                              onChange={(e) => setResetOtpCode(e.target.value.replace(/\D/g, ""))}
+                              placeholder="• • • • • •"
+                              className="h-9 text-center font-mono font-black tracking-[0.3em] bg-slate-950 border-emerald-500/60 text-emerald-300 rounded-xl"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10.5px] font-bold text-slate-300 block mb-1">
+                              Kata Sandi Baru (Min. 8 Karakter)
+                            </label>
+                            <Input
+                              type="password"
+                              value={resetNewPassword}
+                              onChange={(e) => setResetNewPassword(e.target.value)}
+                              placeholder="Minimal 8 karakter"
+                              className="h-9 bg-slate-950 border-slate-700 text-white text-xs rounded-xl"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10.5px] font-bold text-slate-300 block mb-1">
+                              Konfirmasi Kata Sandi Baru
+                            </label>
+                            <Input
+                              type="password"
+                              value={resetConfirmPassword}
+                              onChange={(e) => setResetConfirmPassword(e.target.value)}
+                              placeholder="Ulangi kata sandi baru"
+                              className="h-9 bg-slate-950 border-slate-700 text-white text-xs rounded-xl"
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      <div id="phone-reset-recaptcha" />
+
+                      <button
+                        type="submit"
+                        disabled={isProcessingPhoneReset}
+                        className="w-full h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {isProcessingPhoneReset && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>
+                          {resetOtpConf ? "Simpan Kata Sandi Baru" : "Kirim OTP Reset via SMS"}
+                        </span>
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="space-y-2.5 text-[11px] text-slate-300 leading-relaxed">
+                      <p>
+                        Jika SMS OTP sedang terkendala operator, Anda punya 2 jalur pemulihan alternatif:
+                      </p>
+                      <ul className="list-disc pl-4 space-y-1 text-slate-400">
+                        <li>
+                          <strong className="text-slate-200">Akun Google / Email Terkait:</strong> Klik{" "}
+                          <em>&ldquo;Lanjutkan dengan Google&rdquo;</em> di bawah atau pindah ke tab{" "}
+                          <strong>Email → Lupa sandi?</strong> bila email sudah ditautkan.
+                        </li>
+                        <li>
+                          <strong className="text-slate-200">Reset oleh Super Admin:</strong> Hubungi
+                          Super Admin platform dan kirimkan <strong>Nomor HP</strong> +{" "}
+                          <strong>Email Pemulihan</strong> yang tercatat di Pengaturan Toko Anda.
+                        </li>
+                      </ul>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const info = `Permintaan Reset Sandi POS UMKM\nNo. HP Akun: ${resetPhoneInput || phoneInput || "-"}\nDomain: ${typeof window !== "undefined" ? window.location.host : "-"}`;
+                          navigator.clipboard.writeText(info);
+                          toast.success("Format permintaan reset disalin! Kirim ke Super Admin.");
+                        }}
+                        className="w-full h-8.5 rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800 text-emerald-300 font-bold text-[11px] cursor-pointer"
+                      >
+                        Salin Format Permintaan Reset untuk Admin
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="relative flex items-center py-0.5">
                 <div className="flex-1 border-t border-slate-800" />
@@ -905,6 +1234,157 @@ export default function LoginPage() {
                   )}
                 </button>
               </form>
+
+              {/* Panel Pemulihan Kata Sandi Akun No. HP (Opsi A: SMS OTP + Opsi B: Email/Super Admin) */}
+              {isPhoneResetOpen && ownerAuthMethod === "phone" && (
+                <div className="rounded-2xl border border-emerald-500/40 bg-slate-900/95 p-3.5 space-y-3 text-xs animate-in fade-in duration-150">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-emerald-300 flex items-center gap-1.5 text-[11px]">
+                      <KeyRound className="h-3.5 w-3.5" />
+                      <span>Reset Kata Sandi No. HP</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPhoneResetOpen(false);
+                        setResetOtpConf(null);
+                      }}
+                      className="text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+
+                  {/* Pilihan Opsi A vs Opsi B */}
+                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-950 p-0.5 border border-slate-800 text-[10.5px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setPhoneResetMethod("otp")}
+                      className={`py-1.5 rounded-md transition-colors cursor-pointer ${
+                        phoneResetMethod === "otp"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      Via SMS OTP (Otomatis)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPhoneResetMethod("recovery")}
+                      className={`py-1.5 rounded-md transition-colors cursor-pointer ${
+                        phoneResetMethod === "recovery"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      Email / Bantuan Admin
+                    </button>
+                  </div>
+
+                  {phoneResetMethod === "otp" ? (
+                    <form onSubmit={handleConfirmPhonePasswordReset} className="space-y-2">
+                      <div>
+                        <label className="text-[10.5px] font-bold text-slate-300 block mb-1">
+                          Nomor HP Terdaftar
+                        </label>
+                        <Input
+                          type="tel"
+                          value={resetPhoneInput}
+                          onChange={(e) => setResetPhoneInput(e.target.value)}
+                          disabled={Boolean(resetOtpConf)}
+                          placeholder="0812xxxxxxxx"
+                          className="h-9 font-mono bg-slate-950 border-slate-700 text-white text-xs rounded-xl"
+                        />
+                      </div>
+
+                      {resetOtpConf && (
+                        <>
+                          <div>
+                            <label className="text-[10.5px] font-bold text-emerald-300 block mb-1">
+                              Kode OTP 6 Digit (SMS)
+                            </label>
+                            <Input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={resetOtpCode}
+                              onChange={(e) => setResetOtpCode(e.target.value.replace(/\D/g, ""))}
+                              placeholder="• • • • • •"
+                              className="h-9 text-center font-mono font-black tracking-[0.3em] bg-slate-950 border-emerald-500/60 text-emerald-300 rounded-xl"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10.5px] font-bold text-slate-300 block mb-1">
+                              Kata Sandi Baru (Min. 8 Karakter)
+                            </label>
+                            <Input
+                              type="password"
+                              value={resetNewPassword}
+                              onChange={(e) => setResetNewPassword(e.target.value)}
+                              placeholder="Minimal 8 karakter"
+                              className="h-9 bg-slate-950 border-slate-700 text-white text-xs rounded-xl"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10.5px] font-bold text-slate-300 block mb-1">
+                              Konfirmasi Kata Sandi Baru
+                            </label>
+                            <Input
+                              type="password"
+                              value={resetConfirmPassword}
+                              onChange={(e) => setResetConfirmPassword(e.target.value)}
+                              placeholder="Ulangi kata sandi baru"
+                              className="h-9 bg-slate-950 border-slate-700 text-white text-xs rounded-xl"
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      <div id="phone-reset-recaptcha" />
+
+                      <button
+                        type="submit"
+                        disabled={isProcessingPhoneReset}
+                        className="w-full h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {isProcessingPhoneReset && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>
+                          {resetOtpConf ? "Simpan Kata Sandi Baru" : "Kirim OTP Reset via SMS"}
+                        </span>
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="space-y-2.5 text-[11px] text-slate-300 leading-relaxed">
+                      <p>
+                        Jika SMS OTP sedang terkendala operator, Anda punya 2 jalur pemulihan alternatif:
+                      </p>
+                      <ul className="list-disc pl-4 space-y-1 text-slate-400">
+                        <li>
+                          <strong className="text-slate-200">Akun Google / Email Terkait:</strong> Klik{" "}
+                          <em>&ldquo;Lanjutkan dengan Google&rdquo;</em> di bawah atau pindah ke tab{" "}
+                          <strong>Email → Lupa sandi?</strong> bila email sudah ditautkan.
+                        </li>
+                        <li>
+                          <strong className="text-slate-200">Reset oleh Super Admin:</strong> Hubungi
+                          Super Admin platform dan kirimkan <strong>Nomor HP</strong> +{" "}
+                          <strong>Email Pemulihan</strong> yang tercatat di Pengaturan Toko Anda.
+                        </li>
+                      </ul>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const info = `Permintaan Reset Sandi POS UMKM\nNo. HP Akun: ${resetPhoneInput || phoneInput || "-"}\nDomain: ${typeof window !== "undefined" ? window.location.host : "-"}`;
+                          navigator.clipboard.writeText(info);
+                          toast.success("Format permintaan reset disalin! Kirim ke Super Admin.");
+                        }}
+                        className="w-full h-8.5 rounded-xl border border-slate-700 bg-slate-950 hover:bg-slate-800 text-emerald-300 font-bold text-[11px] cursor-pointer"
+                      >
+                        Salin Format Permintaan Reset untuk Admin
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
 

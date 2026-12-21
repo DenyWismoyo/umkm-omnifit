@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Transaction } from "@/types";
 import { voidTransaction } from "@/services/firestore";
+import { useAuth } from "@/context/AuthContext";
 import { formatRupiah } from "@/lib/utils";
 import { Ban, ShieldAlert, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ export function VoidTransactionModal({
   actorName,
   onVoided,
 }: VoidTransactionModalProps) {
+  const { verifyOwnerPin } = useAuth();
   const [reason, setReason] = useState("");
   const [pinInput, setPinInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,13 +45,17 @@ export function VoidTransactionModal({
       toast.error("Alasan pembatalan / retur wajib diisi untuk jejak audit.");
       return;
     }
-    if (requiresPin && pinInput.trim() !== ownerPin?.trim()) {
-      toast.error("PIN Owner tidak sesuai. Pembatalan transaksi ditolak.");
-      return;
-    }
 
     try {
       setIsSubmitting(true);
+      if (requiresPin) {
+        const check = await verifyOwnerPin(pinInput.trim());
+        if (!check.valid) {
+          toast.error(check.error || "PIN Owner tidak sesuai. Pembatalan transaksi ditolak.");
+          setIsSubmitting(false);
+          return;
+        }
+      }
       await voidTransaction(activeUid, transaction, reason.trim(), actorName);
       toast.success(
         `Transaksi ${transaction.invoiceNumber} dibatalkan (VOID) dan stok produk telah dikembalikan.`

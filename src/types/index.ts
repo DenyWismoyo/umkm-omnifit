@@ -37,6 +37,7 @@ export interface ShopPosConfig {
   cashierCanDiscount?: boolean;
   cashierMaxDiscountPct?: number;
   cashierBlindCloseShift?: boolean;
+  idleLockMinutes?: number; // 0 = nonaktif, 5/15/30/60 menit auto-lock layar kasir
   waReceiptTemplate?: string;
   waDebtTemplate?: string;
   waLaundryTemplate?: string;
@@ -78,6 +79,7 @@ export interface ShopProfile {
   shopName: string;
   ownerName: string;
   email: string;
+  recoveryEmail?: string; // Email pemulihan opsional (Opsi B untuk akun No. HP)
   phoneNumber?: string;
   address?: string;
   operatingHours?: string;

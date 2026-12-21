@@ -88,9 +88,13 @@ export function UpgradePricingView({
 
       const txId = `TX-${selectedPlan.id.toUpperCase()}-${Date.now()}`;
 
+      const idToken = await user.getIdToken();
       const res = await fetch("/api/payment/create", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           planId: selectedPlan.id,
           planName: `${selectedPlan.name} — ${meta.name}`,
@@ -159,9 +163,13 @@ export function UpgradePricingView({
 
       const txId = `QRIS-${selectedPlan.id.toUpperCase()}-${Date.now()}`;
 
+      const idToken = await user.getIdToken();
       const res = await fetch("/api/payment/qris", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
         body: JSON.stringify({
           transactionId: txId,
           planId: selectedPlan.id,

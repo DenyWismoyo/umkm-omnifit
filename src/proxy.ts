@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { checkRouteAccess, isPublicPath } from "@/lib/routePermissions";
+import { verifyPlanCookie } from "@/lib/planCookie";
 
 export const config = {
   matcher: [
@@ -15,26 +16,11 @@ export const config = {
   ],
 };
 
-function parsePlanCookie(rawCookie?: string): Record<string, any> | null {
-  if (!rawCookie) return null;
-  try {
-    return JSON.parse(rawCookie);
-  } catch {
-    try {
-      const decodedOnce = decodeURIComponent(rawCookie);
-      try {
-        return JSON.parse(decodedOnce);
-      } catch {
-        // Fallback transisi untuk cookie lama yang sempat ter-double-encode
-        return JSON.parse(decodeURIComponent(decodedOnce));
-      }
-    } catch {
-      return null;
-    }
-  }
+function hasPlausibleSessionToken(val?: string): boolean {
+  return Boolean(val && val !== "active-session" && val.length >= 30);
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Lewati rute API & service worker
@@ -44,8 +30,10 @@ export function proxy(request: NextRequest) {
 
   // 0. Model B (Dedicated White-Label): root "/" langsung diarahkan ke Login / Menu tanpa landing SaaS
   const isDedicatedInstance = process.env.NEXT_PUBLIC_WL_MODE === "dedicated";
-  const sessionCookie = request.cookies.get("__session")?.value;
-  if (isDedicatedInstance && pathname === "/" && !sessionCookie) {
+  const rawSessionCookie = request.cookies.get("__session")?.value;
+  const hasSession = hasPlausibleSessionToken(rawSessionCookie);
+
+  if (isDedicatedInstance && pathname === "/" && !hasSession) {
     const landingMode = process.env.NEXT_PUBLIC_WL_LANDING_MODE;
     const defaultStoreCode = process.env.NEXT_PUBLIC_WL_DEFAULT_STORE_CODE?.trim();
     if (landingMode === "menu" && defaultStoreCode) {
@@ -56,19 +44,18 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // 1. Baca cookie sesi Firebase & Plan langganan
-  const planCookie = request.cookies.get("__plan")?.value;
-  const parsedPlan = parsePlanCookie(planCookie);
+  // 1. Verifikasi HMAC-SHA256 cookie `__plan` (tolak cookie yang dimanipulasi / tidak bertanda tangan)
+  const rawPlanCookie = request.cookies.get("__plan")?.value;
+  const verifiedPlan = await verifyPlanCookie(rawPlanCookie);
+  const hasValidAuthenticatedPair = hasSession && Boolean(verifiedPlan);
 
-  // 2. Jika user sudah login dan mengakses /login atau root /, langsung arahkan ke dashboard/pos/onboarding
-  if (sessionCookie && (pathname === "/login" || pathname === "/")) {
+  // 2. Jika user sudah login valid dan mengakses /login atau root /, langsung arahkan ke dashboard/pos/onboarding
+  if (hasValidAuthenticatedPair && verifiedPlan && (pathname === "/login" || pathname === "/")) {
     let targetPath = "/dashboard";
-    if (parsedPlan) {
-      if (parsedPlan.role === "cashier") {
-        targetPath = "/pos";
-      } else if (!parsedPlan.industry) {
-        targetPath = "/onboarding";
-      }
+    if (verifiedPlan.role === "cashier") {
+      targetPath = "/pos";
+    } else if (!verifiedPlan.industry) {
+      targetPath = "/onboarding";
     }
     return NextResponse.redirect(new URL(targetPath, request.url));
   }
@@ -78,23 +65,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Jika rute privat tapi tidak ada sesi, redirect ke halaman login
-  if (!sessionCookie) {
+  // 4. Jika rute privat tapi tidak ada sesi atau cookie `__plan` tidak valid/dimanipulasi -> redirect ke login & bersihkan cookie korup
+  if (!hasValidAuthenticatedPair || !verifiedPlan) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    if (rawSessionCookie || rawPlanCookie) {
+      redirectRes.cookies.set("__session", "", { httpOnly: true, maxAge: 0, path: "/" });
+      redirectRes.cookies.set("__plan", "", { httpOnly: true, maxAge: 0, path: "/" });
+    }
+    return redirectRes;
   }
 
-  // 5. Parse data plan dari cookie (ringan & cepat di edge/server tanpa query DB)
-  const planData: any = {
-    role: "owner",
-    tier: "basic",
-    industry: "",
-    isTrial: false,
-    isActive: false,
-    trialEndsAt: 0,
-    ...(parsedPlan || {}),
-  };
+  // 5. Gunakan payload plan yang telah terverifikasi HMAC-SHA256
+  const planData = { ...verifiedPlan };
 
   // Evaluasi masa berlaku trial secara real-time di edge bila trialEndsAt tersedia
   if (planData.isTrial && planData.trialEndsAt && Date.now() > Number(planData.trialEndsAt)) {
@@ -105,8 +89,8 @@ export function proxy(request: NextRequest) {
 
   // Arahkan owner baru yang belum memilih industri ke /onboarding
   if (
-    parsedPlan &&
     planData.role !== "cashier" &&
+    planData.role !== "supervisor" &&
     !planData.industry &&
     pathname !== "/onboarding"
   ) {
@@ -125,7 +109,7 @@ export function proxy(request: NextRequest) {
     isActiveSubscription: planData.isActive,
   });
 
-  // 7. Hanya lakukan hard redirect jika peran kasir tidak sah (role_unauthorized)
+  // 7. Hanya lakukan hard redirect jika peran kasir/supervisor tidak sah (role_unauthorized)
   if (!accessResult.allowed && accessResult.reason === "role_unauthorized" && accessResult.redirectUrl) {
     const targetUrl = new URL(accessResult.redirectUrl, request.url);
     return NextResponse.redirect(targetUrl);

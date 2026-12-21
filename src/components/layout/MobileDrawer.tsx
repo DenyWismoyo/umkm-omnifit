@@ -291,6 +291,20 @@ export function MobileDrawer({
                 size="sm"
                 variant="outline"
                 onClick={async () => {
+                  if (shopProfile?.ownerPin && shopProfile.ownerPin.trim().length > 0) {
+                    const pin = window.prompt(
+                      "Masukkan PIN Pemilik (4–6 digit) untuk kembali ke Mode Owner:"
+                    );
+                    if (!pin) return;
+                    const res = await switchRoleToOwner(pin);
+                    if (res.success) {
+                      onClose();
+                      toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                    } else {
+                      toast.error(res.message || "PIN Pemilik salah.");
+                    }
+                    return;
+                  }
                   const ok = await confirmAction({
                     title: "Kembali ke Mode Pemilik?",
                     description:
@@ -299,9 +313,13 @@ export function MobileDrawer({
                     confirmText: "Ya, Masuk Mode Owner",
                   });
                   if (ok) {
-                    switchRoleToOwner();
-                    onClose();
-                    toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                    const res = await switchRoleToOwner();
+                    if (res.success) {
+                      onClose();
+                      toast.info("Beralih ke Mode Pemilik Toko (Full Access).");
+                    } else {
+                      toast.error(res.message || "Gagal beralih ke Mode Owner.");
+                    }
                   }
                 }}
                 className="touch-press w-full h-8 text-[11px] font-bold border-amber-300 bg-white text-amber-950 gap-1.5"

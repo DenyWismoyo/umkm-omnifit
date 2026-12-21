@@ -19,12 +19,15 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
     cashiers,
     activeCashier,
     activeRole,
+    shopProfile,
     loginCashierWithPin,
     switchRoleToOwner,
   } = useAuth();
 
   const [selectedCashierId, setSelectedCashierId] = useState<string>("");
   const [pinInput, setPinInput] = useState<string>("");
+  const [ownerPinPrompt, setOwnerPinPrompt] = useState(false);
+  const [ownerPinInput, setOwnerPinInput] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const router = useRouter();
 
@@ -69,10 +72,29 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
     }
   };
 
-  const handleBackToOwner = () => {
-    switchRoleToOwner();
-    toast.success("Beralih kembali ke Mode Pemilik Toko (Owner).");
-    onClose();
+  const handleBackToOwner = async () => {
+    const requiresOwnerPin = Boolean(shopProfile?.ownerPin && shopProfile.ownerPin.trim().length > 0);
+    if (requiresOwnerPin && !ownerPinPrompt) {
+      setOwnerPinPrompt(true);
+      setOwnerPinInput("");
+      return;
+    }
+
+    try {
+      setIsVerifying(true);
+      const res = await switchRoleToOwner(requiresOwnerPin ? ownerPinInput : undefined);
+      if (res.success) {
+        toast.success("Beralih kembali ke Mode Pemilik Toko (Owner).");
+        setOwnerPinPrompt(false);
+        setOwnerPinInput("");
+        onClose();
+      } else {
+        toast.error(res.message || "PIN Pemilik salah.");
+        setOwnerPinInput("");
+      }
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   return (
@@ -134,6 +156,48 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
               </span>
             )}
           </div>
+
+          {/* Owner PIN Verification Box when returning to Owner mode */}
+          {ownerPinPrompt && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2.5 animate-in fade-in duration-150">
+              <div className="flex items-center justify-between">
+                <span className="font-extrabold text-amber-950 flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5 text-amber-600" />
+                  <span>Verifikasi PIN Pemilik</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOwnerPinPrompt(false);
+                    setOwnerPinInput("");
+                  }}
+                  className="text-[10px] font-bold text-amber-700 hover:underline cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={ownerPinInput}
+                  onChange={(e) => setOwnerPinInput(e.target.value.replace(/\D/g, ""))}
+                  placeholder="PIN Pemilik (4–6 digit)"
+                  className="h-9 bg-white border-amber-300 font-mono tracking-widest text-center text-sm font-black"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isVerifying || ownerPinInput.length < 4}
+                  onClick={handleBackToOwner}
+                  className="h-9 bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0"
+                >
+                  Verifikasi
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Select Cashier */}
           <div>

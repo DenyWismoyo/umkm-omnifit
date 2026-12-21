@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 import { z } from "zod";
+import { verifyRequestAuth } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
 
@@ -140,11 +141,11 @@ function extractJsonText(raw: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Cek autentikasi sesi login
-    const sessionCookie = request.cookies.get("__session")?.value;
-    if (!sessionCookie) {
+    // 1. Verifikasi kriptografis Firebase Session Cookie / ID Token
+    const authUser = await verifyRequestAuth(request);
+    if (!authUser || authUser.firebase?.sign_in_provider === "anonymous") {
       return NextResponse.json(
-        { error: "Sesi login tidak ditemukan. Silakan login kembali." },
+        { error: "Sesi login tidak valid atau kedaluwarsa. Silakan login kembali." },
         { status: 401 }
       );
     }
@@ -158,9 +159,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Rate limit per pengguna
-    const forwardedFor = request.headers.get("x-forwarded-for") || "";
-    const rateKey = sessionCookie.slice(-24) || forwardedFor.split(",")[0] || "anon";
+    // 3. Rate limit per pengguna terverifikasi (UID)
+    const rateKey = authUser.uid;
     const rateCheck = checkRateLimit(rateKey);
     if (!rateCheck.allowed) {
       return NextResponse.json(

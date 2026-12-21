@@ -1,9 +1,22 @@
 import { NextResponse } from "next/server";
 import { getPlanDetails } from "@/data/subscriptionPlans";
+import { verifyRequestAuth } from "@/lib/firebaseAdmin";
 import { SubscriptionPlanId } from "@/types";
 
 export async function POST(request: Request) {
   try {
+    const authUser = await verifyRequestAuth(request);
+    if (
+      !authUser ||
+      authUser.firebase?.sign_in_provider === "anonymous" ||
+      authUser.isCashierSession === true
+    ) {
+      return NextResponse.json(
+        { error: "Autentikasi pemilik toko diperlukan untuk membuat pembayaran." },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const {
       planId,
@@ -11,9 +24,11 @@ export async function POST(request: Request) {
       amount,
       userEmail,
       userName,
-      userId,
       transactionId,
     } = body;
+
+    // Gunakan UID otoritatif dari token terverifikasi (anti-spoofing userId)
+    const userId = authUser.uid;
 
     const mayarApiKey = process.env.MAYAR_API_KEY_V2 || process.env.MAYAR_API_KEY;
 

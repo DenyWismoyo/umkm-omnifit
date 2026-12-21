@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo, useRef, use } from "react";
 import { useOverlayBackGuard } from "@/hooks/useOverlayBackGuard";
 import {
   getStoreByCode,
-  getShopProfile,
+  getPublicStorefront,
   getProducts,
   getCategories,
   createIncomingOrder,
@@ -146,7 +146,7 @@ export default function PublicMenuPage({
         const ownerUid = mapping.ownerUid;
 
         const [profile, productList, catList] = await Promise.all([
-          getShopProfile(ownerUid),
+          getPublicStorefront(storeCode),
           getProducts(ownerUid),
           getCategories(ownerUid),
         ]);

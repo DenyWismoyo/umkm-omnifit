@@ -30,31 +30,50 @@ export function getAdminAuth(): Auth {
 
 /**
  * Verifikasi Firebase ID Token dari Authorization Bearer header (prioritas utama)
- * atau fallback cookie `__session`.
+ * atau verifikasi Firebase Session Cookie / ID Token dari cookie `__session`.
  */
 export async function verifyRequestAuth(request: Request): Promise<DecodedIdToken | null> {
+  const adminAuth = getAdminAuth();
   const authHeader = request.headers.get("authorization") || "";
-  let token = "";
-  if (authHeader.toLowerCase().startsWith("bearer ")) {
-    token = authHeader.slice(7).trim();
-  }
 
-  if (!token) {
-    const cookieHeader = request.headers.get("cookie") || "";
-    const match = cookieHeader.match(/(?:^|;\s*)__session=([^;]+)/);
-    if (match?.[1]) {
-      token = decodeURIComponent(match[1]);
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    const bearerToken = authHeader.slice(7).trim();
+    if (bearerToken && bearerToken !== "active-session" && bearerToken.length >= 30) {
+      try {
+        return await adminAuth.verifyIdToken(bearerToken);
+      } catch (err) {
+        console.warn("[firebaseAdmin] Bearer ID token verification failed:", err);
+      }
     }
   }
 
-  if (!token || token === "active-session" || token.length < 30) {
+  const cookieHeader = request.headers.get("cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)__session=([^;]+)/);
+  if (!match?.[1]) {
     return null;
   }
 
+  let cookieToken = "";
   try {
-    return await getAdminAuth().verifyIdToken(token);
-  } catch (err) {
-    console.warn("[firebaseAdmin] ID token verification failed:", err);
+    cookieToken = decodeURIComponent(match[1]).trim();
+  } catch {
     return null;
+  }
+
+  if (!cookieToken || cookieToken === "active-session" || cookieToken.length < 30) {
+    return null;
+  }
+
+  // Prioritas 1: Firebase Session Cookie (dibuat via createSessionCookie di /api/auth/session)
+  try {
+    return await adminAuth.verifySessionCookie(cookieToken, true);
+  } catch {
+    // Fallback: Firebase ID Token jangka pendek (misal di dev/emulator tanpa permission session cookie)
+    try {
+      return await adminAuth.verifyIdToken(cookieToken);
+    } catch (err) {
+      console.warn("[firebaseAdmin] Session/ID token verification failed:", err);
+      return null;
+    }
   }
 }

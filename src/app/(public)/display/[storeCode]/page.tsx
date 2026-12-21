@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo, useRef, use } from "react";
 import {
   getStoreByCode,
-  getShopProfile,
+  getPublicStorefront,
   subscribeIncomingOrders,
 } from "@/services/firestore";
 import { IncomingOrder, ShopProfile, StoreCodeMapping } from "@/types";
@@ -119,7 +119,7 @@ export default function TvQueueDisplayPage({
         }
 
         setStoreMapping(mapping);
-        const profile = await getShopProfile(mapping.ownerUid);
+        const profile = await getPublicStorefront(storeCode);
         setShopProfile(profile);
       } catch (err) {
         console.error("Error loading store for TV display:", err);

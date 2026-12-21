@@ -94,6 +94,104 @@ export async function getShopProfile(uid: string): Promise<ShopProfile | null> {
   return null;
 }
 
+/**
+ * Menyinkronkan subset non-PII profil toko ke koleksi publik `public_storefronts/{storeCode}`
+ * untuk kebutuhan `/menu/[storeCode]` dan `/display/[storeCode]` tanpa mengekspos `ownerPin`/PII.
+ */
+export async function syncPublicStorefront(
+  uid: string,
+  profile: Partial<ShopProfile>
+): Promise<void> {
+  const cleanCode = String(profile.storeCode || "").toUpperCase().trim();
+  if (!uid || !cleanCode) return;
+
+  const now = new Date().toISOString();
+  const payload = sanitizeForFirestore({
+    storeCode: cleanCode,
+    ownerUid: uid,
+    shopName: profile.shopName || "Toko UMKM",
+    ...(profile.tagline !== undefined ? { tagline: profile.tagline } : {}),
+    ...(profile.address !== undefined ? { address: profile.address } : {}),
+    ...(profile.operatingHours !== undefined ? { operatingHours: profile.operatingHours } : {}),
+    ...(profile.instagram !== undefined ? { instagram: profile.instagram } : {}),
+    ...(profile.tiktok !== undefined ? { tiktok: profile.tiktok } : {}),
+    ...(profile.logoUrl !== undefined ? { logoUrl: profile.logoUrl } : {}),
+    ...(profile.bannerUrl !== undefined ? { bannerUrl: profile.bannerUrl } : {}),
+    ...(profile.brandThemePreset !== undefined ? { brandThemePreset: profile.brandThemePreset } : {}),
+    ...(profile.brandColorPrimary !== undefined ? { brandColorPrimary: profile.brandColorPrimary } : {}),
+    ...(profile.brandColorSecondary !== undefined ? { brandColorSecondary: profile.brandColorSecondary } : {}),
+    ...(profile.hideWatermark !== undefined ? { hideWatermark: profile.hideWatermark } : {}),
+    ...(profile.qrisImageUrl !== undefined ? { qrisImageUrl: profile.qrisImageUrl } : {}),
+    ...(profile.qrisNmid !== undefined ? { qrisNmid: profile.qrisNmid } : {}),
+    ...(profile.qrisMerchantName !== undefined ? { qrisMerchantName: profile.qrisMerchantName } : {}),
+    ...(profile.industry !== undefined ? { industry: profile.industry } : {}),
+    ...(profile.tableCount !== undefined ? { tableCount: profile.tableCount } : {}),
+    isActive: true,
+    updatedAt: now,
+  });
+
+  const storefrontRef = doc(db, "public_storefronts", cleanCode);
+  const existing = await getDoc(storefrontRef).catch(() => null);
+  await setDoc(
+    storefrontRef,
+    existing?.exists() ? payload : { ...payload, createdAt: now },
+    { merge: true }
+  );
+}
+
+/**
+ * Membaca profil publik non-PII toko dari `public_storefronts/{storeCode}` dengan fallback
+ * aman ke server API `/api/storefront/[storeCode]` (Admin SDK backfill untuk toko lama).
+ */
+export async function getPublicStorefront(
+  storeCode: string
+): Promise<ShopProfile | null> {
+  const cleanCode = String(storeCode || "").toUpperCase().trim();
+  if (!cleanCode) return null;
+
+  try {
+    const snap = await getDoc(doc(db, "public_storefronts", cleanCode));
+    if (snap.exists()) {
+      const data = snap.data();
+      if (data?.isActive === false) return null;
+      return {
+        id: data.ownerUid || cleanCode,
+        userId: data.ownerUid || "",
+        ...data,
+      } as ShopProfile;
+    }
+  } catch (err) {
+    console.warn("[getPublicStorefront] Direct read fallback to API:", err);
+  }
+
+  try {
+    const res = await fetch(`/api/storefront/${encodeURIComponent(cleanCode)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const data = json?.storefront;
+    if (!data) return null;
+    return {
+      id: data.ownerUid || cleanCode,
+      userId: data.ownerUid || "",
+      ...data,
+    } as ShopProfile;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCashierById(
+  uid: string,
+  cashierId: string
+): Promise<Cashier | null> {
+  if (!uid || !cashierId) return null;
+  const snap = await getDoc(doc(db, "users", uid, "cashiers", cashierId));
+  if (!snap.exists()) return null;
+  return { id: snap.id, ...snap.data() } as Cashier;
+}
+
 export async function saveShopProfile(
   uid: string,
   profileData: Partial<ShopProfile>
@@ -102,6 +200,7 @@ export async function saveShopProfile(
   const docRef = doc(db, "users", uid);
   const snap = await getDoc(docRef);
   const isNew = !snap.exists();
+  const existingData = (snap.exists() ? snap.data() : {}) as Partial<ShopProfile>;
 
   const payload = sanitizeForFirestore({
     ...profileData,
@@ -110,6 +209,16 @@ export async function saveShopProfile(
     updatedAt: new Date().toISOString(),
   });
   await setDoc(docRef, payload, { merge: true });
+
+  const mergedForPublic: Partial<ShopProfile> = {
+    ...existingData,
+    ...profileData,
+  };
+  if (mergedForPublic.storeCode) {
+    syncPublicStorefront(uid, mergedForPublic).catch((err) => {
+      console.warn("[saveShopProfile] syncPublicStorefront warning:", err);
+    });
+  }
 }
 
 /* -------------------------------------------------------------
@@ -821,63 +930,54 @@ export async function verifyCashierLoginByStoreCode(
   storeCode: string,
   pin: string
 ): Promise<{
+  customToken: string;
   ownerUid: string;
+  shopName: string;
   cashier: Cashier;
-  shopProfile: ShopProfile | null;
 } | null> {
   const cleanCode = storeCode.toUpperCase().trim();
   const cleanPin = pin.trim();
 
-  // 1. Coba verifikasi melalui Serverless Cloud Function (Aman & Terisolasi)
-  try {
-    const verifyPinCallable = httpsCallable<
-      { storeCode: string; pin: string },
-      {
-        success: boolean;
-        ownerUid: string;
-        shopName: string;
-        cashier: Cashier;
-      }
-    >(functions, "verifyCashierPin");
+  // Verifikasi PIN 100% melalui Serverless Cloud Function `verifyCashierPin`
+  // yang menerbitkan Firebase Custom Token terikat ke `tenantOwnerUid` (tanpa fallback plaintext di client).
+  const verifyPinCallable = httpsCallable<
+    { storeCode: string; pin: string },
+    {
+      success: boolean;
+      customToken: string;
+      ownerUid: string;
+      shopName: string;
+      cashier: Cashier;
+    }
+  >(functions, "verifyCashierPin");
 
+  try {
     const result = await verifyPinCallable({ storeCode: cleanCode, pin: cleanPin });
-    if (result.data && result.data.success) {
-      const profile = await getShopProfile(result.data.ownerUid);
+    if (result.data && result.data.success && result.data.customToken) {
       return {
+        customToken: result.data.customToken,
         ownerUid: result.data.ownerUid,
+        shopName: result.data.shopName || "POS UMKM",
         cashier: result.data.cashier,
-        shopProfile: profile,
       };
     }
+    return null;
   } catch (fnErr: any) {
-    console.warn("Cloud Functions verifyCashierPin fallback to Firestore direct check:", fnErr?.message || fnErr);
+    const code = String(fnErr?.code || "");
+    if (
+      code.includes("not-found") ||
+      code.includes("unauthenticated") ||
+      code.includes("permission-denied") ||
+      code.includes("invalid-argument") ||
+      code.includes("resource-exhausted")
+    ) {
+      throw new Error(fnErr?.message || "Kode Toko tidak ditemukan atau PIN Kasir salah!");
+    }
+    console.error("Cloud Function verifyCashierPin failed:", fnErr);
+    throw new Error(
+      "Layanan verifikasi kasir sedang tidak tersedia. Pastikan koneksi internet stabil lalu coba lagi."
+    );
   }
-
-  // 2. Fallback Direct Firestore Check
-  const storeMapping = await getStoreByCode(cleanCode);
-  if (!storeMapping || !storeMapping.isActive) {
-    return null;
-  }
-
-  const ownerUid = storeMapping.ownerUid;
-  const [cashierList, profile] = await Promise.all([
-    getCashiers(ownerUid),
-    getShopProfile(ownerUid),
-  ]);
-
-  const targetCashier = cashierList.find(
-    (c) => c.pin === cleanPin && c.isActive
-  );
-
-  if (!targetCashier) {
-    return null;
-  }
-
-  return {
-    ownerUid,
-    cashier: targetCashier,
-    shopProfile: profile,
-  };
 }
 
 /* -------------------------------------------------------------

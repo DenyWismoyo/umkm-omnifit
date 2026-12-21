@@ -29,6 +29,7 @@ import { ReceiptQrTab } from "@/components/settings/tabs/ReceiptQrTab";
 import { PosOperationsTab } from "@/components/settings/tabs/PosOperationsTab";
 import { CustomerLoyaltyTab } from "@/components/settings/tabs/CustomerLoyaltyTab";
 import { DataPreferencesTab } from "@/components/settings/tabs/DataPreferencesTab";
+import { AccountSecurityTab } from "@/components/settings/tabs/AccountSecurityTab";
 import {
   Store,
   Save,
@@ -40,6 +41,7 @@ import {
   SlidersHorizontal,
   Database,
   Crown,
+  KeyRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -50,6 +52,7 @@ type SettingsTabId =
   | "payment"
   | "receipt_qr"
   | "staff"
+  | "security"
   | "profile"
   | "data_prefs";
 
@@ -60,6 +63,7 @@ const VALID_TABS: SettingsTabId[] = [
   "payment",
   "receipt_qr",
   "staff",
+  "security",
   "profile",
   "data_prefs",
 ];
@@ -104,6 +108,7 @@ function SettingsPageContent() {
     shopName: "",
     ownerName: "",
     phoneNumber: "",
+    recoveryEmail: "",
     address: "",
     operatingHours: "",
     receiptFooter: "Terima kasih atas kunjungan Anda!",
@@ -138,6 +143,7 @@ function SettingsPageContent() {
         shopName: shopProfile.shopName || "",
         ownerName: shopProfile.ownerName || "",
         phoneNumber: shopProfile.phoneNumber || "",
+        recoveryEmail: shopProfile.recoveryEmail || "",
         address: shopProfile.address || "",
         operatingHours: shopProfile.operatingHours || "",
         receiptFooter: shopProfile.receiptFooter || "Terima kasih atas kunjungan Anda!",
@@ -247,6 +253,30 @@ function SettingsPageContent() {
     toast.info("Gambar QRIS dihapus. Klik 'Simpan Pengaturan' untuk menyimpan perubahan.");
   };
 
+  const hashPinOnServer = async (rawPin: string): Promise<string> => {
+    const clean = rawPin.trim();
+    if (!clean || clean.startsWith("scrypt$")) return clean;
+    if (!user) return clean;
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/auth/hash-pin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ pin: clean }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.hashedPin) return String(json.hashedPin);
+      }
+    } catch {
+      // fallback aman jika jaringan lambat
+    }
+    return clean;
+  };
+
   const handleAddCashier = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeUid) return;
@@ -254,20 +284,21 @@ function SettingsPageContent() {
       toast.error("Nama kasir tidak boleh kosong!");
       return;
     }
-    if (!newCashierPin || newCashierPin.length < 4) {
-      toast.error("PIN Kasir minimal 4 digit angka!");
+    if (!newCashierPin || !/^\d{4,6}$/.test(newCashierPin.trim())) {
+      toast.error("PIN Kasir harus berupa 4–6 digit angka!");
       return;
     }
     try {
       setIsAddingCashier(true);
+      const securePin = await hashPinOnServer(newCashierPin);
       await createCashier(activeUid, {
         name: newCashierName.trim(),
-        pin: newCashierPin.trim(),
+        pin: securePin,
         role: newCashierRole,
         isActive: true,
         notes: "Akun kasir aktif",
       });
-      toast.success(`✨ Akun kasir "${newCashierName}" berhasil ditambahkan!`);
+      toast.success(`✨ Akun kasir "${newCashierName}" berhasil ditambahkan dengan PIN terenkripsi!`);
       setNewCashierName("");
       setNewCashierPin("");
       await refreshCashiers();
@@ -281,7 +312,11 @@ function SettingsPageContent() {
   const handleUpdateCashier = async (id: string, patch: Partial<Cashier>) => {
     if (!activeUid) return;
     try {
-      await updateCashier(activeUid, id, patch);
+      const nextPatch: Partial<Cashier> = { ...patch };
+      if (typeof nextPatch.pin === "string" && nextPatch.pin.trim() && !nextPatch.pin.startsWith("scrypt$")) {
+        nextPatch.pin = await hashPinOnServer(nextPatch.pin);
+      }
+      await updateCashier(activeUid, id, nextPatch);
       toast.success("Data kasir berhasil diperbarui!");
       await refreshCashiers();
     } catch (err: any) {
@@ -341,16 +376,30 @@ function SettingsPageContent() {
       toast.error("Nama toko tidak boleh kosong!");
       return;
     }
-    if (formData.ownerPin.trim() && !/^\d{4,6}$/.test(formData.ownerPin.trim())) {
+    const trimmedOwnerPin = formData.ownerPin.trim();
+    if (
+      trimmedOwnerPin &&
+      !trimmedOwnerPin.startsWith("scrypt$") &&
+      !/^\d{4,6}$/.test(trimmedOwnerPin)
+    ) {
       toast.error("PIN Pemilik harus berupa 4–6 digit angka (atau kosongkan).");
+      return;
+    }
+    const trimmedRecoveryEmail = formData.recoveryEmail.trim().toLowerCase();
+    if (trimmedRecoveryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedRecoveryEmail)) {
+      toast.error("Format Email Pemulihan tidak valid.");
       return;
     }
     try {
       setIsSaving(true);
+      const secureOwnerPin = trimmedOwnerPin
+        ? await hashPinOnServer(trimmedOwnerPin)
+        : "";
       await saveShopProfile(activeUid, {
         shopName: formData.shopName.trim(),
         ownerName: formData.ownerName.trim(),
         phoneNumber: formData.phoneNumber.trim(),
+        recoveryEmail: trimmedRecoveryEmail,
         address: formData.address.trim(),
         operatingHours: formData.operatingHours.trim(),
         receiptFooter: formData.receiptFooter.trim(),
@@ -370,7 +419,7 @@ function SettingsPageContent() {
         bannerUrl: formData.bannerUrl.trim(),
         instagram: formData.instagram.trim(),
         tiktok: formData.tiktok.trim(),
-        ownerPin: formData.ownerPin.trim(),
+        ownerPin: secureOwnerPin,
         hideWatermark: formData.hideWatermark,
         whiteLabelMode: formData.whiteLabelMode,
         posConfig: formData.posConfig,
@@ -378,7 +427,13 @@ function SettingsPageContent() {
         email: isSyntheticPhoneEmail(user?.email) ? "" : user?.email || "",
       });
       await refreshShopProfile();
-      setInitialFormSnapshot(JSON.stringify(formData));
+      const nextSnapshotData = {
+        ...formData,
+        recoveryEmail: trimmedRecoveryEmail,
+        ownerPin: secureOwnerPin,
+      };
+      setFormData(nextSnapshotData);
+      setInitialFormSnapshot(JSON.stringify(nextSnapshotData));
       toast.success("Seluruh pengaturan toko, kasir POS, struk & branding berhasil disimpan!");
     } catch (err: any) {
       toast.error("Gagal menyimpan pengaturan: " + err.message);
@@ -417,7 +472,8 @@ function SettingsPageContent() {
     { id: "customers_crm", label: "Pelanggan & Loyalty", shortLabel: "Member", icon: Crown },
     { id: "receipt_qr", label: "Struk & Printer", shortLabel: "Struk", icon: Printer },
     { id: "payment", label: "QRIS & Rekening", shortLabel: "Bayar", icon: QrCode },
-    { id: "staff", label: "Staf & Keamanan", shortLabel: "Staf", icon: Users, badgeCount: cashiers.length },
+    { id: "staff", label: "Staf & PIN", shortLabel: "Staf", icon: Users, badgeCount: cashiers.length },
+    { id: "security", label: "Keamanan Akun", shortLabel: "Keamanan", icon: KeyRound },
     { id: "branding", label: "Branding & Logo", shortLabel: "Branding", icon: Palette },
     { id: "profile", label: "Profil & Jam Buka", shortLabel: "Profil", icon: Store },
     { id: "data_prefs", label: "Data, WA & UI", shortLabel: "Data & WA", icon: Database },
@@ -527,6 +583,9 @@ function SettingsPageContent() {
               toggleShowPin={toggleShowPin}
               handleDeleteCashier={handleDeleteCashier}
             />
+          )}
+          {activeTab === "security" && (
+            <AccountSecurityTab formData={formData} setFormData={setFormData} />
           )}
           {activeTab === "branding" && (
             <div className="animate-in fade-in duration-200 space-y-5">

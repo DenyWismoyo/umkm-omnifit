@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { verifyRequestAuth } from "@/lib/firebaseAdmin";
 
 export const runtime = "nodejs";
 
@@ -60,9 +61,9 @@ function extractJson(raw: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const sessionCookie = request.cookies.get("__session")?.value;
-    if (!sessionCookie) {
-      return NextResponse.json({ error: "Sesi login tidak valid." }, { status: 401 });
+    const authUser = await verifyRequestAuth(request);
+    if (!authUser || authUser.firebase?.sign_in_provider === "anonymous") {
+      return NextResponse.json({ error: "Sesi login tidak valid atau kedaluwarsa." }, { status: 401 });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;

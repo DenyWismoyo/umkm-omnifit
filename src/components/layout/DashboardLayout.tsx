@@ -9,14 +9,18 @@ import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
 import { CashierShiftModal } from "@/components/pos/CashierShiftModal";
 import { NetworkStatusBanner } from "@/components/common/NetworkStatusBanner";
+import { IdleLockOverlay } from "@/components/layout/IdleLockOverlay";
 import { initBluetoothAutoReconnectOnce } from "@/lib/bluetoothPrinter";
-import { Loader2 } from "lucide-react";
+import { Loader2, MailWarning, X } from "lucide-react";
+import { toast } from "sonner";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, shopProfile } = useAuth();
+  const { user, loading, shopProfile, isEmailUnverified, resendVerificationEmail } = useAuth();
   const router = useRouter();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
+  const [dismissedVerifyBanner, setDismissedVerifyBanner] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
 
   // Sinkronkan preferensi ukuran font UI kustom milik toko
   useEffect(() => {
@@ -65,6 +69,46 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Offline / Reconnected Network Indicator */}
       <NetworkStatusBanner />
 
+      {/* Email Verification Reminder Banner (OWASP ASVS) */}
+      {isEmailUnverified && !dismissedVerifyBanner && (
+        <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-5 py-2 text-xs text-amber-950 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <MailWarning className="h-4 w-4 text-amber-600 shrink-0" />
+            <span className="truncate">
+              Email <strong>{user.email}</strong> belum diverifikasi. Verifikasi email untuk keamanan &amp; pemulihan akun.
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={resendingVerify}
+              onClick={async () => {
+                try {
+                  setResendingVerify(true);
+                  await resendVerificationEmail();
+                  toast.success("Email verifikasi berhasil dikirim ulang!");
+                } catch {
+                  toast.error("Gagal mengirim ulang email verifikasi. Coba sebentar lagi.");
+                } finally {
+                  setResendingVerify(false);
+                }
+              }}
+              className="rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-bold px-2.5 py-1 text-[11px] cursor-pointer"
+            >
+              {resendingVerify ? "Mengirim..." : "Kirim Ulang"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDismissedVerifyBanner(true)}
+              className="p-1 text-amber-700 hover:text-amber-950 cursor-pointer"
+              aria-label="Tutup pengingat"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Navbar with Mobile Hamburger Trigger */}
       <AppNavbar onOpenDrawer={() => setIsDrawerOpen(true)} />
 
@@ -91,6 +135,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         isOpen={isShiftModalOpen}
         onClose={() => setIsShiftModalOpen(false)}
       />
+
+      {/* Auto-Lock Idle Overlay untuk perangkat kasir */}
+      <IdleLockOverlay />
     </div>
   );
 }

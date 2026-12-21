@@ -6,9 +6,10 @@ import {
   ConfirmationResult,
   RecaptchaVerifier,
   signInWithPopup,
-  signInAnonymously,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithPhoneNumber,
   updateProfile,
@@ -29,6 +30,7 @@ import {
   saveShopProfile,
   seedDefaultCategoriesIfEmpty,
   getCashiers,
+  getCashierById,
   seedDefaultCashierIfEmpty,
   generateStoreCodeForOwner,
   verifyCashierLoginByStoreCode,
@@ -62,6 +64,7 @@ interface AuthContextType {
   activeIndustry: IndustryPack;
   activeTier: SubscriptionTier;
   isAnonymousCashier: boolean;
+  isEmailUnverified: boolean;
   loading: boolean;
   subscription: UserSubscription | null;
   isPro: boolean;
@@ -88,6 +91,8 @@ interface AuthContextType {
   ) => Promise<void>;
   signInWithEmailPassword: (email: string, password: string) => Promise<void>;
   sendResetPasswordEmail: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  verifyOwnerPin: (pin: string) => Promise<{ valid: boolean; error?: string }>;
   sendPhoneOtp: (phone: string, recaptchaContainerId: string) => Promise<ConfirmationResult>;
   confirmPhoneOtp: (
     confirmationResult: ConfirmationResult,
@@ -113,7 +118,7 @@ interface AuthContextType {
   }>;
   loginCashierWithPin: (pin: string, cashierId?: string) => Promise<boolean>;
   logoutCashier: () => void;
-  switchRoleToOwner: () => void;
+  switchRoleToOwner: (ownerPin?: string) => Promise<{ success: boolean; message?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -134,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Verifikasi & promosi otomatis hak akses super_admin (via server /api/auth/role + custom claims)
   useEffect(() => {
     let cancelled = false;
-    if (!user || user.isAnonymous) {
+    if (!user || user.isAnonymous || isAnonymousCashier) {
       setIsSuperAdmin(false);
       return;
     }
@@ -142,6 +147,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const verifyRole = async () => {
       try {
         const tokenResult = await user.getIdTokenResult();
+        if (tokenResult.claims?.isCashierSession === true) {
+          if (!cancelled) setIsSuperAdmin(false);
+          return;
+        }
         const claimIsSuperAdmin =
           tokenResult.claims?.role === "super_admin" ||
           tokenResult.claims?.superAdmin === true;
@@ -179,7 +188,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Effective Owner UID for scoping Firestore queries
   const storeOwnerUid =
-    activeRole === "cashier" && targetStoreOwnerUid
+    (isAnonymousCashier || activeRole === "cashier" || activeRole === "supervisor") &&
+    targetStoreOwnerUid
       ? targetStoreOwnerUid
       : user?.uid || "";
 
@@ -234,6 +244,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const diff = new Date(subscription.trialEndsAt).getTime() - Date.now();
     return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
   }, [subscription]);
+
+  const isEmailUnverified = useMemo(() => {
+    if (!user || user.isAnonymous || isAnonymousCashier) return false;
+    if (!user.email || isSyntheticPhoneEmail(user.email)) return false;
+    const isPasswordProvider = user.providerData?.some((p) => p.providerId === "password");
+    return Boolean(isPasswordProvider && !user.emailVerified);
+  }, [user, isAnonymousCashier]);
 
   // Derived Industry & Tier (baca dari subscription lalu fallback ke shopProfile sebelum default)
   const activeIndustry: IndustryPack = useMemo(() => {
@@ -511,32 +528,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         syncingUserRef.current = currentUser.uid;
 
         try {
-          // Cek apakah ini sesi kasir anonim yang tersimpan
-          const savedAnonOwnerUid = localStorage.getItem("pos_anon_owner_uid");
-          const savedAnonCashierId = localStorage.getItem("pos_anon_cashier_id");
+          // Periksa apakah ini sesi Kasir Custom Token yang terikat ke tenantOwnerUid
+          const tokenResult = await currentUser.getIdTokenResult();
+          const claims = tokenResult.claims || {};
+          const claimIsCashier = claims.isCashierSession === true;
+          const claimOwnerUid = typeof claims.tenantOwnerUid === "string" ? claims.tenantOwnerUid : "";
+          const claimCashierId = typeof claims.cashierId === "string" ? claims.cashierId : "";
+          const claimRole: UserRole =
+            claims.role === "supervisor" ? "supervisor" : "cashier";
 
-          if (currentUser.isAnonymous && savedAnonOwnerUid) {
+          if (claimIsCashier && claimOwnerUid) {
             setIsAnonymousCashier(true);
-            setTargetStoreOwnerUid(savedAnonOwnerUid);
-            setActiveRole("cashier");
+            setTargetStoreOwnerUid(claimOwnerUid);
+            setActiveRole(claimRole);
 
-            const [profile, cashierList, sub] = await Promise.all([
-              getShopProfile(savedAnonOwnerUid),
-              getCashiers(savedAnonOwnerUid),
-              fetchSubscription(savedAnonOwnerUid, true),
+            const [profile, ownCashier, sub] = await Promise.all([
+              getShopProfile(claimOwnerUid),
+              claimCashierId ? getCashierById(claimOwnerUid, claimCashierId) : Promise.resolve(null),
+              fetchSubscription(claimOwnerUid, true),
             ]);
             setShopProfile(profile);
-            setCashiers(cashierList);
-            const found = cashierList.find((c) => c.id === savedAnonCashierId);
-            if (found) setActiveCashier(found);
-
-            const token = await currentUser.getIdToken();
-            await syncSessionCookie(token, "cashier", sub, profile, savedAnonOwnerUid);
-            // Daftarkan perangkat kasir anonim ke trial ledger jika toko berstatus trial
-            if (sub?.status === "trial" || sub?.planId === "trial") {
-              registerDeviceForTrial(currentUser, savedAnonOwnerUid, "cashier").catch(() => {});
+            if (ownCashier) {
+              setActiveCashier(ownCashier);
+              setCashiers([ownCashier]);
             }
-          } else if (!currentUser.isAnonymous) {
+
+            await syncSessionCookie(tokenResult.token, claimRole, sub, profile, claimOwnerUid);
+            // Daftarkan perangkat kasir ke trial ledger jika toko berstatus trial
+            if (sub?.status === "trial" || sub?.planId === "trial") {
+              registerDeviceForTrial(currentUser, claimOwnerUid, claimRole).catch(() => {});
+            }
+          } else if (currentUser.isAnonymous) {
+            // Sesi anonim lama tidak lagi diizinkan oleh aturan keamanan multi-tenant -> paksa logout bersih
+            await firebaseSignOut(auth).catch(() => {});
+            fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
+          } else {
             setIsAnonymousCashier(false);
             setTargetStoreOwnerUid(null);
             const { profile, sub, resolvedRole } = await fetchProfileAndCashiers(
@@ -544,8 +570,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               true,
               currentUser
             );
-            const token = await currentUser.getIdToken();
-            await syncSessionCookie(token, resolvedRole, sub, profile, currentUser.uid);
+            await syncSessionCookie(tokenResult.token, resolvedRole, sub, profile, currentUser.uid);
           }
         } finally {
           syncingUserRef.current = null;
@@ -630,6 +655,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (displayName?.trim()) {
         await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => {});
       }
+      // Kirim tautan verifikasi email otomatis sesuai standar OWASP ASVS
+      await sendEmailVerification(cred.user).catch((vErr) => {
+        console.warn("Could not send initial verification email:", vErr);
+      });
     } catch (error: any) {
       setLoading(false);
       throw error;
@@ -648,6 +677,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sendResetPasswordEmail = async (email: string) => {
     await sendPasswordResetEmail(auth, email.trim());
+  };
+
+  const resendVerificationEmail = async () => {
+    const activeUser = auth.currentUser || user;
+    if (!activeUser) throw new Error("Pengguna belum login.");
+    await sendEmailVerification(activeUser);
+  };
+
+  const verifyOwnerPin = async (
+    pin: string
+  ): Promise<{ valid: boolean; error?: string }> => {
+    const activeUser = auth.currentUser || user;
+    if (!activeUser) return { valid: false, error: "Sesi belum aktif." };
+    try {
+      const idToken = await activeUser.getIdToken();
+      const res = await fetch("/api/auth/verify-pin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ mode: "owner", pin: pin.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.valid) {
+        return { valid: true };
+      }
+      return { valid: false, error: json.error || "PIN Pemilik salah." };
+    } catch {
+      return { valid: false, error: "Gagal memverifikasi PIN Pemilik ke server." };
+    }
   };
 
   const sendPhoneOtp = async (
@@ -703,7 +763,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Login Kasir Anonim dengan Kode Toko & PIN
+  // Login Kasir dengan Kode Toko & PIN (Firebase Custom Token terikat ke tenantOwnerUid)
   const loginWithStoreCodeAndPin = async (
     storeCode: string,
     pin: string
@@ -713,61 +773,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cleanCode = storeCode.toUpperCase().trim();
       const cleanPin = pin.trim();
 
-      // 1. Verifikasi kode toko dan PIN di database terlebih dahulu
+      // 1. Verifikasi kode toko & PIN di Cloud Function dan dapatkan Custom Token terikat tenant
       const verifyRes = await verifyCashierLoginByStoreCode(cleanCode, cleanPin);
-      if (!verifyRes) {
+      if (!verifyRes || !verifyRes.customToken) {
         return {
           success: false,
           message: "Kode Toko tidak ditemukan atau PIN Kasir salah!",
         };
       }
 
-      // 2. Lakukan Firebase Anonymous Sign-in jika belum memiliki auth token
-      let authUser = auth.currentUser;
-      if (!authUser) {
-        const anonRes = await signInAnonymously(auth);
-        authUser = anonRes.user;
-      }
+      // 2. Autentikasi ke Firebase Auth menggunakan Custom Token (membawa claim tenantOwnerUid & role)
+      const cred = await signInWithCustomToken(auth, verifyRes.customToken);
+      const authUser = cred.user;
+      const effectiveRole: UserRole =
+        verifyRes.cashier.role === "supervisor" ? "supervisor" : "cashier";
 
-      // 3. Set state aktif ke mode Kasir terhubung dengan Owner Toko
+      // 3. Muat profil toko & subscription setelah token kasir aktif (diizinkan oleh isTenantCashier)
+      const [profile, loadedSub] = await Promise.all([
+        getShopProfile(verifyRes.ownerUid),
+        fetchSubscription(verifyRes.ownerUid, true),
+      ]);
+
+      // 4. Set state aktif ke mode Kasir/Supervisor terhubung dengan Owner Toko
       setIsAnonymousCashier(true);
       setTargetStoreOwnerUid(verifyRes.ownerUid);
       setActiveCashier(verifyRes.cashier);
-      setActiveRole("cashier");
-      setShopProfile(verifyRes.shopProfile);
+      setActiveRole(effectiveRole);
+      setShopProfile(profile);
+      setCashiers([verifyRes.cashier]);
 
-      // 4. Simpan sesi ke localStorage
+      // 5. Simpan metadata non-sensitif ke localStorage
       localStorage.setItem("pos_anon_owner_uid", verifyRes.ownerUid);
       localStorage.setItem("pos_anon_cashier_id", verifyRes.cashier.id);
       localStorage.setItem("pos_anon_store_code", cleanCode);
 
-      // Load kasir list & subscription toko untuk context
-      const [cashierList, loadedSub] = await Promise.all([
-        getCashiers(verifyRes.ownerUid),
-        fetchSubscription(verifyRes.ownerUid, true),
-      ]);
-      setCashiers(cashierList);
-
-      const token = await authUser.getIdToken();
+      const token = await authUser.getIdToken(true);
       await syncSessionCookie(
         token,
-        "cashier",
+        effectiveRole,
         loadedSub,
-        verifyRes.shopProfile,
+        profile,
         verifyRes.ownerUid
       );
 
-      // Daftarkan perangkat kasir anonim ke trial ledger bila toko sedang trial
+      // Daftarkan perangkat kasir ke trial ledger bila toko sedang trial
       if (loadedSub?.status === "trial" || loadedSub?.planId === "trial") {
-        registerDeviceForTrial(authUser, verifyRes.ownerUid, "cashier").catch(() => {});
+        registerDeviceForTrial(authUser, verifyRes.ownerUid, effectiveRole).catch(() => {});
       }
 
       return {
         success: true,
-        message: `Selamat datang, ${verifyRes.cashier.name}! Berhasil masuk kasir ${verifyRes.shopProfile?.shopName || "Toko"}.`,
+        message: `Selamat datang, ${verifyRes.cashier.name}! Berhasil masuk kasir ${profile?.shopName || verifyRes.shopName || "Toko"}.`,
       };
     } catch (error: any) {
-      console.error("Error logging in cashier anonymously:", error);
+      console.error("Error logging in cashier with custom token:", error);
       return {
         success: false,
         message: error.message || "Terjadi kesalahan sistem saat login kasir.",
@@ -849,20 +908,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginCashierWithPin = async (pin: string, cashierId?: string): Promise<boolean> => {
     if (!storeOwnerUid) return false;
-    let targetCashier: Cashier | undefined;
+    const cleanPin = pin.trim();
+    const activeUser = auth.currentUser || user;
 
+    // 1. Prioritaskan verifikasi server `/api/auth/verify-pin` (mendukung hash scrypt$ & legacy plaintext)
+    if (activeUser) {
+      try {
+        const idToken = await activeUser.getIdToken();
+        const res = await fetch("/api/auth/verify-pin", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            mode: "cashier",
+            pin: cleanPin,
+            ...(cashierId ? { cashierId } : {}),
+          }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.valid && json?.cashier) {
+            const matchedCashier =
+              cashiers.find((c) => c.id === json.cashier.id) || (json.cashier as Cashier);
+            const nextRole: UserRole =
+              json.cashier.role === "supervisor" ? "supervisor" : "cashier";
+            setActiveCashier(matchedCashier);
+            setActiveRole(nextRole);
+            localStorage.setItem(`pos_cashier_id_${storeOwnerUid}`, matchedCashier.id);
+            localStorage.setItem(`pos_active_role_${storeOwnerUid}`, nextRole);
+            await syncSessionCookie(undefined, nextRole);
+            return true;
+          }
+          return false;
+        }
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          return false;
+        }
+      } catch (err) {
+        console.warn("[loginCashierWithPin] Server verify fallback:", err);
+      }
+    }
+
+    // 2. Fallback offline hanya untuk PIN legacy plaintext (hash scrypt$ tidak bisa diverifikasi offline)
+    let targetCashier: Cashier | undefined;
     if (cashierId) {
       targetCashier = cashiers.find((c) => c.id === cashierId);
     } else {
-      targetCashier = cashiers.find((c) => c.pin === pin.trim());
+      targetCashier = cashiers.find((c) => c.pin === cleanPin);
     }
 
-    if (targetCashier && targetCashier.pin === pin.trim() && targetCashier.isActive) {
+    if (
+      targetCashier &&
+      !targetCashier.pin.startsWith("scrypt$") &&
+      targetCashier.pin === cleanPin &&
+      targetCashier.isActive
+    ) {
+      const nextRole: UserRole =
+        targetCashier.role === "supervisor" ? "supervisor" : "cashier";
       setActiveCashier(targetCashier);
-      setActiveRole("cashier");
+      setActiveRole(nextRole);
       localStorage.setItem(`pos_cashier_id_${storeOwnerUid}`, targetCashier.id);
-      localStorage.setItem(`pos_active_role_${storeOwnerUid}`, "cashier");
-      syncSessionCookie(undefined, "cashier");
+      localStorage.setItem(`pos_active_role_${storeOwnerUid}`, nextRole);
+      await syncSessionCookie(undefined, nextRole);
       return true;
     }
     return false;
@@ -878,17 +987,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     syncSessionCookie(undefined, "owner");
   };
 
-  const switchRoleToOwner = () => {
-    // Kasir anonim (login dengan Kode Toko + PIN di perangkat terpisah) DILARANG naik ke Mode Owner
+  const switchRoleToOwner = async (
+    ownerPin?: string
+  ): Promise<{ success: boolean; message?: string }> => {
+    // Kasir sesi terpisah (login dengan Kode Toko + PIN di perangkat terpisah) DILARANG naik ke Mode Owner
     if (isAnonymousCashier || user?.isAnonymous) {
-      console.warn("Blocked anonymous cashier attempting to escalate to owner role.");
-      return;
+      console.warn("Blocked separate-device cashier attempting to escalate to owner role.");
+      return {
+        success: false,
+        message: "Sesi kasir di perangkat terpisah tidak dapat masuk ke Mode Pemilik.",
+      };
     }
+
+    // Jika pemilik sudah mengatur PIN Pemilik (`ownerPin`), WAJIB verifikasi di server sebelum naik ke Mode Owner
+    if (shopProfile?.ownerPin && shopProfile.ownerPin.trim().length > 0) {
+      const check = await verifyOwnerPin(ownerPin || "");
+      if (!check.valid) {
+        return {
+          success: false,
+          message: check.error || "PIN Pemilik salah atau belum diisi.",
+        };
+      }
+    }
+
     setActiveRole("owner");
     if (storeOwnerUid) {
       localStorage.setItem(`pos_active_role_${storeOwnerUid}`, "owner");
     }
-    syncSessionCookie(undefined, "owner");
+    await syncSessionCookie(undefined, "owner");
+    return { success: true };
   };
 
   const completeOnboarding = async (
@@ -1005,6 +1132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         activeIndustry,
         activeTier,
         isAnonymousCashier,
+        isEmailUnverified,
         loading,
         subscription,
         isPro,
@@ -1023,6 +1151,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         registerWithEmailPassword,
         signInWithEmailPassword,
         sendResetPasswordEmail,
+        resendVerificationEmail,
+        verifyOwnerPin,
         sendPhoneOtp,
         confirmPhoneOtp,
         loginWithStoreCodeAndPin,

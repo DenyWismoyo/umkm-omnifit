@@ -1,20 +1,38 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Multi-tenant Cloud Storage Rules:
-    // Setiap user memiliki folder terisolasi di users/{userId}/...
+
+    // Multi-tenant Cloud Storage Rules (Production Hardened):
+    // Setiap pemilik toko hanya dapat menulis ke folder miliknya sendiri (users/{userId}/...)
     match /users/{userId}/{allPaths=**} {
-      // Izinkan baca publik agar gambar produk & QRIS bisa dilihat di menu QR, struk & katalog kasir
+      // Baca publik diizinkan agar gambar produk, logo & QRIS tampil di menu QR, struk & katalog kasir
       allow read: if true;
-      
-      // Izinkan upload gambar / dokumen maksimal 10MB untuk user terautentikasi
-      allow write: if request.auth != null 
-                   && request.resource.size < 10 * 1024 * 1024;
+
+      // Wajib pemilik toko asli (bukan anonim / bukan tenant lain), khusus gambar maksimal 5MB
+      allow create, update: if request.auth != null
+                            && request.auth.uid == userId
+                            && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                            && (!('isCashierSession' in request.auth.token) || request.auth.token.isCashierSession != true)
+                            && request.resource != null
+                            && request.resource.size < 5 * 1024 * 1024
+                            && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+
+      // Hapus file hanya boleh oleh pemilik toko asli
+      allow delete: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                    && (!('isCashierSession' in request.auth.token) || request.auth.token.isCashierSession != true);
     }
-    // Izinkan akses publik penuh untuk folder public (seperti aset OpenGraph dll)
+
+    // Aset publik statis (OpenGraph, banner sistem) — read-only dari client
     match /public/{allPaths=**} {
       allow read: if true;
+      allow write: if false;
+    }
+
+    // Default deny untuk path lainnya
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }

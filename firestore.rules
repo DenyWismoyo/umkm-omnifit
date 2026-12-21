@@ -37,26 +37,39 @@ rules_version = '2';
 //            notes, estimatedDoneAt, createdAt, updatedAt
 //    Note: Strictly forbids PII fields (`customerPhone`, `address`). Public `get` only; `list` denied.
 //
-// 4. Collection: users/{userId}
+// 4. Collection: public_storefronts/{storeCode}
+//    Document ID: uppercase store code (e.g., "TK-123456")
+//    Fields: strictly non-PII storefront branding only (storeCode, ownerUid, shopName,
+//            tagline, address, operatingHours, instagram, tiktok, logoUrl, bannerUrl,
+//            brandThemePreset, brandColorPrimary, brandColorSecondary, hideWatermark,
+//            qrisImageUrl, qrisNmid, qrisMerchantName, industry, tableCount, isActive,
+//            createdAt, updatedAt)
+//    Note: Public single-doc `get` allowed for /menu/[storeCode] and /display/[storeCode];
+//          `list` denied; owner-only writes. Strictly excludes PII & `ownerPin`.
+//
+// 5. Collection: users/{userId}
 //    Document ID: Owner's Firebase Auth UID
-//    Fields: ShopProfile (userId, systemRole, industry, shopName, ownerName, email, phoneNumber,
-//            address, operatingHours, receiptFooter, taxPercentage, currency, paperSize, logoUrl,
+//    Fields: ShopProfile (userId, systemRole, industry, shopName, ownerName, email, recoveryEmail,
+//            phoneNumber, address, operatingHours, receiptFooter, taxPercentage, currency, paperSize, logoUrl,
 //            bannerUrl, tagline, instagram, tiktok, brandThemePreset, brandColorPrimary,
 //            brandColorSecondary, hideWatermark, whiteLabelMode, customDomain,
 //            customDomainLandingMode, customDomainVerified, customDomainVerifiedAt,
 //            qrisImageUrl, qrisNmid, qrisMerchantName, bankName, bankAccountNumber,
 //            bankAccountName, storeCode, ownerPin, trialWelcomeSeen, onboardingCompleted,
 //            initialCashierCount, tableCount, posConfig, customerConfig, createdAt, updatedAt)
-//    Note: Public `get` is enabled for /menu/[storeCode] and /display/[storeCode]; `list` is denied.
+//    Note: Private to the store owner (`isOwner(userId)`) and tenant-bound cashier sessions
+//          (`isTenantCashier(userId)`); public `get` and `list` are strictly denied to prevent
+//          PII & `ownerPin` exposure. Public storefront branding lives in `public_storefronts/{storeCode}`.
 //          `systemRole`, `customDomain`, `customDomainVerified`, and `customDomainVerifiedAt`
 //          are server-managed via Admin SDK and strictly immutable to clients (anti-privilege-escalation).
 //
-// 5. Subcollections under users/{userId}/:
-//    - cashiers/{cashierId}: staff accounts & PINs (owner/cashier read; owner write; never public)
+// 6. Subcollections under users/{userId}/:
+//    - cashiers/{cashierId}: staff accounts & PINs (owner full read/write; tenant-bound cashier
+//      `get` on own doc only; `list` owner-only; never public)
 //    - subscription/{docId}: trial & pro plan state (owner/cashier read only; all writes server/Admin SDK only
 //      via /api/trial/evaluate, /api/trial/register-device, and paymentWebhook)
 //    - products/{productId}: public read (QR menu); owner full write (incl. variants, modifiers, wholesaleTiers);
-//      anon cashier stock & availability-only update
+//      tenant-bound cashier stock & availability-only update
 //    - categories/{categoryId}: public read (QR menu); owner write
 //    - transactions/{transactionId}: owner/cashier read & create; owner void-only update; delete denied
 //    - shifts/{shiftId}: owner/cashier read/create/update (open -> closed); delete denied (audit trail)
@@ -74,23 +87,24 @@ rules_version = '2';
 //      owner/cashier update; owner delete
 //    - expenses/{expenseId}: owner-only read & write
 //    - hpp_recipes/{recipeId}: owner-only read & write
-//    - raw_materials/{materialId}: owner/cashier read; owner write; anon cashier stock-only update
+//    - raw_materials/{materialId}: owner/cashier read; owner write; tenant-bound cashier stock-only update
 //    - retail_pos/{poId}: owner/cashier read; owner write
 //    - salon_stylists/{stylistId}: owner/cashier read; owner write
 //    - salon_services/{serviceId}: owner/cashier read; owner write
 //    - laundry_deliveries/{deliveryId}: owner/cashier read; owner write
 //    - paymentTransactions/{paymentId}: owner read; server/Admin SDK write only
 //
-// 6. Server-Only Root Collections (Anti-Trial-Abuse Ledger — Firebase Admin SDK Only):
+// 7. Server-Only Root Collections (Firebase Admin SDK Only):
 //    - trial_ledger_installs/{docId}
 //    - trial_ledger_devices/{docId}
 //    - trial_ledger_emails/{docId}
 //    - trial_ledger_phones/{docId}
 //    - trial_ledger_ip_windows/{docId}
 //    - trial_abuse_logs/{docId}
+//    - cashier_pin_attempts/{docId} (brute-force lockout tracker for verifyCashierPin)
 //    Note: Strictly denied for all client read/write operations (defense-in-depth alongside default deny).
 //
-// 7. Root Collection: custom_domains/{hostname} (White-Label Model A)
+// 8. Root Collection: custom_domains/{hostname} (White-Label Model A)
 //    Document ID: normalized lowercase hostname (e.g., "pos.kopisaya.id")
 //    Fields: hostname, ownerUid, storeCode, shopName, tagline, logoUrl, bannerUrl,
 //            brandColorPrimary, brandColorSecondary, landingMode, hideWatermark,
@@ -112,24 +126,29 @@ service cloud.firestore {
 
     function isNonAnonAuth() {
       return isAuthenticated() &&
-        request.auth.token.firebase.sign_in_provider != 'anonymous';
+        request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        request.auth.token.get('isCashierSession', false) != true;
     }
 
-    // Store Owner authenticated via Google / non-anonymous provider
+    // Store Owner authenticated via Google / non-anonymous provider (excludes custom-token cashier sessions)
     function isOwner(userId) {
       return isNonAnonAuth() && request.auth.uid == userId;
     }
 
-    // Cashier authenticated via Firebase Anonymous Auth (Store Code + PIN flow)
-    function isAnonCashier() {
+    // Cashier authenticated via Firebase Custom Token minted by `verifyCashierPin` Cloud Function,
+    // strictly bound to `tenantOwnerUid == userId` (eliminates cross-tenant bypass).
+    function isTenantCashier(userId) {
       return isAuthenticated() &&
-        request.auth.token.firebase.sign_in_provider == 'anonymous';
+        request.auth.token.get('isCashierSession', false) == true &&
+        request.auth.token.get('role', '') in ['cashier', 'supervisor'] &&
+        request.auth.token.get('tenantOwnerUid', '') == userId &&
+        request.auth.token.get('cashierId', '') is string &&
+        request.auth.token.get('cashierId', '').size() > 0;
     }
 
-    // Allows the tenant's own Owner OR an active Anonymous Cashier session.
-    // Explicitly blocks other Google/non-anonymous tenants (request.auth.uid != userId).
+    // Allows ONLY the tenant's own Owner OR a verified tenant-bound Cashier session.
     function isOwnerOrCashier(userId) {
-      return isOwner(userId) || isAnonCashier();
+      return isOwner(userId) || isTenantCashier(userId);
     }
 
     // ===============================================================
@@ -252,6 +271,7 @@ service cloud.firestore {
           'receiptShowCashier', 'receiptShowSocial', 'receiptWifiName', 'receiptWifiPassword',
           'receiptCopies', 'autoShowReceiptModal',
           'cashierCanDiscount', 'cashierMaxDiscountPct', 'cashierBlindCloseShift',
+          'idleLockMinutes',
           'waReceiptTemplate', 'waDebtTemplate', 'waLaundryTemplate', 'uiFontScale'
         ]) &&
         (!('enabledPaymentMethods' in cfg) || cfg.enabledPaymentMethods == null ||
@@ -284,6 +304,7 @@ service cloud.firestore {
         isOptionalBool(cfg, 'cashierCanDiscount') &&
         isOptionalNumber(cfg, 'cashierMaxDiscountPct', 0, 100) &&
         isOptionalBool(cfg, 'cashierBlindCloseShift') &&
+        isOptionalNumber(cfg, 'idleLockMinutes', 0, 240) &&
         isOptionalString(cfg, 'waReceiptTemplate', 0, 2000) &&
         isOptionalString(cfg, 'waDebtTemplate', 0, 2000) &&
         isOptionalString(cfg, 'waLaundryTemplate', 0, 2000) &&
@@ -317,7 +338,7 @@ service cloud.firestore {
 
     function isValidShopProfile(data, userId) {
       return hasOnlyAllowedFields(data, [
-          'id', 'userId', 'systemRole', 'industry', 'shopName', 'ownerName', 'email', 'phoneNumber',
+          'id', 'userId', 'systemRole', 'industry', 'shopName', 'ownerName', 'email', 'recoveryEmail', 'phoneNumber',
           'address', 'operatingHours', 'receiptFooter', 'taxPercentage', 'currency', 'paperSize',
           'logoUrl', 'bannerUrl', 'tagline', 'instagram', 'tiktok',
           'brandThemePreset', 'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
@@ -337,6 +358,7 @@ service cloud.firestore {
         isOptionalString(data, 'shopName', 0, 150) &&
         isOptionalString(data, 'ownerName', 0, 150) &&
         isOptionalString(data, 'email', 0, 200) &&
+        isOptionalString(data, 'recoveryEmail', 0, 200) &&
         isOptionalString(data, 'phoneNumber', 0, 40) &&
         isOptionalString(data, 'address', 0, 500) &&
         isOptionalString(data, 'operatingHours', 0, 200) &&
@@ -365,7 +387,7 @@ service cloud.firestore {
         isOptionalString(data, 'bankAccountNumber', 0, 64) &&
         isOptionalString(data, 'bankAccountName', 0, 150) &&
         isOptionalString(data, 'storeCode', 0, 32) &&
-        isOptionalString(data, 'ownerPin', 0, 16) &&
+        isOptionalString(data, 'ownerPin', 0, 128) &&
         isOptionalBool(data, 'trialWelcomeSeen') &&
         isOptionalBool(data, 'onboardingCompleted') &&
         isOptionalNumber(data, 'initialCashierCount', 0, 100) &&
@@ -383,7 +405,7 @@ service cloud.firestore {
         hasRequiredFields(data, ['name', 'pin', 'role', 'isActive']) &&
         isOptionalString(data, 'id', 0, 128) &&
         isString(data.name, 1, 100) &&
-        isString(data.pin, 4, 10) &&
+        isString(data.pin, 4, 128) &&
         data.role in ['owner', 'cashier', 'supervisor'] &&
         data.isActive is bool &&
         isOptionalString(data, 'notes', 0, 300) &&
@@ -950,6 +972,42 @@ service cloud.firestore {
         isOptionalString(data, 'updatedAt', 0, 64);
     }
 
+    // Strictly whitelists ONLY non-PII public storefront branding fields;
+    // excludes `email`, `phoneNumber`, `ownerPin`, `bankAccountNumber`, etc.
+    function isValidPublicStorefront(data, storeCode) {
+      return hasOnlyAllowedFields(data, [
+          'storeCode', 'ownerUid', 'shopName', 'tagline', 'address', 'operatingHours',
+          'instagram', 'tiktok', 'logoUrl', 'bannerUrl', 'brandThemePreset',
+          'brandColorPrimary', 'brandColorSecondary', 'hideWatermark',
+          'qrisImageUrl', 'qrisNmid', 'qrisMerchantName', 'industry',
+          'tableCount', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['storeCode', 'ownerUid', 'shopName', 'isActive']) &&
+        isString(data.storeCode, 2, 32) &&
+        data.storeCode == storeCode &&
+        isString(data.ownerUid, 1, 128) &&
+        isString(data.shopName, 1, 150) &&
+        isOptionalString(data, 'tagline', 0, 200) &&
+        isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'operatingHours', 0, 200) &&
+        isOptionalString(data, 'instagram', 0, 100) &&
+        isOptionalString(data, 'tiktok', 0, 100) &&
+        isOptionalUrlOrDataUri(data, 'logoUrl', 350000) &&
+        isOptionalUrlOrDataUri(data, 'bannerUrl', 350000) &&
+        isOptionalString(data, 'brandThemePreset', 0, 32) &&
+        isOptionalString(data, 'brandColorPrimary', 0, 32) &&
+        isOptionalString(data, 'brandColorSecondary', 0, 32) &&
+        isOptionalBool(data, 'hideWatermark') &&
+        isOptionalUrlOrDataUri(data, 'qrisImageUrl', 350000) &&
+        isOptionalString(data, 'qrisNmid', 0, 100) &&
+        isOptionalString(data, 'qrisMerchantName', 0, 150) &&
+        (!('industry' in data) || data.industry == null || isValidIndustryValue(data.industry)) &&
+        isOptionalNumber(data, 'tableCount', 0, 200) &&
+        data.isActive is bool &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
     // ===============================================================
     // Root Collection: Store Codes (Primary & Legacy)
     // Public `get` by code for /menu/[storeCode], /display/[storeCode], cashier login.
@@ -1018,6 +1076,26 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Root Collection: Public Storefronts (Non-PII Branding)
+    // Public `get` by storeCode for /menu/[storeCode] and /display/[storeCode];
+    // `list` denied to prevent scraping. Owner-only writes.
+    // Strictly excludes PII (`email`, `phoneNumber`, `bankAccountNumber`, `ownerPin`).
+    // ===============================================================
+
+    match /public_storefronts/{storeCode} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isNonAnonAuth() &&
+        isValidPublicStorefront(request.resource.data, storeCode) &&
+        isOwner(request.resource.data.ownerUid);
+      allow update: if isOwner(resource.data.ownerUid) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        areImmutableFieldsUnchanged(['ownerUid', 'storeCode', 'createdAt']) &&
+        isValidPublicStorefront(request.resource.data, storeCode);
+      allow delete: if isOwner(resource.data.ownerUid);
+    }
+
+    // ===============================================================
     // Root Collection: Custom Domains (White-Label Model A)
     // Single-document lookup (`get`) allowed for resolving tenant branding
     // by hostname; `list` is denied to prevent enumerating custom domains.
@@ -1036,9 +1114,10 @@ service cloud.firestore {
     // ===============================================================
 
     match /users/{userId} {
-      // Single-document lookup allowed for /menu/[storeCode] and /display/[storeCode] storefront branding;
-      // collection-wide `list` is strictly denied to prevent user enumeration.
-      allow get: if true;
+      // Strictly restricted to the store owner or a verified tenant-bound cashier session;
+      // public `get` and collection-wide `list` are denied to prevent PII & `ownerPin` exposure.
+      // Public storefront branding is served from `public_storefronts/{storeCode}`.
+      allow get: if isOwner(userId) || isTenantCashier(userId);
       allow list: if false;
       allow create: if isOwner(userId) &&
         isValidShopProfile(request.resource.data, userId) &&
@@ -1055,9 +1134,14 @@ service cloud.firestore {
       // -------------------------------------------------------------
       // Cashiers & Staff Accounts (PIN Protected — Never Public)
       // Primary cashier login verifies PIN via Cloud Function `verifyCashierPin`.
+      // Cashiers may ONLY `get` their own document; `list` is strictly owner-only
+      // to prevent dumping other cashiers' PINs.
       // -------------------------------------------------------------
       match /cashiers/{cashierId} {
-        allow read: if isOwnerOrCashier(userId);
+        allow get: if isOwner(userId) ||
+          (isTenantCashier(userId) &&
+            request.auth.token.get('cashierId', '') == cashierId);
+        allow list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidCashier(request.resource.data);
         allow update: if isOwner(userId) &&
           isValidCashier(request.resource.data) &&
@@ -1079,7 +1163,7 @@ service cloud.firestore {
 
       // -------------------------------------------------------------
       // Products & Inventory (Public Read for QR Menu)
-      // Anon Cashier may ONLY update `stock`, `isAvailable`, & `updatedAt`
+      // Tenant-bound Cashier may ONLY update `stock`, `isAvailable`, & `updatedAt`
       // (POS checkout stock deduction & QR Menu Sold Out toggle).
       // -------------------------------------------------------------
       match /products/{productId} {
@@ -1089,7 +1173,7 @@ service cloud.firestore {
           createdAtUnchanged() &&
           (
             isOwner(userId) ||
-            (isAnonCashier() &&
+            (isTenantCashier(userId) &&
               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'isAvailable', 'updatedAt']))
           );
         allow delete: if isOwner(userId);
@@ -1297,7 +1381,7 @@ service cloud.firestore {
 
       // -------------------------------------------------------------
       // Raw Materials & Packaging Inventory
-      // Anon Cashier may ONLY update `stock` & `updatedAt` for auto-deduction on POS checkout.
+      // Tenant-bound Cashier may ONLY update `stock` & `updatedAt` for auto-deduction on POS checkout.
       // -------------------------------------------------------------
       match /raw_materials/{materialId} {
         allow read: if isOwnerOrCashier(userId);
@@ -1306,7 +1390,7 @@ service cloud.firestore {
           createdAtUnchanged() &&
           (
             isOwner(userId) ||
-            (isAnonCashier() &&
+            (isTenantCashier(userId) &&
               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt']))
           );
         allow delete: if isOwner(userId);
@@ -1397,6 +1481,10 @@ service cloud.firestore {
     }
 
     match /trial_abuse_logs/{docId} {
+      allow read, write: if false;
+    }
+
+    match /cashier_pin_attempts/{docId} {
       allow read, write: if false;
     }
 

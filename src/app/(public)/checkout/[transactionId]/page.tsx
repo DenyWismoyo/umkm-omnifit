@@ -76,8 +76,10 @@ export default function CheckoutReturnPage({
         qs.set("planId", txDoc.planId);
       }
 
+      const idToken = await user.getIdToken();
       const res = await fetch(`/api/payment/verify?${qs.toString()}`, {
         cache: "no-store",
+        headers: { Authorization: `Bearer ${idToken}` },
       });
       const result = await res.json();
 

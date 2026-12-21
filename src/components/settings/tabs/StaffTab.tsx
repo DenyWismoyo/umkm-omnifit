@@ -96,24 +96,39 @@ export function StaffTab({
     }));
   };
 
+  const isOwnerPinHashed = Boolean(
+    typeof formData.ownerPin === "string" && formData.ownerPin.startsWith("scrypt$")
+  );
+
   const startEdit = (c: Cashier) => {
     setEditingId(c.id);
     setEditName(c.name);
-    setEditPin(c.pin);
+    setEditPin(c.pin?.startsWith("scrypt$") ? "" : c.pin);
     setEditRole(c.role || "cashier");
   };
 
   const saveEdit = async () => {
     if (!editingId) return;
-    if (!editName.trim() || editPin.trim().length < 4) {
-      toast.error("Nama wajib diisi dan PIN minimal 4 digit!");
+    const targetCashier = cashiers.find((c) => c.id === editingId);
+    const hasExistingHashedPin = Boolean(targetCashier?.pin?.startsWith("scrypt$"));
+
+    if (!editName.trim()) {
+      toast.error("Nama wajib diisi!");
+      return;
+    }
+    if (!hasExistingHashedPin && editPin.trim().length < 4) {
+      toast.error("PIN minimal 4 digit!");
+      return;
+    }
+    if (editPin.trim() && !/^\d{4,6}$/.test(editPin.trim())) {
+      toast.error("PIN baru wajib 4–6 digit angka!");
       return;
     }
     try {
       setSavingEdit(true);
       await handleUpdateCashier(editingId, {
         name: editName.trim(),
-        pin: editPin.trim(),
+        ...(editPin.trim() ? { pin: editPin.trim() } : {}),
         role: editRole,
       });
       setEditingId(null);
@@ -132,12 +147,15 @@ export function StaffTab({
       `🔑 Kode Toko: *${shopProfile?.storeCode || "-"}*`,
       "",
       "👤 *Daftar Kasir Aktif:*",
-      ...activeList.map(
-        (c, idx) => `${idx + 1}. ${c.name} (${c.role === "supervisor" ? "Supervisor" : "Kasir"}) — PIN: *${c.pin}*`
-      ),
+      ...activeList.map((c, idx) => {
+        const pinDisplay = c.pin?.startsWith("scrypt$")
+          ? "(Terenkripsi — konfirmasi ke Pemilik)"
+          : `*${c.pin}*`;
+        return `${idx + 1}. ${c.name} (${c.role === "supervisor" ? "Supervisor" : "Kasir"}) — PIN: ${pinDisplay}`;
+      }),
     ];
     navigator.clipboard.writeText(lines.join("\n"));
-    toast.success("Panduan login & PIN kasir disalin! Siap ditempel ke WhatsApp staf.");
+    toast.success("Panduan login & daftar kasir disalin! Siap ditempel ke WhatsApp staf.");
   };
 
   return (
@@ -166,29 +184,49 @@ export function StaffTab({
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              <Input
-                type={showOwnerPin ? "text" : "password"}
-                inputMode="numeric"
-                maxLength={6}
-                value={formData.ownerPin || ""}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    ownerPin: e.target.value.replace(/\D/g, "").slice(0, 6),
-                  })
-                }
-                placeholder="Mis. 889900"
-                className="w-36 h-9 font-mono font-bold tracking-widest text-center bg-slate-50"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="iconSm"
-                onClick={() => setShowOwnerPin((v) => !v)}
-                title={showOwnerPin ? "Sembunyikan" : "Lihat PIN"}
-              >
-                {showOwnerPin ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </Button>
+              {isOwnerPinHashed ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">
+                    <Lock className="h-3 w-3" />
+                    <span>Aktif (Terenkripsi)</span>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFormData({ ...formData, ownerPin: "" })}
+                    className="h-8 text-[11px] font-bold"
+                  >
+                    Ganti / Hapus
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <Input
+                    type={showOwnerPin ? "text" : "password"}
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={formData.ownerPin || ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        ownerPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                      })
+                    }
+                    placeholder="Mis. 889900"
+                    className="w-36 h-9 font-mono font-bold tracking-widest text-center bg-slate-50"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="iconSm"
+                    onClick={() => setShowOwnerPin((v) => !v)}
+                    title={showOwnerPin ? "Sembunyikan" : "Lihat PIN"}
+                  >
+                    {showOwnerPin ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
 
@@ -462,7 +500,11 @@ export function StaffTab({
                             inputMode="numeric"
                             maxLength={6}
                             onChange={(e) => setEditPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            placeholder="PIN 4-6 digit"
+                            placeholder={
+                              c.pin?.startsWith("scrypt$")
+                                ? "PIN baru (kosongkan jika tetap)"
+                                : "PIN 4-6 digit"
+                            }
                             className="h-8 text-xs font-mono font-bold tracking-widest bg-white"
                           />
                           <select
@@ -531,17 +573,23 @@ export function StaffTab({
                             <span className="text-[10px] text-slate-400">
                               PIN:{" "}
                               <strong className="font-mono text-slate-700">
-                                {isPinVisible ? c.pin : "••••"}
+                                {c.pin?.startsWith("scrypt$")
+                                  ? "•••• (Terenkripsi)"
+                                  : isPinVisible
+                                  ? c.pin
+                                  : "••••"}
                               </strong>
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => toggleShowPin(c.id)}
-                              className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                              title={isPinVisible ? "Sembunyikan PIN" : "Lihat PIN"}
-                            >
-                              {isPinVisible ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                            </button>
+                            {!c.pin?.startsWith("scrypt$") && (
+                              <button
+                                type="button"
+                                onClick={() => toggleShowPin(c.id)}
+                                className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
+                                title={isPinVisible ? "Sembunyikan PIN" : "Lihat PIN"}
+                              >
+                                {isPinVisible ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
