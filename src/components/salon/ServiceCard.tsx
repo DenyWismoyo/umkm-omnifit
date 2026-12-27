@@ -21,7 +21,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
     switch (service.category) {
       case "Hair": return "bg-rose-100 text-rose-800";
       case "Body": return "bg-emerald-100 text-emerald-800";
-      case "Nail": return "bg-purple-100 text-purple-800";
+      case "Nail": return "bg-slate-100 text-slate-800";
       default: return "bg-slate-100 text-slate-800";
     }
   };
@@ -29,7 +29,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
   return (
     <div className={`bg-white rounded-2xl border ${service.isActive ? "border-slate-200" : "border-dashed border-slate-300 opacity-60"} shadow-sm p-4 space-y-3`}>
       <div className="flex justify-between items-start">
-        <span className={`text-[9px] uppercase font-black px-2 py-0.5 rounded flex items-center gap-1 w-fit ${getCategoryColor()}`}>
+        <span className={`text-[11px] uppercase font-black px-2 py-0.5 rounded flex items-center gap-1 w-fit ${getCategoryColor()}`}>
           {getIcon()} {service.category}
         </span>
         <span className="font-black text-slate-800">{formatRupiah(service.price)}</span>
@@ -37,7 +37,7 @@ export function ServiceCard({ service }: ServiceCardProps) {
       
       <div>
         <h4 className="font-bold text-slate-900 text-sm leading-tight">{service.name}</h4>
-        <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-500 font-bold">
+        <div className="flex items-center gap-3 mt-2 text-[11px] text-slate-500 font-bold">
           <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {service.durationMinutes} Menit</span>
         </div>
       </div>

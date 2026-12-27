@@ -79,7 +79,7 @@ const STATUS_META: Record<
     label: "Terisi",
     cardClass: "bg-rose-50/50 border-rose-300 hover:border-rose-400",
     badgeClass: "bg-rose-100 text-rose-800",
-    dotClass: "bg-rose-500 animate-pulse",
+    dotClass: "bg-rose-500",
   },
   reserved: {
     label: "Reservasi",
@@ -428,7 +428,7 @@ export default function TableManagementPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => setIsBulkOpen(true)}
-                  className="touch-press h-9 text-xs font-bold gap-1.5 rounded-xl border-indigo-200 bg-indigo-50/50 text-indigo-800 hover:bg-indigo-100"
+                  className="touch-press h-9 text-xs font-bold gap-1.5 rounded-xl border-slate-200 bg-slate-50/50 text-slate-800 hover:bg-slate-100"
                 >
                   <Layers className="h-3.5 w-3.5" />
                   <span>Buat Massal</span>
@@ -470,7 +470,7 @@ export default function TableManagementPage() {
                   <span className="hidden sm:inline">{tab.label}</span>
                   <span className="sm:hidden">{tab.short}</span>
                   {typeof tab.badge === "number" && (
-                    <span className="text-[10px] font-black bg-slate-200 text-slate-700 px-1.5 rounded-full">
+                    <span className="text-[11px] font-black bg-slate-200 text-slate-700 px-1.5 rounded-full">
                       {tab.badge}
                     </span>
                   )}
@@ -487,34 +487,34 @@ export default function TableManagementPage() {
               {/* Compact KPI Strip */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Total Meja
                   </span>
                   <p className="text-xl font-black text-slate-900 mt-0.5">{stats.total}</p>
-                  <span className="text-[10.5px] text-slate-500">
+                  <span className="text-[11px] text-slate-500">
                     Okupansi {stats.occupancyPct}%
                   </span>
                 </div>
                 <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                     Kosong / Siap
                   </span>
                   <p className="text-xl font-black text-emerald-900 mt-0.5">{stats.available}</p>
-                  <span className="text-[10.5px] text-emerald-700/80">Siap menerima tamu</span>
+                  <span className="text-[11px] text-emerald-700/80">Siap menerima tamu</span>
                 </div>
                 <div className="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-3.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700">
                     Sedang Terisi
                   </span>
                   <p className="text-xl font-black text-rose-900 mt-0.5">{stats.occupied}</p>
-                  <span className="text-[10.5px] text-rose-700/80">Tamu dine-in aktif</span>
+                  <span className="text-[11px] text-rose-700/80">Tamu dine-in aktif</span>
                 </div>
                 <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-3.5 shadow-2xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
                     Reservasi
                   </span>
                   <p className="text-xl font-black text-amber-950 mt-0.5">{stats.reserved}</p>
-                  <span className="text-[10.5px] text-amber-800/80">Sudah dipesan tamu</span>
+                  <span className="text-[11px] text-amber-800/80">Sudah dipesan tamu</span>
                 </div>
               </div>
 
@@ -589,7 +589,7 @@ export default function TableManagementPage() {
                     <div key={i} className="h-36 bg-slate-100 animate-pulse rounded-2xl" />
                   ))
                 ) : filteredTables.length === 0 ? (
-                  <div className="col-span-full py-12 text-center border-2 border-dashed border-slate-200 bg-white rounded-3xl space-y-3">
+                  <div className="col-span-full py-12 text-center border-2 border-dashed border-slate-200 bg-white rounded-xl space-y-3">
                     <LayoutGrid className="w-10 h-10 text-slate-300 mx-auto" />
                     <div>
                       <h3 className="font-extrabold text-slate-800 text-sm">
@@ -607,7 +607,7 @@ export default function TableManagementPage() {
                           type="button"
                           size="sm"
                           onClick={() => setIsBulkOpen(true)}
-                          className="rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 text-xs"
+                          className="rounded-xl font-bold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 text-xs"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           Buat 6 Meja Otomatis
@@ -644,7 +644,7 @@ export default function TableManagementPage() {
                         <div className="flex items-start justify-between gap-1.5">
                           <span
                             className={cn(
-                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold",
+                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold",
                               meta.badgeClass
                             )}
                           >
@@ -696,17 +696,17 @@ export default function TableManagementPage() {
                             <h3 className="font-black text-base sm:text-lg text-slate-900 truncate leading-tight">
                               {table.tableNumber}
                             </h3>
-                            <p className="text-[10.5px] font-semibold text-slate-500 truncate">
+                            <p className="text-[11px] font-semibold text-slate-500 truncate">
                               {table.zone || "Indoor"} • {table.capacity || 4} Kursi
                             </p>
                           </div>
                         </div>
 
                         {/* Bottom: Live Info (Orders / Timer / Guest / Min Spend) */}
-                        <div className="pt-2 border-t border-slate-200/70 space-y-1 text-[10.5px]">
+                        <div className="pt-2 border-t border-slate-200/70 space-y-1 text-[11px]">
                           {liveOrders.length > 0 && (
-                            <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-2 py-0.5 font-extrabold text-[10px]">
-                              <BellRing className="h-3 w-3 animate-bounce" />
+                            <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-2 py-0.5 font-extrabold text-[11px]">
+                              <BellRing className="h-3 w-3" />
                               <span>{liveOrders.length} Pesanan QR Aktif</span>
                             </div>
                           )}
@@ -734,7 +734,7 @@ export default function TableManagementPage() {
                             <div className="flex items-center justify-between text-slate-400">
                               <span>Ketuk untuk kontrol</span>
                               {table.minimumSpend && table.minimumSpend > 0 ? (
-                                <span className="font-bold text-indigo-700">
+                                <span className="font-bold text-slate-700">
                                   Min {formatRupiah(table.minimumSpend)}
                                 </span>
                               ) : null}
@@ -1022,7 +1022,7 @@ export default function TableManagementPage() {
                   key={z}
                   type="button"
                   onClick={() => setFormZone(z)}
-                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${
                     formZone === z
                       ? "bg-emerald-600 text-white border-emerald-600"
                       : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
@@ -1105,7 +1105,7 @@ export default function TableManagementPage() {
               <Button
                 type="submit"
                 disabled={isGeneratingBulk}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold gap-1.5"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5"
               >
                 {isGeneratingBulk && <Loader2 className="h-4 w-4 animate-spin" />}
                 <span>Generate {bulkCount || 0} Meja</span>
@@ -1177,7 +1177,7 @@ export default function TableManagementPage() {
             </select>
           </div>
 
-          <div className="rounded-xl bg-indigo-50/70 border border-indigo-200 p-2.5 text-[11px] text-indigo-900">
+          <div className="rounded-xl bg-slate-50/70 border border-slate-200 p-2.5 text-[11px] text-slate-900">
             Preview hasil:{" "}
             <strong>
               {`${bulkPrefix}${String(Math.max(1, Number(bulkStart) || 1)).padStart(2, "0")}`}

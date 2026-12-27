@@ -231,7 +231,7 @@ export default function ExpensesPage() {
 
           {/* Summary Card & Month Selector */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="md:col-span-2 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/80 to-orange-50/60 p-5 flex items-center justify-between shadow-sm">
+            <div className="md:col-span-2 rounded-2xl border border-rose-100 bg-rose-50 p-5 flex items-center justify-between shadow-sm">
               <div>
                 <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">
                   Total Beban Pengeluaran Bulan Ini
@@ -303,10 +303,10 @@ export default function ExpensesPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-700">
+                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold text-slate-700">
                             {exp.category}
                           </span>
-                          <span className="text-[10.5px] text-slate-400">
+                          <span className="text-[11px] text-slate-400">
                             {new Date(exp.date).toLocaleDateString("id-ID", {
                               day: "numeric",
                               month: "short",
@@ -322,7 +322,7 @@ export default function ExpensesPage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                      <span className="text-[10.5px] uppercase font-semibold text-slate-400">
+                      <span className="text-[11px] uppercase font-semibold text-slate-400">
                         {exp.paymentMethod || "Tunai"}
                       </span>
                       <div className="flex items-center gap-1.5">

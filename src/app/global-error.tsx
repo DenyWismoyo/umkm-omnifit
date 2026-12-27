@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+import { reportClientError } from "@/lib/telemetry";
 
 export default function GlobalError({
   error,
@@ -12,12 +13,13 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error("[GlobalError]", error);
+    reportClientError(error, "global-error");
   }, [error]);
 
   return (
     <html lang="id">
       <body className="min-h-dvh flex items-center justify-center bg-slate-950 text-slate-100 p-4 font-sans">
-        <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-7 text-center shadow-2xl space-y-5">
+        <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-7 text-center shadow-2xl space-y-5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30">
             <AlertTriangle className="h-7 w-7" />
           </div>
@@ -27,7 +29,7 @@ export default function GlobalError({
               Aplikasi mengalami kendala tak terduga. Data transaksi tersimpan aman di cloud — klik tombol di bawah untuk memuat ulang halaman.
             </p>
             {error?.digest && (
-              <p className="text-[10px] font-mono text-slate-500 pt-1">
+              <p className="text-[11px] font-mono text-slate-500 pt-1">
                 Kode Referensi: {error.digest}
               </p>
             )}

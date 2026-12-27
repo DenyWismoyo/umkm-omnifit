@@ -107,8 +107,8 @@ const DialogContent = React.forwardRef<
           className={cn(
             "pointer-events-auto relative flex flex-col w-full max-w-lg border border-slate-200 bg-white shadow-2xl duration-200",
             mobileBehavior === "sheet"
-              ? "max-h-[92dvh] sm:max-h-[88dvh] rounded-t-3xl sm:rounded-3xl border-b-0 sm:border-b"
-              : "max-h-[90dvh] sm:max-h-[88dvh] rounded-2xl sm:rounded-3xl",
+              ? "max-h-[92dvh] sm:max-h-[88dvh] rounded-t-3xl sm:rounded-xl border-b-0 sm:border-b"
+              : "max-h-[90dvh] sm:max-h-[88dvh] rounded-2xl sm:rounded-xl",
             "overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch]",
             "gap-4 p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6",
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",

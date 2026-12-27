@@ -30,6 +30,7 @@ import { PosOperationsTab } from "@/components/settings/tabs/PosOperationsTab";
 import { CustomerLoyaltyTab } from "@/components/settings/tabs/CustomerLoyaltyTab";
 import { DataPreferencesTab } from "@/components/settings/tabs/DataPreferencesTab";
 import { AccountSecurityTab } from "@/components/settings/tabs/AccountSecurityTab";
+import { OutletsTab } from "@/components/settings/tabs/OutletsTab";
 import {
   Store,
   Save,
@@ -42,6 +43,7 @@ import {
   Database,
   Crown,
   KeyRound,
+  Building2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -52,6 +54,7 @@ type SettingsTabId =
   | "payment"
   | "receipt_qr"
   | "staff"
+  | "outlets"
   | "security"
   | "profile"
   | "data_prefs";
@@ -63,6 +66,7 @@ const VALID_TABS: SettingsTabId[] = [
   "payment",
   "receipt_qr",
   "staff",
+  "outlets",
   "security",
   "profile",
   "data_prefs",
@@ -298,7 +302,7 @@ function SettingsPageContent() {
         isActive: true,
         notes: "Akun kasir aktif",
       });
-      toast.success(`✨ Akun kasir "${newCashierName}" berhasil ditambahkan dengan PIN terenkripsi!`);
+      toast.success(`Akun kasir "${newCashierName}" berhasil ditambahkan dengan PIN terenkripsi!`);
       setNewCashierName("");
       setNewCashierPin("");
       await refreshCashiers();
@@ -359,7 +363,7 @@ function SettingsPageContent() {
     try {
       setIsGeneratingCode(true);
       const code = await generateNewStoreCode(custom);
-      toast.success(`✨ Kode Akses Toko berhasil diperbarui: ${code}`);
+      toast.success(`Kode Akses Toko diperbarui: ${code}`);
       setShowCustomCodeInput(false);
       setCustomStoreCode("");
     } catch (err: any) {
@@ -461,27 +465,53 @@ function SettingsPageContent() {
     router.replace(`/settings?${params.toString()}`, { scroll: false });
   };
 
-  const SETTING_TABS: {
-    id: SettingsTabId;
-    label: string;
-    shortLabel: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badgeCount?: number;
+  const SETTING_GROUPS: {
+    groupLabel: string;
+    items: {
+      id: SettingsTabId;
+      label: string;
+      shortLabel: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badgeCount?: number;
+    }[];
   }[] = [
-    { id: "pos_ops", label: "Operasional POS", shortLabel: "Kasir POS", icon: SlidersHorizontal },
-    { id: "customers_crm", label: "Pelanggan & Loyalty", shortLabel: "Member", icon: Crown },
-    { id: "receipt_qr", label: "Struk & Printer", shortLabel: "Struk", icon: Printer },
-    { id: "payment", label: "QRIS & Rekening", shortLabel: "Bayar", icon: QrCode },
-    { id: "staff", label: "Staf & PIN", shortLabel: "Staf", icon: Users, badgeCount: cashiers.length },
-    { id: "security", label: "Keamanan Akun", shortLabel: "Keamanan", icon: KeyRound },
-    { id: "branding", label: "Branding & Logo", shortLabel: "Branding", icon: Palette },
-    { id: "profile", label: "Profil & Jam Buka", shortLabel: "Profil", icon: Store },
-    { id: "data_prefs", label: "Data, WA & UI", shortLabel: "Data & WA", icon: Database },
+    {
+      groupLabel: "Operasional Kasir",
+      items: [
+        { id: "pos_ops", label: "Operasional POS", shortLabel: "Kasir POS", icon: SlidersHorizontal },
+        { id: "receipt_qr", label: "Struk & Printer", shortLabel: "Struk", icon: Printer },
+        { id: "payment", label: "QRIS & Rekening", shortLabel: "Bayar", icon: QrCode },
+        { id: "customers_crm", label: "Pelanggan & Loyalty", shortLabel: "Member", icon: Crown },
+      ],
+    },
+    {
+      groupLabel: "Tim & Cabang",
+      items: [
+        { id: "staff", label: "Staf & PIN", shortLabel: "Staf", icon: Users, badgeCount: cashiers.length },
+        { id: "outlets", label: "Cabang & Transfer", shortLabel: "Cabang", icon: Building2 },
+      ],
+    },
+    {
+      groupLabel: "Identitas Toko",
+      items: [
+        { id: "profile", label: "Profil & Jam Buka", shortLabel: "Profil", icon: Store },
+        { id: "branding", label: "Branding & Logo", shortLabel: "Branding", icon: Palette },
+      ],
+    },
+    {
+      groupLabel: "Keamanan & Sistem",
+      items: [
+        { id: "security", label: "Keamanan Akun", shortLabel: "Keamanan", icon: KeyRound },
+        { id: "data_prefs", label: "Data, WA & UI", shortLabel: "Data & WA", icon: Database },
+      ],
+    },
   ];
+
+  const ALL_SETTING_TABS = SETTING_GROUPS.flatMap((g) => g.items);
 
   return (
     <DashboardLayout>
-      <div className="space-y-5 max-w-5xl pb-16">
+      <div className="space-y-5 max-w-6xl pb-16">
         <PageHeader
           title="Pengaturan"
           actions={
@@ -489,8 +519,8 @@ function SettingsPageContent() {
               type="button"
               disabled={isSaving}
               onClick={handleSave as any}
-              size="sm"
-              className="gap-2 shadow-md shadow-emerald-600/20 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 rounded-xl hidden sm:flex"
+              size="default"
+              className="gap-2 px-4 hidden sm:inline-flex"
             >
               <Save className="h-4 w-4" />
               <span>{isSaving ? "Menyimpan..." : "Simpan"}</span>
@@ -498,9 +528,9 @@ function SettingsPageContent() {
           }
         />
 
-        {/* Scrollable 7-Tab Navigation Bar */}
-        <div className="flex items-center p-1.5 bg-slate-100/90 border border-slate-200/90 rounded-2xl gap-1 overflow-x-auto no-scrollbar shadow-2xs">
-          {SETTING_TABS.map((tab) => {
+        {/* Mobile/Tablet Horizontal Strip */}
+        <div className="lg:hidden flex items-center p-1 bg-slate-100 border border-slate-200 rounded-xl gap-1 overflow-x-auto no-scrollbar">
+          {ALL_SETTING_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
@@ -508,17 +538,16 @@ function SettingsPageContent() {
                 key={tab.id}
                 type="button"
                 onClick={() => handleSelectTab(tab.id)}
-                className={`touch-press flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                className={`touch-press flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer ${
                   isActive
-                    ? "bg-white text-slate-950 shadow-xs border border-slate-200/80 font-black ring-1 ring-black/5"
-                    : "text-slate-500 hover:text-slate-800 hover:bg-white/50"
+                    ? "bg-white text-slate-900 shadow-2xs border border-slate-200 font-semibold"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-emerald-600" : "text-slate-400"}`} />
-                <span className="hidden md:inline">{tab.label}</span>
-                <span className="inline md:hidden">{tab.shortLabel}</span>
+                <Icon className={`h-3.5 w-3.5 ${isActive ? "text-emerald-700" : "text-slate-400"}`} />
+                <span>{tab.shortLabel}</span>
                 {typeof tab.badgeCount === "number" && (
-                  <span className="text-[10px] font-black bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full">
+                  <span className="text-[11px] font-semibold bg-slate-200/80 text-slate-700 px-1.5 rounded-md num-tabular">
                     {tab.badgeCount}
                   </span>
                 )}
@@ -527,7 +556,51 @@ function SettingsPageContent() {
           })}
         </div>
 
-        <form onSubmit={handleSave} className="space-y-5">
+        {/* Archetype 6: Two-Column Vertical Settings (Vercel / Stripe Style) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6 items-start">
+          <aside className="hidden lg:block sticky top-20 space-y-5">
+            {SETTING_GROUPS.map((group) => (
+              <div key={group.groupLabel} className="space-y-1">
+                <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {group.groupLabel}
+                </p>
+                <nav className="space-y-0.5">
+                  {group.items.map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => handleSelectTab(tab.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-[13px] transition-colors cursor-pointer text-left ${
+                          isActive
+                            ? "bg-white text-slate-900 font-semibold border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50 font-medium border border-transparent"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`h-4 w-4 shrink-0 ${
+                              isActive ? "text-emerald-700" : "text-slate-400"
+                            }`}
+                          />
+                          <span className="truncate">{tab.label}</span>
+                        </span>
+                        {typeof tab.badgeCount === "number" && (
+                          <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md num-tabular">
+                            {tab.badgeCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+            ))}
+          </aside>
+
+          <form onSubmit={handleSave} className="space-y-5 min-w-0">
           {activeTab === "pos_ops" && (
             <PosOperationsTab formData={formData} setFormData={setFormData} />
           )}
@@ -583,6 +656,7 @@ function SettingsPageContent() {
               handleDeleteCashier={handleDeleteCashier}
             />
           )}
+          {activeTab === "outlets" && <OutletsTab />}
           {activeTab === "security" && (
             <AccountSecurityTab formData={formData} setFormData={setFormData} />
           )}
@@ -618,30 +692,31 @@ function SettingsPageContent() {
             />
           )}
 
-          <div className="flex justify-end pt-1">
+          <div className="flex justify-end pt-2 border-t border-slate-200">
             <Button
               type="submit"
               disabled={isSaving}
               size="lg"
-              className="gap-2 shadow-md shadow-emerald-600/20 px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold w-full sm:w-auto"
+              className="gap-2 px-6 w-full sm:w-auto"
             >
               <Save className="h-4 w-4" />
               <span>{isSaving ? "Menyimpan..." : "Simpan Pengaturan"}</span>
             </Button>
           </div>
-        </form>
+          </form>
+        </div>
 
         <QrTableModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} />
 
         {/* Sticky Unsaved Changes Bar */}
         {hasUnsavedChanges && (
-          <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 md:left-auto md:right-8 z-40 max-w-md md:w-auto mx-auto animate-in fade-in slide-in-from-bottom-4 duration-200">
-            <div className="rounded-2xl bg-slate-900/95 text-white px-4 py-3 shadow-2xl border border-slate-700/80 backdrop-blur-md flex items-center justify-between gap-3">
+          <div className="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-5 left-3 right-3 md:left-auto md:right-8 z-40 max-w-md md:w-auto mx-auto">
+            <div className="rounded-xl bg-slate-900 text-white px-4 py-3 shadow-lg border border-slate-800 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-extrabold text-white leading-tight">
+                <p className="text-xs font-semibold text-white leading-tight">
                   Perubahan belum disimpan
                 </p>
-                <p className="text-[10px] text-slate-300 truncate">
+                <p className="text-[11px] text-slate-300 truncate">
                   Simpan agar pengaturan toko langsung aktif.
                 </p>
               </div>
@@ -661,7 +736,7 @@ function SettingsPageContent() {
                   size="sm"
                   disabled={isSaving}
                   onClick={handleSave as any}
-                  className="h-8 px-3.5 text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl"
+                  className="h-8 px-3.5 text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg"
                 >
                   {isSaving ? "Menyimpan..." : "Simpan"}
                 </Button>

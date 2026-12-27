@@ -57,7 +57,7 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
       const success = await loginCashierWithPin(pinInput.trim(), selectedCashierId || undefined);
 
       if (success) {
-        toast.success(`✨ Berhasil masuk shift kasir!`);
+        toast.success(`Berhasil masuk shift kasir!`);
         setPinInput("");
         onClose();
         router.push("/pos");
@@ -132,7 +132,7 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
           {/* Current Active Status */}
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+              <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
                 Status Pengguna Saat Ini:
               </span>
               <p className="text-sm font-extrabold text-slate-900 mt-0.5">
@@ -151,7 +151,7 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
                 <span>Mode Owner</span>
               </Button>
             ) : (
-              <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+              <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
                 Owner
               </span>
             )}
@@ -171,7 +171,7 @@ export function CashierShiftModal({ isOpen, onClose }: CashierShiftModalProps) {
                     setOwnerPinPrompt(false);
                     setOwnerPinInput("");
                   }}
-                  className="text-[10px] font-bold text-amber-700 hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer"
                 >
                   Batal
                 </button>

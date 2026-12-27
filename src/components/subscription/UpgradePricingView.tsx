@@ -220,18 +220,18 @@ export function UpgradePricingView({
   return (
     <div className="space-y-5">
       {/* Industry Identity Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-950 to-slate-900 p-4 sm:p-5 text-white relative overflow-hidden">
+      <div className="rounded-2xl bg-slate-900 p-4 sm:p-5 text-white relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-6 -mr-6 h-32 w-32 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
         <div className="relative z-10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="text-4xl leading-none">{meta.icon}</div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400">
                   Paket {meta.shortName}
                 </span>
                 {isTrialActive && (
-                  <span className="inline-flex items-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold px-2 py-0.5 rounded-full">
                     <Clock className="h-3 w-3" />
                     Trial: {trialDaysLeft} Hari Lagi
                   </span>
@@ -257,7 +257,7 @@ export function UpgradePricingView({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
+              <span className="text-[11px] font-black uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
                 Fitur PRO
               </span>
             </div>
@@ -295,7 +295,7 @@ export function UpgradePricingView({
             }`}
           >
             <span>Tahunan</span>
-            <span className="bg-emerald-200 text-emerald-950 text-[9px] px-1.5 py-0.5 rounded-md">
+            <span className="bg-emerald-200 text-emerald-950 text-[11px] px-1.5 py-0.5 rounded-md">
               Hemat ~47%
             </span>
           </button>
@@ -315,14 +315,14 @@ export function UpgradePricingView({
             }`}
           >
             {basicPlan.badge && (
-              <span className={`absolute -top-2.5 left-3 text-[9px] font-black px-2 py-0.5 rounded-full shadow-2xs border ${basicPlan.badgeColor || "bg-slate-200 text-slate-800"}`}>
+              <span className={`absolute -top-2.5 left-3 text-[11px] font-black px-2 py-0.5 rounded-full shadow-2xs border ${basicPlan.badgeColor || "bg-slate-200 text-slate-800"}`}>
                 {basicPlan.badge}
               </span>
             )}
             <div className="mt-1">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Tier Pemula</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Basic</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500">Tier Pemula</span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Basic</span>
               </div>
               <h4 className="font-extrabold text-sm text-slate-900">
                 Paket {meta.shortName} Basic
@@ -332,17 +332,17 @@ export function UpgradePricingView({
                   {formatRupiah(basicPlan.price)}
                 </span>
                 {basicPlan.originalPrice && (
-                  <span className="text-[10px] text-slate-400 line-through ml-2">
+                  <span className="text-[11px] text-slate-400 line-through ml-2">
                     {formatRupiah(basicPlan.originalPrice)}
                   </span>
                 )}
-                <p className="text-[10px] text-slate-500 mt-0.5">{basicPlan.periodLabel}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{basicPlan.periodLabel}</p>
               </div>
             </div>
             <div className="mt-3 pt-3 border-t border-slate-200/60 space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-700 block">Fitur Utama:</span>
+              <span className="text-[11px] font-bold text-slate-700 block">Fitur Utama:</span>
               {basicPlan.allFeatures.slice(0, 4).map((f, i) => (
-                <div key={i} className="flex items-start gap-1.5 text-[10.5px] text-slate-600">
+                <div key={i} className="flex items-start gap-1.5 text-[11px] text-slate-600">
                   <CheckCircle2 className="h-3 w-3 text-slate-400 shrink-0 mt-0.5" />
                   <span>{f}</span>
                 </div>
@@ -350,7 +350,7 @@ export function UpgradePricingView({
             </div>
             {selectedTier === "basic" && (
               <div className="mt-3 pt-2 border-t border-emerald-200">
-                <span className="text-[10px] font-black text-emerald-700 flex items-center gap-1">
+                <span className="text-[11px] font-black text-emerald-700 flex items-center gap-1">
                   <CheckCircle2 className="h-3 w-3" /> Dipilih
                 </span>
               </div>
@@ -368,13 +368,13 @@ export function UpgradePricingView({
                 : "bg-slate-50/70 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
             }`}
           >
-            <span className="absolute -top-2.5 left-3 text-[9px] font-black px-2.5 py-0.5 rounded-full shadow-2xs bg-emerald-500 text-slate-950">
+            <span className="absolute -top-2.5 left-3 text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-2xs bg-emerald-500 text-slate-950">
               {proPlan.badge || "Rekomendasi ⭐"}
             </span>
             <div className="mt-1">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Otomatisasi Penuh</span>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">PRO</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700">Otomatisasi Penuh</span>
+                <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">PRO</span>
               </div>
               <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
                 Paket {meta.shortName} PRO
@@ -385,19 +385,19 @@ export function UpgradePricingView({
                   {formatRupiah(proPlan.price)}
                 </span>
                 {proPlan.originalPrice && (
-                  <span className="text-[10px] text-slate-400 line-through ml-2">
+                  <span className="text-[11px] text-slate-400 line-through ml-2">
                     {formatRupiah(proPlan.originalPrice)}
                   </span>
                 )}
-                <p className="text-[10px] text-slate-500 mt-0.5">{proPlan.periodLabel}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{proPlan.periodLabel}</p>
               </div>
             </div>
             <div className="mt-3 pt-3 border-t border-slate-200/60 space-y-1.5">
-              <span className="text-[10px] font-black text-emerald-900 block">
+              <span className="text-[11px] font-black text-emerald-900 block">
                 Fitur Eksklusif {meta.shortName}:
               </span>
               {proPlan.exclusiveFeatures.slice(0, 4).map((f, i) => (
-                <div key={i} className="flex items-start gap-1.5 text-[10.5px] text-slate-800 font-medium">
+                <div key={i} className="flex items-start gap-1.5 text-[11px] text-slate-800 font-medium">
                   <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0 mt-0.5" />
                   <span>{f}</span>
                 </div>
@@ -405,7 +405,7 @@ export function UpgradePricingView({
             </div>
             {selectedTier === "pro" && (
               <div className="mt-3 pt-2 border-t border-emerald-300">
-                <span className="text-[10px] font-black text-emerald-700 flex items-center gap-1">
+                <span className="text-[11px] font-black text-emerald-700 flex items-center gap-1">
                   <CheckCircle2 className="h-3 w-3" /> Dipilih
                 </span>
               </div>
@@ -439,7 +439,7 @@ export function UpgradePricingView({
         <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 p-4 space-y-3 animate-in fade-in shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 block">
                 Tagihan Mayar V2 Aktif · {activePayment.txId}
               </span>
               <h4 className="text-sm font-black text-slate-900 mt-0.5">
@@ -489,7 +489,7 @@ export function UpgradePricingView({
             <img src={qrisUrl} alt="QRIS Mayar" className="w-full h-auto" />
           </div>
           {selectedPlan && (
-            <span className="text-[10px] text-slate-500">
+            <span className="text-[11px] text-slate-500">
               Total: <strong>{formatRupiah(selectedPlan.price)}</strong> (Aktivasi Otomatis)
             </span>
           )}
@@ -497,7 +497,7 @@ export function UpgradePricingView({
       )}
 
       {/* Security & Guarantee Note */}
-      <div className="flex items-center justify-between text-[10px] text-slate-500 px-1">
+      <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
         <span className="flex items-center gap-1">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
           <span>Pembayaran Aman Resmi Mayar.id</span>
@@ -512,13 +512,13 @@ export function UpgradePricingView({
       <div className="pt-2 border-t border-slate-100">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <span className="text-[10px] text-slate-400 block">Total Investasi:</span>
+            <span className="text-[11px] text-slate-400 block">Total Investasi:</span>
             <span className="text-lg font-black text-slate-900">
               {selectedPlan ? formatRupiah(selectedPlan.price) : "—"}
             </span>
           </div>
           {billingCycle === "yearly" && selectedPlan?.originalPrice && (
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
               Hemat {formatRupiah(selectedPlan.originalPrice - selectedPlan.price)}/thn
             </span>
           )}

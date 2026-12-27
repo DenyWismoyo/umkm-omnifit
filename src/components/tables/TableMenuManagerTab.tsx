@@ -110,7 +110,7 @@ export function TableMenuManagerTab({ activeUid }: TableMenuManagerTabProps) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-8.5 text-xs font-bold gap-1.5 rounded-xl border-indigo-200 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100"
+                className="h-8.5 text-xs font-bold gap-1.5 rounded-xl border-slate-200 text-slate-700 bg-slate-50/50 hover:bg-slate-100"
               >
                 <Palette className="h-3.5 w-3.5" />
                 <span>Desain &amp; Warna Menu</span>
@@ -236,7 +236,7 @@ export function TableMenuManagerTab({ activeUid }: TableMenuManagerTabProps) {
                     <p className="text-xs font-black text-emerald-700">
                       {formatRupiah(p.sellingPrice)}
                     </p>
-                    <p className="text-[10px] text-slate-400">Stok: {p.stock}</p>
+                    <p className="text-[11px] text-slate-400">Stok: {p.stock}</p>
                   </div>
                 </div>
 

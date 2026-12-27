@@ -123,7 +123,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
     <div className="space-y-5 animate-in fade-in duration-200">
       {/* 1. PINTASAN LINK PUBLIK CEPAT */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 to-white p-4 space-y-2.5 shadow-2xs">
+        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-600 to-white p-4 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -131,7 +131,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
               </div>
               <div>
                 <h4 className="text-xs font-extrabold text-slate-900">Link Menu Digital Utama</h4>
-                <p className="text-[10.5px] text-slate-500">Untuk bio Instagram, WhatsApp &amp; takeaway</p>
+                <p className="text-[11px] text-slate-500">Untuk bio Instagram, WhatsApp &amp; takeaway</p>
               </div>
             </div>
           </div>
@@ -161,15 +161,15 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
           </div>
         </div>
 
-        <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 to-white p-4 space-y-2.5 shadow-2xs">
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 to-white p-4 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+              <div className="h-8 w-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                 <Tv className="h-4 w-4" />
               </div>
               <div>
                 <h4 className="text-xs font-extrabold text-slate-900">Layar Display Antrean TV</h4>
-                <p className="text-[10.5px] text-slate-500">Tampilkan status pesanan di TV / Tablet kasir</p>
+                <p className="text-[11px] text-slate-500">Tampilkan status pesanan di TV / Tablet kasir</p>
               </div>
             </div>
           </div>
@@ -191,7 +191,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
               type="button"
               size="sm"
               onClick={() => window.open(displayUrl, "_blank")}
-              className="flex-1 h-8.5 text-xs font-bold gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="flex-1 h-8.5 text-xs font-bold gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span>Buka Display</span>
@@ -348,7 +348,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
               style={previewCardStyle}
               className={`w-full max-w-[270px] rounded-2xl p-5 text-center space-y-2.5 shadow-lg border transition-all ${
                 options.theme === "dark"
-                  ? "bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950 text-white border-slate-700"
+                  ? "bg-slate-900 text-white border-slate-700"
                   : options.theme === "minimal"
                   ? "bg-white text-slate-900 border-slate-200"
                   : "text-white border-transparent"
@@ -365,7 +365,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
                 {shopProfile?.shopName || "TOKO UMKM"}
               </div>
               <div
-                className={`inline-block rounded-full px-2.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider ${
+                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider ${
                   options.theme === "minimal"
                     ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
                     : "bg-white/15 text-emerald-200 border border-white/20"
@@ -379,7 +379,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
               </div>
 
               {(options.showZone || options.showCapacity) && (
-                <div className="text-[10.5px] opacity-80 font-semibold">
+                <div className="text-[11px] opacity-80 font-semibold">
                   {[
                     options.showZone && previewTable.zone ? previewTable.zone : "",
                     options.showCapacity && previewTable.capacity
@@ -400,13 +400,13 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
               </div>
 
               {(previewTable.qrSubtext || options.subtext) && (
-                <p className="text-[10px] opacity-80 leading-snug">
+                <p className="text-[11px] opacity-80 leading-snug">
                   {previewTable.qrSubtext || options.subtext}
                 </p>
               )}
 
               {options.showWifi && posConfig.receiptWifiName && (
-                <p className="text-[10px] font-semibold">
+                <p className="text-[11px] font-semibold">
                   Wi-Fi: {posConfig.receiptWifiName}
                   {posConfig.receiptWifiPassword ? ` • ${posConfig.receiptWifiPassword}` : ""}
                 </p>
@@ -488,7 +488,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
                         <span className="font-extrabold text-xs text-slate-900 block truncate">
                           {t.tableNumber}
                         </span>
-                        <span className="text-[10px] text-slate-500 block">
+                        <span className="text-[11px] text-slate-500 block">
                           {t.zone || "Utama"} • {t.capacity} Kursi
                         </span>
                       </div>
@@ -521,7 +521,7 @@ export function TableQrStudioTab({ tables, shopProfile }: TableQrStudioTabProps)
                         type="button"
                         onClick={() => handlePrintSingle(t)}
                         title="Cetak Stand QR Meja Ini"
-                        className="touch-press h-7.5 px-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
+                        className="touch-press h-7.5 px-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <Printer className="h-3 w-3" />
                         <span>QR</span>

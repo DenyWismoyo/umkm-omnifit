@@ -143,7 +143,7 @@ export default function LaundryQueuePage() {
               <Button
                 type="button"
                 onClick={() => setIsAddOpen(true)}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
               >
                 <Plus className="mr-2 h-4 w-4" /> Order Laundry Baru
               </Button>
@@ -158,7 +158,7 @@ export default function LaundryQueuePage() {
                 placeholder="Cari nomor nota atau nama pelanggan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9.5 pr-4 h-9 rounded-xl border border-slate-200 bg-slate-50/80 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-9.5 pr-4 h-9 rounded-xl border border-slate-200 bg-slate-50/80 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -256,7 +256,7 @@ export default function LaundryQueuePage() {
               </div>
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
                   {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Simpan Order
                 </Button>

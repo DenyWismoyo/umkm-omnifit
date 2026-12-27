@@ -354,7 +354,7 @@ export default function PublicMenuPage({
   if (!storeMapping) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white p-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-rose-500/20 text-rose-400 border border-rose-500/30 mb-4">
+        <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 mb-4">
           <Store className="h-8 w-8" />
         </div>
         <h2 className="text-xl font-black text-white">Menu Toko Tidak Ditemukan</h2>
@@ -395,7 +395,7 @@ export default function PublicMenuPage({
                   {shopProfile?.shopName || storeMapping.shopName}
                 </h1>
                 <span
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.2 text-[9px] font-bold shrink-0 border"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.2 text-[11px] font-bold shrink-0 border"
                   style={{
                     backgroundColor: `${brand.primary}25`,
                     color: brand.secondary,
@@ -423,7 +423,7 @@ export default function PublicMenuPage({
                   href={`https://instagram.com/${shopProfile.instagram.replace("@", "")}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-white mt-0.5 transition-colors"
+                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-white mt-0.5 transition-colors"
                 >
                   <Camera className="h-3 w-3 text-pink-400" />
                   <span>{shopProfile.instagram}</span>
@@ -438,7 +438,7 @@ export default function PublicMenuPage({
               <button
                 type="button"
                 onClick={() => setOrderType("dine-in")}
-                className={`touch-press px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${
+                className={`touch-press px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   orderType === "dine-in"
                     ? "text-white shadow-xs"
                     : "text-slate-400 hover:text-white"
@@ -450,7 +450,7 @@ export default function PublicMenuPage({
               <button
                 type="button"
                 onClick={() => setOrderType("takeaway")}
-                className={`touch-press px-2.5 py-1 text-[10px] font-bold rounded-lg transition-all ${
+                className={`touch-press px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
                   orderType === "takeaway"
                     ? "text-white shadow-xs"
                     : "text-slate-400 hover:text-white"
@@ -470,14 +470,14 @@ export default function PublicMenuPage({
                   >
                     <MapPin className="h-3 w-3 shrink-0" />
                     <span className="truncate">{tableNumber}</span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 shrink-0">
+                    <span className="text-[11px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 shrink-0">
                       QR Meja
                     </span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsEditingTable(true)}
-                    className="text-[10px] font-bold text-slate-400 hover:text-white underline shrink-0 cursor-pointer"
+                    className="text-[11px] font-bold text-slate-400 hover:text-white underline shrink-0 cursor-pointer"
                   >
                     Ubah
                   </button>
@@ -513,26 +513,26 @@ export default function PublicMenuPage({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">
-                  <BellRing className="h-4 w-4 animate-bounce" />
+                  <BellRing className="h-4 w-4 " />
                 </div>
                 <div>
                   <span className="text-xs font-black text-white block">
                     Status Pesanan #{activeOrder.orderNumber}
                   </span>
-                  <span className="text-[10px] text-slate-300">
+                  <span className="text-[11px] text-slate-300">
                     {activeOrder.tableNumber} • {activeOrder.totalQty} Item
                   </span>
                 </div>
               </div>
 
               <span
-                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${
+                className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${
                   activeOrder.status === "PENDING"
                     ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
                     : activeOrder.status === "ACCEPTED" || activeOrder.status === "COOKING"
                     ? "bg-blue-500/20 text-blue-300 border-blue-500/30"
                     : activeOrder.status === "READY"
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 animate-pulse"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 "
                     : activeOrder.status === "COMPLETED"
                     ? "bg-emerald-600 text-white border-emerald-500"
                     : "bg-rose-500/20 text-rose-300 border-rose-500/30"
@@ -561,7 +561,7 @@ export default function PublicMenuPage({
             )}
 
             {activeOrder.status === "READY" && (
-              <div className="bg-emerald-500/20 border border-emerald-500/50 rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px] text-emerald-300 animate-pulse">
+              <div className="bg-emerald-500/20 border border-emerald-500/50 rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px] text-emerald-300 ">
                 <Sparkles className="h-4 w-4 text-emerald-400" />
                 <span>Pesanan Anda telah siap disajikan di meja! Selamat menikmati 🍽️</span>
               </div>
@@ -595,12 +595,12 @@ export default function PublicMenuPage({
                         isPassed
                           ? "bg-emerald-500"
                           : isCurrent
-                          ? "bg-emerald-400 animate-pulse"
+                          ? "bg-emerald-400 "
                           : "bg-slate-800"
                       }`}
                     />
                     <span
-                      className={`text-[9px] block text-center truncate ${
+                      className={`text-[11px] block text-center truncate ${
                         isPassed || isCurrent ? "text-emerald-300 font-bold" : "text-slate-500"
                       }`}
                     >
@@ -618,7 +618,7 @@ export default function PublicMenuPage({
               <button
                 type="button"
                 onClick={handleResetActiveOrder}
-                className="text-[10px] text-slate-400 hover:text-white underline"
+                className="text-[11px] text-slate-400 hover:text-white underline"
               >
                 Pesan Menu Lain
               </button>
@@ -627,7 +627,7 @@ export default function PublicMenuPage({
         )}
 
         {/* Search & Category Filter */}
-        <div className="p-3 bg-slate-900/90 backdrop-blur-md sticky top-0 z-20 space-y-2 border-b border-slate-800">
+        <div className="p-3 bg-slate-900/90  sticky top-0 z-20 space-y-2 border-b border-slate-800">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
             <Input
@@ -731,7 +731,7 @@ export default function PublicMenuPage({
                         } transition-colors`}
                       >
                         <Utensils className="h-6 w-6 opacity-60" />
-                        <span className="text-[8px] mt-0.5 text-slate-500 font-medium">
+                        <span className="text-[11px] mt-0.5 text-slate-500 font-medium">
                           Menu
                         </span>
                       </div>
@@ -739,7 +739,7 @@ export default function PublicMenuPage({
 
                     {isSoldOut && (
                       <div className="absolute inset-0 bg-black/60 rounded-xl flex items-center justify-center">
-                        <span className="bg-rose-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow-xs uppercase tracking-wider">
+                        <span className="bg-rose-600 text-white text-[11px] font-black px-1.5 py-0.5 rounded shadow-xs uppercase tracking-wider">
                           Habis
                         </span>
                       </div>
@@ -764,14 +764,14 @@ export default function PublicMenuPage({
                       {isSoldOut && (
                         <Badge
                           variant="destructive"
-                          className="text-[8px] px-1 py-0 uppercase shrink-0"
+                          className="text-[11px] px-1 py-0 uppercase shrink-0"
                         >
                           Sold Out
                         </Badge>
                       )}
                     </div>
                     {prod.description && (
-                      <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5 leading-snug">
+                      <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 leading-snug">
                         {prod.description}
                       </p>
                     )}
@@ -808,7 +808,7 @@ export default function PublicMenuPage({
                           e.stopPropagation();
                           updateQuantity(prod.id, -1);
                         }}
-                        className="touch-press h-6 w-6 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center hover:bg-slate-700"
+                        className="touch-press h-8 w-8 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center hover:bg-slate-700"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
@@ -821,7 +821,7 @@ export default function PublicMenuPage({
                           e.stopPropagation();
                           updateQuantity(prod.id, 1);
                         }}
-                        className="touch-press h-6 w-6 rounded-lg text-white flex items-center justify-center shadow-xs"
+                        className="touch-press h-8 w-8 rounded-lg text-white flex items-center justify-center shadow-xs"
                         style={{ backgroundColor: brand.primary }}
                       >
                         <Plus className="h-3 w-3" />
@@ -846,9 +846,9 @@ export default function PublicMenuPage({
 
         {/* Dynamic Watermark Footer */}
         {!shopProfile?.hideWatermark && (
-          <div className="text-center py-4 text-[10px] text-slate-600 space-y-0.5">
+          <div className="text-center py-4 text-[11px] text-slate-600 space-y-0.5">
             <p>Powered by <strong>POS UMKM</strong></p>
-            <p className="text-slate-700 text-[9px]">Sistem Menu Digital & Kasir Restoran</p>
+            <p className="text-slate-700 text-[11px]">Sistem Menu Digital & Kasir Restoran</p>
           </div>
         )}
 
@@ -868,7 +868,7 @@ export default function PublicMenuPage({
                   {totalQty}
                 </div>
                 <div className="leading-tight">
-                  <span className="text-[10px] text-white/80 font-bold block">
+                  <span className="text-[11px] text-white/80 font-bold block">
                     {orderType === "dine-in" ? tableNumber : "Bungkus / Takeaway"}
                   </span>
                   <span className="text-sm font-black text-white">
@@ -926,7 +926,7 @@ export default function PublicMenuPage({
               {/* Order Info Form */}
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">
                     Nama Pemesan:
                   </label>
                   <Input
@@ -937,7 +937,7 @@ export default function PublicMenuPage({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-400 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">
                     Lokasi / Meja:
                   </label>
                   <Input
@@ -986,7 +986,7 @@ export default function PublicMenuPage({
                         placeholder="Catatan (misal: less ice, pedas)..."
                         value={item.notes || ""}
                         onChange={(e) => updateItemNotes(item.product.id, e.target.value)}
-                        className="h-6 bg-slate-900 border-slate-800 text-[10px] rounded-lg text-slate-300 py-0"
+                        className="h-6 bg-slate-900 border-slate-800 text-[11px] rounded-lg text-slate-300 py-0"
                       />
                       <span
                         className="font-extrabold shrink-0 ml-2"
@@ -1001,7 +1001,7 @@ export default function PublicMenuPage({
 
               {/* Notes */}
               <div>
-                <label className="text-[10px] font-bold text-slate-400 block mb-1">
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">
                   Catatan Keseluruhan (Opsional):
                 </label>
                 <Input
@@ -1049,7 +1049,7 @@ export default function PublicMenuPage({
           open={!!selectedDetailProduct}
           onOpenChange={(open) => !open && setSelectedDetailProduct(null)}
         >
-          <DialogContent className="sm:max-w-md bg-slate-950 border border-slate-800 text-white p-0 gap-0 overflow-hidden rounded-2xl sm:rounded-3xl shadow-2xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col">
+          <DialogContent className="sm:max-w-md bg-slate-950 border border-slate-800 text-white p-0 gap-0 overflow-hidden rounded-2xl sm:rounded-xl shadow-2xl max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col">
             {selectedDetailProduct && (() => {
               const isAvailable = selectedDetailProduct.isAvailable !== false;
               const isSoldOut = selectedDetailProduct.stock <= 0 || !isAvailable;
@@ -1069,7 +1069,7 @@ export default function PublicMenuPage({
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/40" />
                       {isSoldOut && (
                         <div className="absolute top-4 left-4">
-                          <span className="bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-lg">
+                          <span className="bg-rose-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-lg">
                             HABIS / SOLD OUT
                           </span>
                         </div>
@@ -1077,7 +1077,7 @@ export default function PublicMenuPage({
                       <button
                         type="button"
                         onClick={() => setSelectedDetailProduct(null)}
-                        className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/60 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/80 shadow-md"
+                        className="absolute top-3 right-3 h-8 w-8 rounded-full bg-black/60  text-white flex items-center justify-center hover:bg-black/80 shadow-md"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -1087,7 +1087,7 @@ export default function PublicMenuPage({
                       <Utensils className="h-12 w-12 text-slate-700" />
                       {isSoldOut && (
                         <div className="absolute top-4 left-4">
-                          <span className="bg-rose-600 text-white text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-lg">
+                          <span className="bg-rose-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-lg">
                             HABIS / SOLD OUT
                           </span>
                         </div>
@@ -1106,13 +1106,13 @@ export default function PublicMenuPage({
                   <div className="p-4.5 space-y-4 overflow-y-auto flex-1 text-xs">
                     <div>
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-[10px] bg-slate-900 border border-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                        <span className="text-[11px] bg-slate-900 border border-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
                           {selectedDetailProduct.categoryName || "Menu"}
                         </span>
                         {isSoldOut && (
                           <Badge
                             variant="destructive"
-                            className="text-[9px] px-2 py-0 uppercase"
+                            className="text-[11px] px-2 py-0 uppercase"
                           >
                             Stok Habis
                           </Badge>
@@ -1140,7 +1140,7 @@ export default function PublicMenuPage({
                           <p className="font-bold text-xs text-rose-200">
                             Menu Ini Sedang Habis / Tidak Tersedia
                           </p>
-                          <p className="text-[10px] text-rose-400">
+                          <p className="text-[11px] text-rose-400">
                             Mohon maaf, saat ini menu sedang tidak dapat dipesan.
                           </p>
                         </div>
@@ -1149,7 +1149,7 @@ export default function PublicMenuPage({
 
                     {selectedDetailProduct.description && (
                       <div className="p-3 bg-slate-900/60 rounded-2xl border border-slate-800/80 space-y-1">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">
+                        <span className="text-[11px] font-bold text-slate-400 block uppercase tracking-wider">
                           Deskripsi Menu:
                         </span>
                         <p className="text-xs text-slate-300 leading-relaxed">

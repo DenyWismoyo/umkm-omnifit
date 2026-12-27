@@ -165,7 +165,7 @@ export function QuickNavPalette({ open, onOpenChange }: QuickNavPaletteProps) {
                     <span className="truncate">{item.label}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] text-slate-400">{item.group}</span>
+                    <span className="text-[11px] text-slate-400">{item.group}</span>
                     {isSelected && <CornerDownLeft className="h-3 w-3 text-emerald-600" />}
                   </div>
                 </button>

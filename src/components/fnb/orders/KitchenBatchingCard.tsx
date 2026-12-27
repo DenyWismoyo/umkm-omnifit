@@ -16,7 +16,7 @@ export function KitchenBatchingCard({ batching }: KitchenBatchingCardProps) {
   if (batching.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/50 to-amber-50/80 p-3.5 sm:p-4 shadow-sm animate-in fade-in space-y-2">
+    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 sm:p-4 shadow-sm animate-in fade-in space-y-2">
       <div className="flex items-center gap-2">
         <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500 text-slate-950 font-black shrink-0 shadow-xs">
           <Flame className="h-4 w-4" />
@@ -41,8 +41,8 @@ export function KitchenBatchingCard({ batching }: KitchenBatchingCardProps) {
               <span className="font-extrabold text-slate-900 block truncate">
                 {b.name}
               </span>
-              <span className="text-[10px] text-amber-900 font-medium">
-                📍 {b.tables.join(", ")}
+              <span className="text-[11px] text-amber-900 font-medium">
+                {b.tables.join(", ")}
               </span>
             </div>
             <span className="font-black text-sm text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg shrink-0">

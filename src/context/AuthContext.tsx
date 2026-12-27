@@ -35,6 +35,7 @@ import {
   generateStoreCodeForOwner,
   verifyCashierLoginByStoreCode,
   getUserSubscription,
+  getOutlets,
   applyOnboardingSetup,
   OnboardingApplyResult,
 } from "@/services/firestore";
@@ -42,6 +43,7 @@ import { getDeviceIdentity, persistInstallId } from "@/lib/deviceFingerprint";
 import {
   ShopProfile,
   Cashier,
+  Outlet,
   UserRole,
   UserSubscription,
   IndustryPack,
@@ -57,6 +59,10 @@ interface AuthContextType {
   storeOwnerUid: string; // Active database UID (Owner's UID)
   shopProfile: ShopProfile | null;
   cashiers: Cashier[];
+  outlets: Outlet[];
+  activeOutletId: string;
+  setActiveOutletId: (outletId: string) => void;
+  refreshOutlets: () => Promise<void>;
   activeCashier: Cashier | null;
   activeRole: UserRole;
   systemRole: "owner" | "super_admin";
@@ -128,6 +134,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [targetStoreOwnerUid, setTargetStoreOwnerUid] = useState<string | null>(null);
   const [shopProfile, setShopProfile] = useState<ShopProfile | null>(null);
   const [cashiers, setCashiers] = useState<Cashier[]>([]);
+  const [outlets, setOutlets] = useState<Outlet[]>([]);
+  const [activeOutletId, setActiveOutletIdState] = useState<string>("default");
   const [activeCashier, setActiveCashier] = useState<Cashier | null>(null);
   const [activeRole, setActiveRole] = useState<UserRole>("owner");
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -192,6 +200,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     targetStoreOwnerUid
       ? targetStoreOwnerUid
       : user?.uid || "";
+
+  const setActiveOutletId = useCallback(
+    (outletId: string) => {
+      // Kasir yang terikat ke 1 cabang tertentu tidak boleh pindah cabang
+      if (isAnonymousCashier && activeCashier?.outletId && activeCashier.outletId !== "default") {
+        return;
+      }
+      const nextId = outletId || "default";
+      setActiveOutletIdState(nextId);
+      if (storeOwnerUid && typeof window !== "undefined") {
+        localStorage.setItem(`pos_active_outlet_${storeOwnerUid}`, nextId);
+      }
+    },
+    [isAnonymousCashier, activeCashier?.outletId, storeOwnerUid]
+  );
+
+  const refreshOutlets = useCallback(async () => {
+    if (!storeOwnerUid) return;
+    try {
+      const list = await getOutlets(storeOwnerUid);
+      setOutlets(list);
+    } catch {
+      // non-blocking
+    }
+  }, [storeOwnerUid]);
+
+  // Muat daftar cabang (Multi-Outlet) saat storeOwnerUid berubah
+  useEffect(() => {
+    if (!storeOwnerUid) {
+      setOutlets([]);
+      setActiveOutletIdState("default");
+      return;
+    }
+    void refreshOutlets();
+    if (typeof window !== "undefined") {
+      const savedOutlet = localStorage.getItem(`pos_active_outlet_${storeOwnerUid}`);
+      if (savedOutlet) setActiveOutletIdState(savedOutlet);
+    }
+  }, [storeOwnerUid, refreshOutlets]);
 
   // Helper murni untuk menghitung status trial/tier dari objek subscription tanpa bergantung stale closure
   const deriveSubscriptionFlags = useCallback((sub: UserSubscription | null) => {
@@ -1125,6 +1172,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         storeOwnerUid,
         shopProfile,
         cashiers,
+        outlets,
+        activeOutletId,
+        setActiveOutletId,
+        refreshOutlets,
         activeCashier,
         activeRole,
         systemRole: isSuperAdmin ? "super_admin" : "owner",

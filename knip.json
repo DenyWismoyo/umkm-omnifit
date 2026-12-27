@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignore": [
+    "functions/**",
+    "public/sw.js",
+    "scripts/**",
+    "youtube-content-plan/**"
+  ],
+  "ignoreDependencies": [
+    "sharp"
+  ]
+}

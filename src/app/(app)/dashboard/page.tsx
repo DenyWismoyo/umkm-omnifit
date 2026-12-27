@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
 import { getDashboardData, getTransactions, getProducts } from "@/services/firestore";
@@ -12,24 +13,18 @@ import { Badge } from "@/components/ui/badge";
 import {
   TrendingUp,
   ShoppingCart,
-  DollarSign,
-  Package,
   AlertTriangle,
-  ArrowUpRight,
-  TrendingDown,
   Clock,
-  Plus,
-  Users,
-  Sparkles,
   Receipt,
-  Store,
   ChevronRight,
   Calculator,
   GraduationCap,
   BookOpen,
   SlidersHorizontal,
+  CheckCircle2,
+  BarChart3,
+  Package,
 } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 
 export default function DashboardPage() {
@@ -65,7 +60,9 @@ export default function DashboardPage() {
         setRecentTransactions(trxs);
         const defaultMinStock = getEffectivePosConfig(shopProfile).defaultMinStockAlert;
         setLowStockProducts(
-          prods.filter((p) => p.stock <= (p.minStockAlert ?? defaultMinStock)).slice(0, 6)
+          prods
+            .filter((p) => p.stock <= (p.minStockAlert ?? defaultMinStock))
+            .slice(0, 6)
         );
       } catch (err) {
         console.error(err);
@@ -76,77 +73,68 @@ export default function DashboardPage() {
     };
 
     fetchDashboard();
-  }, [activeUid]);
+  }, [activeUid, shopProfile]);
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6">
-        {/* Compact Welcome Strip */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-900 via-teal-950 to-slate-950 px-4 py-3.5 sm:px-6 sm:py-5 text-white shadow-sm">
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-black tracking-tight leading-tight truncate">
-                {shopProfile?.shopName || "POS UMKM"}
-              </h1>
-              <p className="text-[11px] sm:text-xs text-emerald-200/80 truncate">
-                Halo, {shopProfile?.ownerName || user?.displayName || "Pemilik"}
-              </p>
-            </div>
+      <div className="space-y-5">
+        {/* Archetype 2: Quiet Financial Ledger Header (Stripe / Tremor Style) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-slate-200/80">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900 truncate">
+              {shopProfile?.shopName || "POS UMKM"}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5 truncate">
+              Ringkasan operasional • {shopProfile?.ownerName || user?.displayName || "Pemilik"}
+            </p>
+          </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
-              <Link href="/pos" className="sm:order-2">
-                <Button
-                  size="default"
-                  className="touch-press w-full sm:w-auto bg-white text-emerald-950 hover:bg-emerald-50 font-black shadow-sm gap-1.5 text-xs h-9.5 rounded-xl"
-                >
-                  <ShoppingCart className="h-4 w-4 text-emerald-700" />
-                  <span>Buka Kasir</span>
-                </Button>
-              </Link>
-
-              <Link href="/hpp" className="sm:order-1">
-                <Button
-                  size="default"
-                  variant="outline"
-                  className="touch-press w-full sm:w-auto border-emerald-400/50 bg-emerald-800/40 text-emerald-100 hover:bg-emerald-800/60 font-bold gap-1.5 text-xs h-9.5 rounded-xl"
-                >
-                  <Calculator className="h-4 w-4 text-amber-300" />
-                  <span>Hitung HPP</span>
-                </Button>
-              </Link>
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link href="/hpp" className="flex-1 sm:flex-none">
+              <Button variant="outline" size="default" className="w-full sm:w-auto gap-1.5">
+                <Calculator className="h-4 w-4 text-slate-500" />
+                <span>Hitung HPP</span>
+              </Button>
+            </Link>
+            <Link href="/pos" className="flex-1 sm:flex-none">
+              <Button size="default" className="w-full sm:w-auto gap-1.5 font-semibold">
+                <ShoppingCart className="h-4 w-4" />
+                <span>Buka Kasir</span>
+              </Button>
+            </Link>
           </div>
         </div>
 
-        {/* Trial Ineligible Notice (Anti-Trial-Abuse Device/Phone/Email Detected) */}
+        {/* Trial Blocked Alert — Clean Flat Surface */}
         {isTrialBlocked && (
-          <div className="rounded-2xl border border-rose-300/90 bg-gradient-to-r from-rose-50 via-amber-50/70 to-white p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+          <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-700 shrink-0">
-                <AlertTriangle className="h-5 w-5" />
+              <div className="h-9 w-9 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-4 w-4" />
               </div>
-              <div>
-                <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm">
+              <div className="text-xs text-slate-700 leading-relaxed">
+                <h2 className="font-semibold text-slate-900 text-sm">
                   Kuota Trial 30 Hari Sudah Pernah Digunakan
-                </h4>
-                <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                </h2>
+                <p className="mt-0.5">
                   {trialBlockReason === "phone_already_used"
                     ? "Nomor WhatsApp ini sudah pernah digunakan untuk masa Trial sebelumnya."
                     : trialBlockReason === "email_alias_used"
-                    ? "Alamat email ini terdeteksi sudah pernah menggunakan masa Trial sebelumnya."
-                    : "Perangkat ini terdeteksi sudah pernah menjalankan masa Trial 30 Hari sebelumnya."}
+                    ? "Alamat email ini sudah pernah menggunakan masa Trial sebelumnya."
+                    : "Perangkat ini sudah pernah menjalankan masa Trial 30 Hari sebelumnya."}
                   {trialBlockedHintEmail ? (
                     <>
                       {" "}
-                      Akun sebelumnya: <strong className="text-slate-800">{trialBlockedHintEmail}</strong>.
+                      Akun sebelumnya:{" "}
+                      <strong className="text-slate-900">{trialBlockedHintEmail}</strong>.
                     </>
                   ) : null}{" "}
-                  Silakan masuk kembali ke akun lama Anda atau aktifkan paket berlangganan PRO.
+                  Masuk ke akun lama atau aktifkan paket berlangganan.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               <Button
                 size="sm"
                 variant="outline"
@@ -154,369 +142,291 @@ export default function DashboardPage() {
                   await signOut();
                   window.location.href = "/login";
                 }}
-                className="flex-1 sm:flex-none text-xs font-bold border-slate-300 bg-white h-8"
+                className="flex-1 sm:flex-none"
               >
                 Ganti Akun
               </Button>
               <Button
                 size="sm"
                 onClick={openUpgradeModal}
-                className="flex-1 sm:flex-none text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white h-8 shadow-xs"
+                className="flex-1 sm:flex-none"
               >
-                Aktifkan Paket PRO
+                Aktifkan PRO
               </Button>
             </div>
           </div>
         )}
 
-        {/* Active Trial Info Banner */}
+        {/* Active Trial Strip — Calm Amber Surface */}
         {isTrialActive && (
-          <div className="rounded-2xl border border-amber-300/90 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/5 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-700 shrink-0 shadow-inner">
-                <Clock className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                    Paket Trial 30 Hari Aktif ({trialDaysLeft} Hari Tersisa)
-                  </h4>
-                  <span className="text-[10px] font-black uppercase bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
-                    Termasuk HPP
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 mt-0.5">
-                  Anda dapat mencoba bebas seluruh fitur Kasir dan Kalkulator HPP Cerdas 111+ Resep UMKM tanpa biaya.
-                </p>
+              <Clock className="h-4 w-4 text-amber-700 shrink-0" />
+              <div className="text-xs text-slate-700">
+                <span className="font-semibold text-slate-900">
+                  Masa Trial Aktif ({trialDaysLeft} hari tersisa)
+                </span>
+                <span className="hidden sm:inline text-slate-500">
+                  {" "}
+                  — Seluruh fitur kasir dan kalkulator HPP terbuka penuh.
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
               <Link href="/onboarding?edit=true" className="flex-1 sm:flex-none">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full text-xs font-bold border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-900 h-8 gap-1.5"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Setup Awal Usaha</span>
+                <Button size="sm" variant="outline" className="w-full bg-white gap-1.5">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Setup Usaha</span>
                 </Button>
               </Link>
-              <Link href="/hpp" className="flex-1 sm:flex-none">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full text-xs font-bold border-amber-300 bg-white hover:bg-amber-50 text-amber-950 h-8 gap-1.5"
-                >
-                  <Calculator className="h-3.5 w-3.5 text-amber-600" />
-                  <span>Coba HPP</span>
-                </Button>
-              </Link>
-              <Button
-                size="sm"
-                onClick={openUpgradeModal}
-                className="flex-1 sm:flex-none text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white h-8 shadow-xs"
-              >
-                Pilih Paket Industri
+              <Button size="sm" onClick={openUpgradeModal} className="flex-1 sm:flex-none">
+                Pilih Paket
               </Button>
             </div>
           </div>
         )}
 
-        {/* KPI Stats Cards - 2-col Mobile, 4-col Tablet & Desktop */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
+        {/* Unified KPI Strip (Stripe / Tremor — 1 Container, Hairline Dividers, Tabular Nums) */}
+        <section
+          aria-label="Ringkasan Keuangan"
+          className="kpi-strip grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-200"
+        >
           {/* Omzet Hari Ini */}
-          <div className="borderless-card p-3.5 sm:p-4 touch-press hover-lift flex flex-col justify-between bg-gradient-to-br from-white to-emerald-50/30">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-                Omzet Hari Ini
-              </span>
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700">
-                <DollarSign className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </div>
-            </div>
-            <div>
-              <div className="text-[15px] sm:text-lg font-black text-slate-900 leading-tight">
-                {formatRupiah(summary?.todayRevenue || 0)}
-              </div>
-              <p className="text-[10px] sm:text-xs text-slate-500 mt-1 flex items-center gap-1">
-                <Clock className="h-3 w-3 text-slate-400 shrink-0" />
-                <span>{summary?.todayTransactions || 0} transaksi</span>
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-slate-500">Omzet Hari Ini</span>
+            <div className="mt-2">
+              {loading ? (
+                <div className="h-7 w-28 skeleton" />
+              ) : (
+                <div className="text-lg sm:text-2xl font-bold text-slate-900 num-tabular tracking-tight">
+                  {formatRupiah(summary?.todayRevenue || 0)}
+                </div>
+              )}
+              <p className="text-xs text-slate-500 mt-1 num-tabular">
+                {summary?.todayTransactions || 0} transaksi hari ini
               </p>
             </div>
           </div>
 
           {/* Laba Kotor Hari Ini */}
-          <div className="borderless-card p-3.5 sm:p-4 touch-press hover-lift flex flex-col justify-between bg-gradient-to-br from-white to-teal-50/30">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-                Laba Kotor
-              </span>
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-teal-500/10 text-teal-700">
-                <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </div>
-            </div>
-            <div>
-              <div className="text-[15px] sm:text-lg font-black text-teal-700 leading-tight">
-                {formatRupiah(summary?.todayProfit || 0)}
-              </div>
-              <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
-                Margin - HPP
-              </p>
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-slate-500">Laba Kotor Hari Ini</span>
+            <div className="mt-2">
+              {loading ? (
+                <div className="h-7 w-28 skeleton" />
+              ) : (
+                <div className="text-lg sm:text-2xl font-bold text-emerald-700 num-tabular tracking-tight">
+                  {formatRupiah(summary?.todayProfit || 0)}
+                </div>
+              )}
+              <p className="text-xs text-slate-500 mt-1">Penjualan dikurangi HPP</p>
             </div>
           </div>
 
           {/* Laba Bersih Bulan Ini */}
-          <div className="borderless-card p-3.5 sm:p-4 touch-press hover-lift flex flex-col justify-between bg-gradient-to-br from-white to-blue-50/30">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-                Laba Bersih
-              </span>
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700">
-                <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </div>
-            </div>
-            <div>
-              <div
-                className={`text-[15px] sm:text-lg font-black leading-tight ${
-                  (summary?.netProfit || 0) >= 0 ? "text-emerald-700" : "text-rose-600"
-                }`}
-              >
-                {formatRupiah(summary?.netProfit || 0)}
-              </div>
-              <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
-                Bulan berjalan
-              </p>
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-slate-500">Laba Bersih Bulan Ini</span>
+            <div className="mt-2">
+              {loading ? (
+                <div className="h-7 w-28 skeleton" />
+              ) : (
+                <div
+                  className={`text-lg sm:text-2xl font-bold num-tabular tracking-tight ${
+                    (summary?.netProfit || 0) >= 0 ? "text-slate-900" : "text-rose-600"
+                  }`}
+                >
+                  {formatRupiah(summary?.netProfit || 0)}
+                </div>
+              )}
+              <p className="text-xs text-slate-500 mt-1">Akumulasi bulan berjalan</p>
             </div>
           </div>
 
-          {/* Total Kasbon Pelanggan */}
-          <div className="borderless-card p-3.5 sm:p-4 touch-press hover-lift flex flex-col justify-between bg-gradient-to-br from-white to-amber-50/30">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] sm:text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-                Piutang Toko
-              </span>
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700">
-                <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </div>
-            </div>
-            <div>
-              <div className="text-[15px] sm:text-lg font-black text-amber-700 leading-tight">
-                {formatRupiah(summary?.totalReceivables || 0)}
-              </div>
+          {/* Piutang / Kasbon */}
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <span className="text-xs font-medium text-slate-500">Piutang / Kasbon</span>
+            <div className="mt-2">
+              {loading ? (
+                <div className="h-7 w-28 skeleton" />
+              ) : (
+                <div
+                  className={`text-lg sm:text-2xl font-bold num-tabular tracking-tight ${
+                    (summary?.totalReceivables || 0) > 0 ? "text-amber-700" : "text-slate-900"
+                  }`}
+                >
+                  {formatRupiah(summary?.totalReceivables || 0)}
+                </div>
+              )}
               <Link
                 href="/debts"
-                className="text-[10px] sm:text-xs text-amber-700 font-semibold hover:underline mt-1 inline-flex items-center gap-0.5"
+                className="text-xs text-emerald-700 font-medium hover:underline mt-1 inline-flex items-center gap-0.5"
               >
-                <span>Buku kasbon</span>
-                <ChevronRight className="h-3 w-3" />
+                <span>Kelola kasbon</span>
+                <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
+        </section>
+
+        {/* Quiet Neutral Quick Navigation Strip (Replaces Rainbow Shortcuts & Indigo Banner) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {[
+            { href: "/reports", label: "Laporan Laba Rugi", sub: "Analitik & ekspor", icon: BarChart3 },
+            { href: "/products", label: "Katalog Produk", sub: "Stok & harga jual", icon: Package },
+            { href: "/academy", label: "Akademi Bisnis", sub: "Playbook & BEP", icon: GraduationCap },
+            { href: "/docs", label: "Panduan Sistem", sub: "Manual & printer", icon: BookOpen },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 hover:border-slate-300 hover:bg-slate-50/70 transition-colors"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition-colors">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-semibold text-slate-900 truncate">
+                    {item.label}
+                  </div>
+                  <div className="text-xs text-slate-500 truncate">{item.sub}</div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Action Shortcuts - Modern Tactile Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-          <Link
-            href="/pos"
-            className="touch-press flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-50/90 to-teal-50/40 p-3 sm:p-4 shadow-2xs hover:shadow-xs"
-          >
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-xs">
-              <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-emerald-950">Transaksi</h4>
-              <p className="text-[10px] text-emerald-700">Mesin kasir</p>
-            </div>
-          </Link>
-
-          <Link
-            href="/academy"
-            className="touch-press flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-50/90 to-indigo-50/40 p-3 sm:p-4 shadow-2xs hover:shadow-xs"
-          >
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-xs">
-              <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-blue-950">Akademi</h4>
-              <p className="text-[10px] text-blue-700">Playbook & BEP</p>
-            </div>
-          </Link>
-
-          <Link
-            href="/hpp"
-            className="touch-press flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-50/90 to-orange-50/40 p-3 sm:p-4 shadow-2xs hover:shadow-xs"
-          >
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-600 to-orange-500 text-white shadow-xs">
-              <Calculator className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-amber-950">Hitung HPP</h4>
-              <p className="text-[10px] text-amber-700">Resep & margin</p>
-            </div>
-          </Link>
-
-          <Link
-            href="/reports"
-            className="touch-press flex items-center gap-2.5 sm:gap-3 rounded-2xl border border-purple-500/20 bg-gradient-to-br from-purple-50/90 to-rose-50/40 p-3 sm:p-4 shadow-2xs hover:shadow-xs"
-          >
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-purple-600 to-rose-500 text-white shadow-xs">
-              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-purple-950">Laba Rugi</h4>
-              <p className="text-[10px] text-purple-700">Evaluasi toko</p>
-            </div>
-          </Link>
-        </div>
-
-        {/* User Guide & Manual Book Quick Access Banner */}
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/90 via-purple-50/50 to-emerald-50/40 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xs">
-          <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-500 text-white flex items-center justify-center shrink-0 shadow-md">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                  Pusat Panduan & Manual Book Sistem
-                </h4>
-                <span className="text-[9px] font-black uppercase bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">
-                  Dokumentasi
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5">
-                Pelajari cara kerja alur kasir, fitur 6 modul industri, setting printer thermal, dan perhitungan HPP resep otomatis.
-              </p>
-            </div>
-          </div>
-
-          <Link href="/docs" className="w-full sm:w-auto shrink-0">
-            <Button
-              size="sm"
-              className="touch-press w-full sm:w-auto h-9 px-4 text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs gap-1.5"
-            >
-              <span>Buka Manual Book</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
-        </div>
-
-        {/* Lower Grid: Recent Transactions & Low Stock Alerts */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-          {/* Recent Transactions (2 cols on large screen) */}
-          <div className="lg:col-span-2 space-y-2.5 sm:space-y-3">
-            <div className="flex items-center justify-between px-0.5">
+        {/* Lower Grid: Recent Transactions (2 cols) & Low Stock Alerts (1 col) */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Recent Transactions */}
+          <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200/80">
               <div>
-                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base">
-                  Riwayat Transaksi Terkini
-                </h3>
-                <p className="text-[11px] sm:text-xs text-slate-500">
-                  Transaksi terbaru yang tercatat di toko Anda
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Transaksi Terkini
+                </h2>
+                <p className="text-xs text-slate-500">
+                  8 transaksi terakhir yang tercatat
                 </p>
               </div>
               <Link href="/reports">
-                <Button variant="ghost" size="sm" className="text-xs text-emerald-600 font-bold touch-press">
-                  Lihat Semua
+                <Button variant="ghost" size="sm" className="text-xs text-emerald-700 font-semibold gap-1">
+                  <span>Lihat Semua</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>
             </div>
 
-            <div className="list-stacked">
-              {recentTransactions.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 text-xs">
-                  Belum ada transaksi penjualan hari ini.
-                </div>
-              ) : (
-                recentTransactions.map((trx) => (
+            {recentTransactions.length === 0 ? (
+              <div className="px-4 py-10 text-center">
+                <Receipt className="h-7 w-7 text-slate-300 mx-auto mb-2" />
+                <p className="text-sm font-medium text-slate-700">Belum ada transaksi</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Penjualan dari mesin kasir akan tampil otomatis di sini.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recentTransactions.map((trx) => (
                   <div
                     key={trx.id}
-                    className="list-stacked-item touch-press"
+                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50/70 transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 shrink-0">
                         <Receipt className="h-4 w-4" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-slate-900">
+                          <span className="font-semibold text-[13px] text-slate-900 font-mono truncate">
                             {trx.invoiceNumber}
                           </span>
                           <Badge
-                            variant={trx.paymentMethod === "debt" ? "warning" : "default"}
-                            className="text-[8px] sm:text-[9px] uppercase px-1.5 py-0"
+                            variant={trx.paymentMethod === "debt" ? "warning" : "secondary"}
+                            className="text-[11px] uppercase px-1.5 py-0 font-medium"
                           >
                             {trx.paymentMethod}
                           </Badge>
                         </div>
-                        <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5">
-                          {trx.itemCount} item • {new Date(trx.date).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
-                          {trx.customerName && ` • ${trx.customerName}`}
+                        <p className="text-xs text-slate-500 mt-0.5 truncate num-tabular">
+                          {trx.itemCount} item •{" "}
+                          {new Date(trx.date).toLocaleTimeString("id-ID", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {trx.customerName ? ` • ${trx.customerName}` : ""}
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <div className="font-black text-xs sm:text-sm text-slate-900">
+                    <div className="text-right shrink-0 num-tabular">
+                      <div className="font-semibold text-sm text-slate-900">
                         {formatRupiah(trx.totalAmount)}
                       </div>
-                      <div className="text-[9px] sm:text-[10px] font-semibold text-emerald-700">
-                        +{formatRupiah(trx.grossProfit)}
+                      <div className="text-xs font-medium text-emerald-700 flex items-center justify-end gap-0.5">
+                        <TrendingUp className="h-3 w-3" />
+                        <span>+{formatRupiah(trx.grossProfit)}</span>
                       </div>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Low Stock Alerts (1 col) */}
-          <div className="space-y-2.5 sm:space-y-3">
-            <div className="flex items-center justify-between px-0.5">
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4 text-amber-500" />
-                  <span>Stok Menipis</span>
-                </h3>
-                <p className="text-[11px] sm:text-xs text-slate-500">
-                  Perlu segera kulakan / restock
-                </p>
+          {/* Low Stock Alerts */}
+          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-200/80">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Stok Menipis</h2>
+                  <p className="text-xs text-slate-500">Perlu segera restock</p>
+                </div>
               </div>
               <Link href="/products">
-                <Button variant="ghost" size="sm" className="text-xs text-emerald-600 font-bold touch-press">
+                <Button variant="ghost" size="sm" className="text-xs text-emerald-700 font-semibold">
                   Katalog
                 </Button>
               </Link>
             </div>
 
-            <div className="borderless-card p-3 sm:p-4 space-y-2.5">
+            <div className="p-3.5 flex-1">
               {lowStockProducts.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">
-                  🎉 Semua stok produk dalam batas aman.
+                <div className="py-8 text-center">
+                  <CheckCircle2 className="h-7 w-7 text-emerald-600 mx-auto mb-2" />
+                  <p className="text-sm font-medium text-slate-800">Stok Aman</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Semua produk di atas batas stok minimum.
+                  </p>
                 </div>
               ) : (
-                lowStockProducts.map((p) => (
-                  <div
-                    key={p.id}
-                    className="touch-press flex items-center justify-between gap-2 p-2.5 rounded-xl border border-amber-100 bg-amber-50/50"
-                  >
-                    <div>
-                      <h5 className="font-bold text-xs text-slate-900 line-clamp-1">{p.name}</h5>
-                      <p className="text-[10px] text-slate-500">
-                        Jual: {formatRupiah(p.sellingPrice)}
-                      </p>
-                    </div>
+                <div className="divide-y divide-slate-100">
+                  {lowStockProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between gap-2.5 py-2.5 first:pt-0.5 last:pb-0.5"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="font-medium text-[13px] text-slate-900 truncate">
+                          {p.name}
+                        </h3>
+                        <p className="text-xs text-slate-500 num-tabular">
+                          {formatRupiah(p.sellingPrice)}
+                        </p>
+                      </div>
 
-                    <div className="text-right shrink-0">
                       <Badge
                         variant={p.stock <= 0 ? "destructive" : "warning"}
-                        className="text-[9px] sm:text-[10px]"
+                        className="text-xs num-tabular shrink-0"
                       >
-                        {p.stock <= 0 ? "Habis (0)" : `Sisa ${p.stock}`}
+                        {p.stock <= 0 ? "Habis" : `Sisa ${p.stock}`}
                       </Badge>
                     </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
           </div>

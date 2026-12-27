@@ -35,7 +35,7 @@ const TIER_COLORS: Array<{ id: CustomerTierConfig["color"]; label: string; dot: 
   { id: "slate", label: "Abu", dot: "bg-slate-400" },
   { id: "emerald", label: "Hijau", dot: "bg-emerald-500" },
   { id: "amber", label: "Emas", dot: "bg-amber-500" },
-  { id: "indigo", label: "Biru", dot: "bg-indigo-500" },
+  { id: "indigo", label: "Biru", dot: "bg-emerald-500" },
   { id: "rose", label: "Mawar", dot: "bg-rose-500" },
 ];
 
@@ -107,7 +107,7 @@ export function CustomerLoyaltyTab({
   return (
     <div className="animate-in fade-in duration-200 space-y-5">
       {/* 1. 1-Klik Preset Sesuai Jenis Usaha */}
-      <Card className="border-emerald-200/80 bg-gradient-to-br from-emerald-50/40 to-white">
+      <Card className="border-emerald-200/80 bg-emerald-600 to-white">
         <CardHeader className="pb-3 border-b border-emerald-100">
           <CardTitle className="text-sm sm:text-base flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-emerald-600" />
@@ -139,12 +139,12 @@ export function CustomerLoyaltyTab({
                         {preset.label}
                       </span>
                       {isCurrent && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[11px] font-bold text-white">
                           Usaha Anda
                         </span>
                       )}
                     </div>
-                    <p className="text-[10.5px] text-slate-500 mt-1 leading-snug">
+                    <p className="text-[11px] text-slate-500 mt-1 leading-snug">
                       {preset.description}
                     </p>
                   </button>
@@ -218,7 +218,7 @@ export function CustomerLoyaltyTab({
                       <span className="font-bold text-slate-900">{m.title}</span>
                       {active && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />}
                     </div>
-                    <p className="text-[10.5px] text-slate-500 mt-1 leading-relaxed">{m.desc}</p>
+                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">{m.desc}</p>
                   </button>
                 );
               })}
@@ -331,18 +331,18 @@ export function CustomerLoyaltyTab({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold ${getTierBadgeClasses(
+                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${getTierBadgeClasses(
                       tier.color
                     )}`}
                   >
                     {tier.name || "Tier"}
                   </span>
                   {tier.discountPct > 0 && (
-                    <span className="text-[10.5px] font-bold text-emerald-700">
+                    <span className="text-[11px] font-bold text-emerald-700">
                       Auto-Diskon {tier.discountPct}%
                     </span>
                   )}
-                  <span className="text-[10.5px] text-slate-500">
+                  <span className="text-[11px] text-slate-500">
                     • Poin {tier.pointsMultiplier}x
                   </span>
                 </div>
@@ -361,7 +361,7 @@ export function CustomerLoyaltyTab({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="text-[10.5px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
                     Nama Tier
                   </label>
                   <Input
@@ -373,7 +373,7 @@ export function CustomerLoyaltyTab({
                 </div>
 
                 <div>
-                  <label className="text-[10.5px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
                     Diskon Otomatis (%)
                   </label>
                   <Input
@@ -391,7 +391,7 @@ export function CustomerLoyaltyTab({
                 </div>
 
                 <div>
-                  <label className="text-[10.5px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
                     Pengali Poin (x)
                   </label>
                   <Input
@@ -410,7 +410,7 @@ export function CustomerLoyaltyTab({
                 </div>
 
                 <div>
-                  <label className="text-[10.5px] font-bold text-slate-600 block mb-1">
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
                     Warna Badge
                   </label>
                   <div className="flex items-center gap-1.5 h-9 px-2 rounded-xl border border-slate-200 bg-white">
@@ -443,7 +443,7 @@ export function CustomerLoyaltyTab({
 
                 {tier.allowDebt && (
                   <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                    <span className="text-[10.5px] font-semibold text-slate-500 whitespace-nowrap">
+                    <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
                       Limit Kasbon (0 = Bebas):
                     </span>
                     <div className="max-w-[160px]">
@@ -466,7 +466,7 @@ export function CustomerLoyaltyTab({
         <CardHeader className="pb-3 border-b border-slate-100">
           <CardTitle className="text-sm sm:text-base flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Gift className="h-4 w-4 text-purple-600" />
+              <Gift className="h-4 w-4 text-emerald-600" />
               <span>Sistem Poin Loyalty &amp; Tukar Potongan Harga</span>
             </div>
             <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -474,7 +474,7 @@ export function CustomerLoyaltyTab({
                 type="checkbox"
                 checked={cfg.enableLoyaltyPoints}
                 onChange={(e) => updateCfg({ enableLoyaltyPoints: e.target.checked })}
-                className="h-4 w-4 rounded accent-purple-600"
+                className="h-4 w-4 rounded accent-emerald-600"
               />
               <span>Aktifkan Poin</span>
             </label>
@@ -524,9 +524,9 @@ export function CustomerLoyaltyTab({
             </div>
           </div>
 
-          <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-purple-900">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-900">
             <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-purple-600 shrink-0" />
+              <Users className="h-4 w-4 text-emerald-600 shrink-0" />
               <span>
                 <strong>Simulasi Otomatis:</strong> Belanja <strong>{formatRupiah(sampleSpend)}</strong> (Tier 1x) → dapat{" "}
                 <strong>+{sampleEarnedPoints} poin</strong> → setara potongan{" "}

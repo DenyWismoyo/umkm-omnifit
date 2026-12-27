@@ -108,7 +108,7 @@ export function QrTableModal({ isOpen, onClose }: QrTableModalProps) {
               const num = i + 1 < 10 ? `0${i + 1}` : `${i + 1}`;
               return (
                 <option key={num} value={num}>
-                  📍 Meja {num}
+                  Meja {num}
                 </option>
               );
             })}
@@ -116,9 +116,9 @@ export function QrTableModal({ isOpen, onClose }: QrTableModalProps) {
         </div>
 
         {/* Stand QR Preview Card */}
-        <div className="mt-2 bg-gradient-to-b from-slate-900 to-emerald-950 text-white p-5 rounded-2xl text-center space-y-3 shadow-lg border border-emerald-500/30">
+        <div className="mt-2 bg-slate-900 text-white p-5 rounded-2xl text-center space-y-3 shadow-lg border border-emerald-500/30">
           <div className="space-y-0.5">
-            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block">
+            <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-widest block">
               Scan untuk Pesan Menu
             </span>
             <h3 className="font-black text-base text-white truncate">
@@ -137,7 +137,7 @@ export function QrTableModal({ isOpen, onClose }: QrTableModalProps) {
             />
           </div>
 
-          <p className="text-[10px] text-slate-300">
+          <p className="text-[11px] text-slate-300">
             Powered by POS UMKM • Self-Order WhatsApp
           </p>
         </div>

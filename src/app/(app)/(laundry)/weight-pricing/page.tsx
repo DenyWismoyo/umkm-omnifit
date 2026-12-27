@@ -117,7 +117,7 @@ export default function WeightPricingPage() {
             {/* Input Berat */}
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <Scale className="w-4 h-4 text-indigo-600" />
+                <Scale className="w-4 h-4 text-emerald-600" />
                 Berat Pakaian (Kg)
               </label>
               <div className="flex items-center gap-3">
@@ -127,7 +127,7 @@ export default function WeightPricingPage() {
                   step="0.1"
                   value={weightKg}
                   onChange={(e) => setWeightKg(parseFloat(e.target.value) || 0)}
-                  className="flex-1 h-14 text-center text-3xl font-black text-slate-900 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  className="flex-1 h-14 text-center text-3xl font-black text-slate-900 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
                 <span className="text-xl font-bold text-slate-400 w-12">Kg</span>
               </div>
@@ -141,12 +141,12 @@ export default function WeightPricingPage() {
                 onClick={() => setServiceType("Reguler")}
                 className={`h-14 flex flex-col justify-center gap-0 border-2 ${
                   serviceType === "Reguler"
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                    ? "border-emerald-600 bg-slate-50 text-slate-900"
                     : "border-slate-200 text-slate-500"
                 }`}
               >
                 <span className="font-black text-sm">Reguler (3 Hari)</span>
-                <span className="text-[10px]">{formatRupiah(pricePerKg)}/Kg</span>
+                <span className="text-[11px]">{formatRupiah(pricePerKg)}/Kg</span>
               </Button>
               <Button
                 type="button"
@@ -159,7 +159,7 @@ export default function WeightPricingPage() {
                 }`}
               >
                 <span className="font-black text-sm text-amber-600">Express (1 Hari)</span>
-                <span className="text-[10px]">{formatRupiah(Math.round(pricePerKg * expressMultiplier))}/Kg</span>
+                <span className="text-[11px]">{formatRupiah(Math.round(pricePerKg * expressMultiplier))}/Kg</span>
               </Button>
             </div>
 
@@ -178,7 +178,7 @@ export default function WeightPricingPage() {
               type="button"
               onClick={handleProceedToPos}
               disabled={isProcessing || total <= 0}
-              className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-xl"
+              className="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-xl"
             >
               {isProcessing ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { checkRouteAccess } from "@/lib/routePermissions";
 import { calculateOrderTotals, DEFAULT_POS_CONFIG } from "@/lib/posConfig";
+import {
+  buildDailyTrendChart,
+  buildPaymentMethodBreakdown,
+  buildProductPerformance,
+} from "@/lib/reportAnalytics";
+import type { Product, Transaction } from "@/types";
 
 describe("RBAC & Industry Route Permissions", () => {
   it("blocks cashier from owner-only financial/settings routes", () => {
@@ -89,5 +95,100 @@ describe("POS Order Total Calculation", () => {
 
     expect(res.taxAmount).toBe(10000);
     expect(res.totalAmount).toBe(110000);
+  });
+});
+
+describe("Report Analytics Pure Aggregations", () => {
+  const sampleTrx: Transaction[] = [
+    {
+      id: "t1",
+      invoiceNumber: "INV-001",
+      date: "2026-12-20T09:15:00.000Z",
+      items: [
+        {
+          productId: "p1",
+          productName: "Kopi Susu",
+          quantity: 2,
+          sellingPrice: 20000,
+          costPrice: 8000,
+          subtotal: 40000,
+        },
+      ],
+      itemCount: 2,
+      subtotal: 40000,
+      discount: 0,
+      taxRate: 0,
+      taxAmount: 0,
+      totalAmount: 40000,
+      totalCost: 16000,
+      grossProfit: 24000,
+      paymentMethod: "qris",
+      amountPaid: 40000,
+      changeAmount: 0,
+      status: "completed",
+      createdAt: "2026-12-20T09:15:00.000Z",
+    },
+    {
+      id: "t2",
+      invoiceNumber: "INV-002",
+      date: "2026-12-20T12:30:00.000Z",
+      items: [
+        {
+          productId: "p1",
+          productName: "Kopi Susu",
+          quantity: 1,
+          sellingPrice: 20000,
+          costPrice: 8000,
+          subtotal: 20000,
+        },
+      ],
+      itemCount: 1,
+      subtotal: 20000,
+      discount: 0,
+      taxRate: 0,
+      taxAmount: 0,
+      totalAmount: 20000,
+      totalCost: 8000,
+      grossProfit: 12000,
+      paymentMethod: "cash",
+      amountPaid: 20000,
+      changeAmount: 0,
+      status: "completed",
+      createdAt: "2026-12-20T12:30:00.000Z",
+    },
+  ];
+
+  const sampleProducts: Product[] = [
+    {
+      id: "p1",
+      name: "Kopi Susu",
+      costPrice: 8000,
+      sellingPrice: 20000,
+      stock: 10,
+      unit: "cup",
+    },
+    {
+      id: "p2",
+      name: "Matcha Latte",
+      costPrice: 10000,
+      sellingPrice: 25000,
+      stock: 5,
+      unit: "cup",
+    },
+  ];
+
+  it("aggregates daily trend, payment breakdown, top products & dead stock accurately", () => {
+    const trend = buildDailyTrendChart(sampleTrx);
+    expect(trend).toEqual([{ date: "2026-12-20", omzet: 60000, laba: 36000 }]);
+
+    const methods = buildPaymentMethodBreakdown(sampleTrx);
+    expect(methods.map((m) => [m.name, m.value])).toEqual([
+      ["Tunai", 20000],
+      ["QRIS", 40000],
+    ]);
+
+    const { topProducts, deadStockProducts } = buildProductPerformance(sampleTrx, sampleProducts);
+    expect(topProducts[0]).toMatchObject({ productId: "p1", qty: 3, revenue: 60000, profit: 36000 });
+    expect(deadStockProducts.map((p) => p.id)).toEqual(["p2"]);
   });
 });

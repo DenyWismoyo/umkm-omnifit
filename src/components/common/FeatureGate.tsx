@@ -61,7 +61,7 @@ export function FeatureGate({
 
   if (fallbackMode === "banner") {
     return (
-      <div className="rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50 to-orange-50 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="rounded-2xl border border-amber-200/90 bg-amber-50 p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
             <Lock className="h-5 w-5 text-amber-600" />
@@ -69,7 +69,7 @@ export function FeatureGate({
           <div>
             <div className="flex items-center gap-2">
               <h4 className="font-bold text-slate-900 text-sm">{featureName} (Terkunci)</h4>
-              <span className="text-[10px] font-black uppercase bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
+              <span className="text-[11px] font-black uppercase bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
                 {isIndustryMismatch ? "Khusus Industri Lain" : `Tier ${requiredTier.toUpperCase()}`}
               </span>
             </div>
@@ -95,9 +95,9 @@ export function FeatureGate({
   }
 
   return (
-    <div className="min-h-[380px] rounded-3xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/80 p-8 flex flex-col items-center justify-center text-center max-w-lg mx-auto shadow-sm my-6">
+    <div className="min-h-[380px] rounded-xl border border-slate-200/90 bg-gradient-to-b from-white to-slate-50/80 p-8 flex flex-col items-center justify-center text-center max-w-lg mx-auto shadow-sm my-6">
       <div className="relative mb-4">
-        <div className="h-16 w-16 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 shadow-inner">
+        <div className="h-16 w-16 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-600 shadow-inner">
           <Crown className="h-8 w-8" />
         </div>
         <div className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-md">

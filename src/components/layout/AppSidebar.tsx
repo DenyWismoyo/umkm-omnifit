@@ -70,7 +70,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
               className="touch-press mb-1 flex flex-col items-center justify-center w-14 h-11 rounded-2xl bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors shrink-0"
             >
               <PanelLeftOpen className="h-4 w-4" />
-              <span className="text-[9px] font-bold mt-0.5">Menu</span>
+              <span className="text-[11px] font-bold mt-0.5">Menu</span>
             </button>
           )}
 
@@ -107,7 +107,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
                     isActive ? "text-emerald-600 stroke-[2.4]" : "text-slate-500"
                   )}
                 />
-                <span className="text-[9.5px] mt-1 leading-none truncate max-w-[58px]">
+                <span className="text-[11px] mt-1 leading-none truncate max-w-[58px]">
                   {shortLabel}
                 </span>
                 {isLocked && (
@@ -150,14 +150,14 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
             </div>
 
             {isCashier ? (
-              <span className="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[11px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Kasir
               </span>
             ) : (
               <span
                 className={cn(
-                  "text-[9px] font-black uppercase px-2 py-0.5 rounded-full border flex items-center gap-1",
+                  "text-[11px] font-black uppercase px-2 py-0.5 rounded-full border flex items-center gap-1",
                   activeTier === "pro" || isTrialActive
                     ? "bg-amber-50 text-amber-900 border-amber-300"
                     : "bg-slate-100 text-slate-700 border-slate-200"
@@ -179,7 +179,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
 
               return (
                 <div key={section.section} className="space-y-1">
-                  <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
                     {section.section}
                   </p>
                   {visibleItems.map((item) => {
@@ -226,7 +226,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
                         </div>
 
                         {isLocked ? (
-                          <div className="flex items-center gap-1 bg-amber-100/70 text-amber-800 text-[9px] font-black px-1.5 py-0.5 rounded-md border border-amber-200/60">
+                          <div className="flex items-center gap-1 bg-amber-100/70 text-amber-800 text-[11px] font-black px-1.5 py-0.5 rounded-md border border-amber-200/60">
                             <Lock className="h-2.5 w-2.5" />
                             <span>PRO</span>
                           </div>
@@ -234,7 +234,7 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
                           item.badge && (
                             <span
                               className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                                "rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider",
                                 isActive
                                   ? "bg-emerald-600 text-white"
                                   : "bg-emerald-100 text-emerald-800"
@@ -329,25 +329,25 @@ export function AppSidebar({ onOpenDrawer }: AppSidebarProps) {
               industryName={currentIndustry.shortName}
             />
           ) : activeTier === "basic" ? (
-            <div className="rounded-2xl border border-amber-300/80 bg-gradient-to-br from-amber-500/10 to-orange-500/10 p-3.5 text-xs space-y-2">
+            <div className="rounded-2xl border border-amber-300/80 bg-amber-50 p-3.5 text-xs space-y-2">
               <div className="flex items-center gap-1.5 font-black text-amber-950 text-[11px]">
                 <Crown className="h-3.5 w-3.5 text-amber-600" />
                 <span>Paket {currentIndustry.shortName} Basic</span>
               </div>
-              <p className="text-[10.5px] text-slate-600 leading-tight">
+              <p className="text-[11px] text-slate-600 leading-tight">
                 Upgrade ke PRO untuk fitur lengkap & otomatisasi bisnis Anda.
               </p>
               <Link href="/upgrade" className="block">
                 <Button
                   size="sm"
-                  className="w-full h-7 text-[10.5px] font-black bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
+                  className="w-full h-7 text-[11px] font-black bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
                 >
                   Upgrade ke PRO →
                 </Button>
               </Link>
             </div>
           ) : (
-            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 p-4 text-xs">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-600 p-4 text-xs">
               <div className="flex items-center gap-2 font-bold text-emerald-900 mb-1">
                 <Sparkles className="h-4 w-4 text-emerald-600" />
                 <span>Mode Pemilik ({activeTier.toUpperCase()})</span>

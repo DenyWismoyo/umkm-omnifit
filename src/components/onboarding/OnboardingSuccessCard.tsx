@@ -66,7 +66,7 @@ export function OnboardingSuccessCard({
     const loginUrl =
       typeof window !== "undefined" ? `${window.location.origin}/login?tab=cashier` : "/login?tab=cashier";
     const lines = [
-      `🏪 *Akses Login Kasir — ${shopName}*`,
+      `*Akses Login Kasir — ${shopName}*`,
       `🔗 Link Login: ${loginUrl}`,
       `🔑 Kode Toko: *${storeCode || "-"}*`,
       "",
@@ -82,9 +82,9 @@ export function OnboardingSuccessCard({
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-emerald-200/90 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+    <div className="bg-white rounded-xl border border-emerald-200/90 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
       {/* Hero Header */}
-      <div className="bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-6 sm:p-8 text-white text-center space-y-3 relative overflow-hidden">
+      <div className="bg-slate-900 p-6 sm:p-8 text-white text-center space-y-3 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-12 -mr-12 h-44 w-44 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none" />
         <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 mx-auto">
           <CheckCircle2 className="h-8 w-8" />
@@ -102,8 +102,7 @@ export function OnboardingSuccessCard({
             </div>
           )}
           <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-            {shopName} Siap Beroperasi! 🎉
-          </h2>
+            {shopName} Siap Beroperasi! </h2>
           <p className="text-xs text-emerald-100/80 max-w-md mx-auto">
             Modul <strong>{meta.icon} {meta.name}</strong> dan seluruh pengaturan awal toko Anda berhasil diterapkan.
           </p>
@@ -154,28 +153,28 @@ export function OnboardingSuccessCard({
           <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 p-3 text-center">
             <Users className="h-4 w-4 text-emerald-600 mx-auto mb-1" />
             <div className="text-base font-black text-slate-900">{cashiers.length}</div>
-            <div className="text-[10.5px] font-semibold text-slate-600">Akun Kasir</div>
+            <div className="text-[11px] font-semibold text-slate-600">Akun Kasir</div>
           </div>
           <div className="rounded-2xl bg-blue-50/70 border border-blue-200/70 p-3 text-center">
             <FolderKanban className="h-4 w-4 text-blue-600 mx-auto mb-1" />
             <div className="text-base font-black text-slate-900">
               {setupResult.seededCategoriesCount > 0 ? `+${setupResult.seededCategoriesCount}` : "Siap"}
             </div>
-            <div className="text-[10.5px] font-semibold text-slate-600">Kategori Industri</div>
+            <div className="text-[11px] font-semibold text-slate-600">Kategori Industri</div>
           </div>
           <div className="rounded-2xl bg-amber-50/70 border border-amber-200/70 p-3 text-center">
             <Package className="h-4 w-4 text-amber-600 mx-auto mb-1" />
             <div className="text-base font-black text-slate-900">
               {setupResult.seededProductsCount > 0 ? `+${setupResult.seededProductsCount}` : "Siap"}
             </div>
-            <div className="text-[10.5px] font-semibold text-slate-600">Produk Awal</div>
+            <div className="text-[11px] font-semibold text-slate-600">Produk Awal</div>
           </div>
-          <div className="rounded-2xl bg-purple-50/70 border border-purple-200/70 p-3 text-center">
-            <UtensilsCrossed className="h-4 w-4 text-purple-600 mx-auto mb-1" />
+          <div className="rounded-2xl bg-slate-50/70 border border-slate-200/70 p-3 text-center">
+            <UtensilsCrossed className="h-4 w-4 text-emerald-600 mx-auto mb-1" />
             <div className="text-base font-black text-slate-900">
               {setupResult.seededTablesCount > 0 ? `${setupResult.seededTablesCount} Meja` : "Aktif"}
             </div>
-            <div className="text-[10.5px] font-semibold text-slate-600">
+            <div className="text-[11px] font-semibold text-slate-600">
               {setupResult.seededTablesCount > 0 ? "Denah Meja" : "Modul PRO"}
             </div>
           </div>
@@ -189,7 +188,7 @@ export function OnboardingSuccessCard({
                 <QrCode className="h-4 w-4" />
               </div>
               <div>
-                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Kode Toko (Untuk Login Kasir di HP/Tablet Lain)
                 </span>
                 <span className="text-lg font-mono font-black text-slate-900 tracking-wider">
@@ -240,7 +239,7 @@ export function OnboardingSuccessCard({
               >
                 <div className="min-w-0">
                   <span className="font-bold text-slate-900 block truncate">{c.name}</span>
-                  <span className="text-[10px] text-slate-500 uppercase font-semibold">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">
                     {c.role === "supervisor" ? "Supervisor" : "Kasir POS"}
                   </span>
                 </div>

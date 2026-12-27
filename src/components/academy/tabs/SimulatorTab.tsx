@@ -61,7 +61,7 @@ export function SimulatorTab({
             <Calculator className="h-4 w-4 text-emerald-600" />
             <span>Simulasi 1: Titik Impas (BEP) & Balik Modal</span>
           </div>
-          <Badge className="bg-emerald-100 text-emerald-800 text-[9px]">Fondasi</Badge>
+          <Badge className="bg-emerald-100 text-emerald-800 text-[11px]">Fondasi</Badge>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 text-xs">
@@ -116,26 +116,26 @@ export function SimulatorTab({
 
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 flex flex-col justify-between space-y-2">
             <div className="space-y-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                 Hasil Titik Impas:
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <div className="bg-white p-2.5 rounded-lg border border-emerald-100">
-                  <span className="text-[9px] text-slate-500 block">Target Harian:</span>
+                  <span className="text-[11px] text-slate-500 block">Target Harian:</span>
                   <span className="text-base font-black text-emerald-800">{bepDailyUnits} porsi/hari</span>
                 </div>
                 <div className="bg-white p-2.5 rounded-lg border border-emerald-100">
-                  <span className="text-[9px] text-slate-500 block">Margin:</span>
+                  <span className="text-[11px] text-slate-500 block">Margin:</span>
                   <span className="text-base font-black text-slate-900">{bepMarginPct.toFixed(0)}%</span>
                 </div>
               </div>
               <div className="bg-white p-2.5 rounded-lg border border-emerald-100">
-                <span className="text-[9px] text-slate-500 block">Estimasi Balik Modal:</span>
+                <span className="text-[11px] text-slate-500 block">Estimasi Balik Modal:</span>
                 <span className="text-base font-black text-emerald-800">{paybackMonths} Bulan</span>
               </div>
             </div>
-            <p className="text-[10px] text-slate-600 italic">
-              💡 Porsi di atas {bepDailyUnits}/hari adalah murni keuntungan bersih Anda.
+            <p className="text-[11px] text-slate-600 italic">
+              Porsi di atas {bepDailyUnits}/hari adalah murni keuntungan bersih Anda.
             </p>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function SimulatorTab({
             <Percent className="h-4 w-4 text-amber-600" />
             <span>Simulasi 2: Sensitivitas Diskon & Komisi Ojol</span>
           </div>
-          <Badge className="bg-amber-100 text-amber-800 text-[9px]">Jebakan Diskon</Badge>
+          <Badge className="bg-amber-100 text-amber-800 text-[11px]">Jebakan Diskon</Badge>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -196,19 +196,19 @@ export function SimulatorTab({
 
           <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 flex flex-col justify-between space-y-2">
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                 Wajib Capai Target:
               </span>
               <div className="bg-white p-2.5 rounded-lg border border-amber-200 flex items-center justify-between">
                 <div>
                   <span className="text-base font-black text-amber-900">{promoRequiredDailyQty} porsi/hari</span>
-                  <span className="text-[10px] text-slate-500 block">(+{promoRequiredDailyQty - promoNormalDailyQtyBase} porsi ekstra)</span>
+                  <span className="text-[11px] text-slate-500 block">(+{promoRequiredDailyQty - promoNormalDailyQtyBase} porsi ekstra)</span>
                 </div>
-                <Badge className="bg-rose-100 text-rose-800 text-[9px] font-extrabold">+{promoVolumeIncreasePct}%</Badge>
+                <Badge className="bg-rose-100 text-rose-800 text-[11px] font-extrabold">+{promoVolumeIncreasePct}%</Badge>
               </div>
             </div>
-            <p className="text-[10px] text-amber-900 font-medium">
-              ⚠️ Diskon {promoDiscountPct}% menuntut <strong>+{promoVolumeIncreasePct}% pelanggan baru</strong> agar profit tidak tekor.
+            <p className="text-[11px] text-amber-900 font-medium">
+              Diskon {promoDiscountPct}% menuntut <strong>+{promoVolumeIncreasePct}% pelanggan baru</strong> agar profit tidak tekor.
             </p>
           </div>
         </div>
@@ -229,7 +229,7 @@ export function SimulatorTab({
               className="h-8 text-xs bg-slate-50 font-bold"
             />
             <div className="bg-blue-50/80 border border-blue-200 p-2 rounded-lg text-blue-950 flex items-center justify-between">
-              <span className="text-[10px]">Target Ekstra Penjualan:</span>
+              <span className="text-[11px]">Target Ekstra Penjualan:</span>
               <span className="font-black text-xs text-blue-900">+{staffRequiredUnitsDay} porsi/hari</span>
             </div>
           </div>
@@ -237,7 +237,7 @@ export function SimulatorTab({
 
         <div className="borderless-card p-3.5 space-y-2">
           <span className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-purple-600" />
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>Daya Tahan Kas Darurat</span>
           </span>
           <div className="space-y-1.5">
@@ -248,9 +248,9 @@ export function SimulatorTab({
               onChange={(e) => setRunwayCashReserve(Number(e.target.value) || 0)}
               className="h-8 text-xs bg-slate-50 font-bold"
             />
-            <div className="bg-purple-50/80 border border-purple-200 p-2 rounded-lg text-purple-950 flex items-center justify-between">
-              <span className="text-[10px]">Zero Income Runway:</span>
-              <span className="font-black text-xs text-purple-900">{runwayMonths} Bulan</span>
+            <div className="bg-slate-50/80 border border-slate-200 p-2 rounded-lg text-slate-950 flex items-center justify-between">
+              <span className="text-[11px]">Zero Income Runway:</span>
+              <span className="font-black text-xs text-slate-900">{runwayMonths} Bulan</span>
             </div>
           </div>
         </div>

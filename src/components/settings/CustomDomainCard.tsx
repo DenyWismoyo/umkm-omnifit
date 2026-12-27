@@ -328,13 +328,13 @@ export function CustomDomainCard({
 
   return (
     <Card className="border-slate-200 bg-white shadow-sm overflow-hidden">
-      <CardHeader className="pb-3.5 border-b border-slate-100 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white">
+      <CardHeader className="pb-3.5 border-b border-slate-100 bg-slate-900 text-white">
         <CardTitle className="text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-black">
             <Globe className="h-4 w-4 text-emerald-400" />
             <span>Panel Custom Domain &amp; White-Label (Model A &amp; B)</span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider">
             <Crown className="h-3 w-3" />
             Super Admin Only
           </span>
@@ -346,10 +346,10 @@ export function CustomDomainCard({
 
       <CardContent className="pt-5 space-y-5 text-xs">
         {/* PILIH TARGET TOKO / KLIEN (MULTI-TENANT ADMIN CONTROL) */}
-        <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 space-y-3">
+        <div className="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-extrabold text-indigo-950">
-              <Building2 className="h-4 w-4 text-indigo-600" />
+            <div className="flex items-center gap-1.5 font-extrabold text-slate-950">
+              <Building2 className="h-4 w-4 text-emerald-600" />
               <span>Pilih Toko Target ({tenants.length} Tenant Terdaftar)</span>
             </div>
             <Button
@@ -358,7 +358,7 @@ export function CustomDomainCard({
               variant="outline"
               disabled={loadingTenants}
               onClick={loadTenants}
-              className="h-7 px-2.5 text-[10.5px] font-bold bg-white gap-1"
+              className="h-7 px-2.5 text-[11px] font-bold bg-white gap-1"
             >
               {loadingTenants ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -383,7 +383,7 @@ export function CustomDomainCard({
               <select
                 value={selectedUid}
                 onChange={(e) => setSelectedUid(e.target.value)}
-                className="w-full h-9 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {filteredTenants.length === 0 ? (
                   <option value={user?.uid || ""}>
@@ -409,13 +409,13 @@ export function CustomDomainCard({
                 Target aktif: <strong className="text-slate-900">{activeTargetTenant.shopName}</strong>
               </span>
               {activeTargetTenant.storeCode && (
-                <span className="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[10px]">
+                <span className="font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-[11px]">
                   Kode: {activeTargetTenant.storeCode}
                 </span>
               )}
               {savedDomain && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
                     isVerified
                       ? "bg-emerald-100 text-emerald-800"
                       : "bg-amber-100 text-amber-800"
@@ -442,7 +442,7 @@ export function CustomDomainCard({
                   hideWatermark: e.target.checked ? true : prev.hideWatermark,
                 }))
               }
-              className="mt-0.5 h-4 w-4 rounded accent-indigo-600 cursor-pointer shrink-0"
+              className="mt-0.5 h-4 w-4 rounded accent-emerald-600 cursor-pointer shrink-0"
             />
             <div className="space-y-0.5">
               <span className="font-extrabold text-slate-900 block">
@@ -565,7 +565,7 @@ export function CustomDomainCard({
             >
               <p className="font-bold">{dnsDiagnostics.message}</p>
               {(dnsDiagnostics.detectedCnames?.length || dnsDiagnostics.detectedIps?.length) ? (
-                <p className="font-mono text-[10px] opacity-80">
+                <p className="font-mono text-[11px] opacity-80">
                   Terdeteksi:{" "}
                   {[
                     ...(dnsDiagnostics.detectedCnames || []).map((c) => `CNAME=${c}`),
@@ -593,7 +593,7 @@ export function CustomDomainCard({
                 </thead>
                 <tbody>
                   <tr className="font-mono text-slate-900">
-                    <td className="py-2 pr-3 font-black text-indigo-700">CNAME</td>
+                    <td className="py-2 pr-3 font-black text-slate-700">CNAME</td>
                     <td className="py-2 pr-3 font-bold">{dnsHostLabel}</td>
                     <td className="py-2 pr-3 font-bold text-emerald-700">{CNAME_TARGET_HOST}</td>
                     <td className="py-2 text-right">
@@ -602,7 +602,7 @@ export function CustomDomainCard({
                         size="sm"
                         variant="outline"
                         onClick={() => copyText(CNAME_TARGET_HOST, "Target CNAME")}
-                        className="h-7 px-2 text-[10px] font-sans font-bold gap-1 bg-white"
+                        className="h-7 px-2 text-[11px] font-sans font-bold gap-1 bg-white"
                       >
                         <Copy className="h-3 w-3" />
                         <span>Salin Target</span>
@@ -612,8 +612,8 @@ export function CustomDomainCard({
                 </tbody>
               </table>
             </div>
-            <p className="text-[10.5px] text-slate-500 leading-relaxed">
-              💡 <strong>Aktivasi SSL &amp; Login Google:</strong> Daftarkan domain klien di <em>Firebase App Hosting → Custom Domains</em> (atau <em>Cloudflare for SaaS Custom Hostnames</em>) dan tambahkan ke <em>Firebase Auth → Authorized Domains</em> untuk tombol Login Google.
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              <strong>Aktivasi SSL &amp; Login Google:</strong> Daftarkan domain klien di <em>Firebase App Hosting → Custom Domains</em> (atau <em>Cloudflare for SaaS Custom Hostnames</em>) dan tambahkan ke <em>Firebase Auth → Authorized Domains</em> untuk tombol Login Google.
             </p>
           </div>
         </div>
@@ -636,7 +636,7 @@ export function CustomDomainCard({
                   </div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                         t.customDomainVerified
                           ? "bg-emerald-100 text-emerald-800"
                           : "bg-amber-100 text-amber-800"
@@ -647,7 +647,7 @@ export function CustomDomainCard({
                     <button
                       type="button"
                       onClick={() => setSelectedUid(t.uid)}
-                      className="text-indigo-600 font-bold hover:underline cursor-pointer"
+                      className="text-emerald-600 font-bold hover:underline cursor-pointer"
                     >
                       Kelola
                     </button>
@@ -662,7 +662,7 @@ export function CustomDomainCard({
         <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-extrabold text-slate-900">
-              <Server className="h-4 w-4 text-indigo-600" />
+              <Server className="h-4 w-4 text-emerald-600" />
               <span>Model B — Export Konfigurasi Deploy Dedicated ({activeTargetTenant?.shopName || "Klien"})</span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -671,7 +671,7 @@ export function CustomDomainCard({
                 size="sm"
                 variant="outline"
                 onClick={() => setShowModelBPanel((v) => !v)}
-                className="h-7 px-2.5 text-[10.5px] font-bold bg-white"
+                className="h-7 px-2.5 text-[11px] font-bold bg-white"
               >
                 {showModelBPanel ? "Sembunyikan" : "Lihat Template .env"}
               </Button>
@@ -679,7 +679,7 @@ export function CustomDomainCard({
                 type="button"
                 size="sm"
                 onClick={() => copyText(buildModelBEnvTemplate(), "Konfigurasi .env Model B")}
-                className="h-7 px-2.5 text-[10.5px] font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1"
+                className="h-7 px-2.5 text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white gap-1"
               >
                 <Copy className="h-3 w-3" />
                 <span>Salin .env Model B</span>
@@ -690,7 +690,7 @@ export function CustomDomainCard({
             Salin variabel <code className="font-mono bg-white px-1 rounded border border-slate-200">NEXT_PUBLIC_WL_*</code> untuk menerbitkan instance Firebase &amp; App Hosting dedicated bagi klien Enterprise tanpa mengubah kode.
           </p>
           {showModelBPanel && (
-            <pre className="rounded-xl bg-slate-950 text-emerald-300 p-3 text-[10.5px] font-mono overflow-x-auto leading-relaxed">
+            <pre className="rounded-xl bg-slate-950 text-emerald-300 p-3 text-[11px] font-mono overflow-x-auto leading-relaxed">
               {buildModelBEnvTemplate()}
             </pre>
           )}

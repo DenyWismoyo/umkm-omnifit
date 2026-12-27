@@ -6,6 +6,10 @@ pre-commit:
       run: npm run typecheck
     unit-tests:
       run: npm test
+    dead-code:
+      run: npx --no-install knip --no-progress --no-exit-code
+      skip:
+        - run: "! npx --no-install knip --version >/dev/null 2>&1"
     secrets:
       run: gitleaks protect --staged --no-banner --redact
       skip:

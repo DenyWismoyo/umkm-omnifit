@@ -206,12 +206,12 @@ export function PromoManagerModal({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-[10px] text-slate-500 block mb-0.5">Min. Belanja (Rp)</span>
+                  <span className="text-[11px] text-slate-500 block mb-0.5">Min. Belanja (Rp)</span>
                   <CurrencyInput value={minPurchase} onChange={setMinPurchase} className="h-9 text-xs" />
                 </div>
                 {type === "percentage" && (
                   <div>
-                    <span className="text-[10px] text-slate-500 block mb-0.5">Maks. Potongan (Rp)</span>
+                    <span className="text-[11px] text-slate-500 block mb-0.5">Maks. Potongan (Rp)</span>
                     <CurrencyInput value={maxDiscount} onChange={setMaxDiscount} className="h-9 text-xs" />
                   </div>
                 )}
@@ -252,7 +252,7 @@ export function PromoManagerModal({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-bold text-slate-900">{p.name}</span>
                         {p.code && (
-                          <Badge variant="outline" className="text-[9px] font-mono">
+                          <Badge variant="outline" className="text-[11px] font-mono">
                             {p.code}
                           </Badge>
                         )}

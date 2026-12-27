@@ -118,7 +118,7 @@ export function MobileDrawer({
         className="relative w-[85vw] max-w-xs bg-white h-dvh shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-250 pb-[env(safe-area-inset-bottom)]"
       >
         {/* Drawer Header with Shop & User Profile */}
-        <div className="p-4 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white space-y-3 shrink-0">
+        <div className="p-4 bg-slate-900 text-white space-y-3 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold">
@@ -128,7 +128,7 @@ export function MobileDrawer({
                 <h3 className="text-xs font-black text-white truncate">
                   {shopProfile?.shopName || "POS UMKM"}
                 </h3>
-                <p className="text-[10px] text-slate-300 truncate">
+                <p className="text-[11px] text-slate-300 truncate">
                   {shopProfile?.ownerName || user?.displayName || "Pemilik Toko"}
                 </p>
               </div>
@@ -147,7 +147,7 @@ export function MobileDrawer({
           <div className="flex items-center justify-between bg-white/10 rounded-xl p-2 text-xs">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs">{currentIndustry.icon}</span>
-              <span className="text-[10.5px] font-semibold text-slate-200 truncate">
+              <span className="text-[11px] font-semibold text-slate-200 truncate">
                 {isCashier
                   ? `Kasir: ${activeCashier?.name || "Aktif"}`
                   : `${currentIndustry.shortName} • ${activeTier.toUpperCase()}`}
@@ -160,7 +160,7 @@ export function MobileDrawer({
                   onClose();
                   onOpenShiftModal();
                 }}
-                className="touch-press text-[10px] font-bold text-emerald-400 hover:underline shrink-0"
+                className="touch-press text-[11px] font-bold text-emerald-400 hover:underline shrink-0"
               >
                 Shift
               </button>
@@ -203,7 +203,7 @@ export function MobileDrawer({
 
             return (
               <div key={sIdx} className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-3">
+                <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-3">
                   {section.section}
                 </p>
                 {visibleItems.map((item) => {
@@ -251,14 +251,14 @@ export function MobileDrawer({
                       </div>
 
                       {isLocked ? (
-                        <div className="flex items-center gap-1 bg-amber-100/80 text-amber-800 text-[9px] font-black px-1.5 py-0.5 rounded-md border border-amber-200">
+                        <div className="flex items-center gap-1 bg-amber-100/80 text-amber-800 text-[11px] font-black px-1.5 py-0.5 rounded-md border border-amber-200">
                           <Lock className="h-2.5 w-2.5" />
                           <span>PRO</span>
                         </div>
                       ) : (
                         item.badge && (
                           <span
-                            className="rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase bg-emerald-100 text-emerald-800"
+                            className="rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase bg-emerald-100 text-emerald-800"
                           >
                             {item.badge}
                           </span>

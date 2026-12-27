@@ -26,10 +26,10 @@ export function TrialCountdownBanner({
   const isWarning = !expired && daysLeft <= 7;
 
   const containerClass = expired
-    ? "border-rose-300/90 bg-gradient-to-br from-rose-50 to-orange-50/70"
+    ? "border-rose-300/90 bg-rose-50"
     : isWarning
-    ? "border-amber-300/90 bg-gradient-to-br from-amber-50 to-orange-50/70"
-    : "border-blue-200/90 bg-gradient-to-br from-blue-50 to-indigo-50/60";
+    ? "border-amber-300/90 bg-amber-50"
+    : "border-blue-200/90 bg-slate-900";
 
   const titleClass = expired
     ? "text-rose-950"
@@ -71,7 +71,7 @@ export function TrialCountdownBanner({
         </span>
       </div>
 
-      <p className="text-[10.5px] text-slate-600 leading-tight">
+      <p className="text-[11px] text-slate-600 leading-tight">
         {expired
           ? `Akses kembali ke paket ${industryName} Basic. Upgrade untuk buka laporan, kasbon & HPP.`
           : isWarning
@@ -82,7 +82,7 @@ export function TrialCountdownBanner({
       <Link href={upgradeHref} className="block">
         <Button
           size="sm"
-          className={`w-full h-7 text-[10.5px] font-black shadow-xs gap-1 ${btnClass}`}
+          className={`w-full h-7 text-[11px] font-black shadow-xs gap-1 ${btnClass}`}
         >
           <Crown className="h-3 w-3" />
           <span>{expired ? "Aktifkan PRO Sekarang →" : "Pilih Paket PRO →"}</span>
@@ -92,7 +92,7 @@ export function TrialCountdownBanner({
       {!expired && (
         <Link
           href="/onboarding?edit=true"
-          className="flex items-center justify-center gap-1 text-[10.5px] font-bold text-slate-600 hover:text-emerald-700 pt-0.5 transition-colors"
+          className="flex items-center justify-center gap-1 text-[11px] font-bold text-slate-600 hover:text-emerald-700 pt-0.5 transition-colors"
         >
           <SlidersHorizontal className="h-3 w-3" />
           <span>Setup Awal Usaha & Kasir</span>

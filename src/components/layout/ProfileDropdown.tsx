@@ -102,7 +102,7 @@ export function ProfileDropdown() {
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border border-slate-200 object-cover shadow-2xs"
             />
           ) : (
-            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-black text-xs sm:text-sm shadow-2xs">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-emerald-600 text-white font-black text-xs sm:text-sm shadow-2xs">
               {userInitial}
             </div>
           )}
@@ -113,9 +113,9 @@ export function ProfileDropdown() {
 
       {/* Dropdown Menu Popup */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-88 rounded-3xl bg-white border border-slate-200/80 shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-slate-900">
+        <div className="absolute right-0 mt-2 w-80 sm:w-88 rounded-xl bg-white border border-slate-200/80 shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-slate-900">
           {/* Profile Header */}
-          <div className="p-4 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white space-y-3">
+          <div className="p-4 bg-slate-900 text-white space-y-3">
             <div className="flex items-center gap-3">
               {user?.photoURL ? (
                 <img
@@ -124,7 +124,7 @@ export function ProfileDropdown() {
                   className="h-12 w-12 rounded-2xl border-2 border-white/20 object-cover shadow-md"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black text-lg shadow-md">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-slate-950 font-black text-lg shadow-md">
                   {userInitial}
                 </div>
               )}
@@ -133,7 +133,7 @@ export function ProfileDropdown() {
                   <h3 className="text-sm font-black text-white truncate">
                     {displayName}
                   </h3>
-                  <span className="text-[9px] font-black uppercase bg-emerald-500/30 text-emerald-300 px-2 py-0.2 rounded-full border border-emerald-500/40">
+                  <span className="text-[11px] font-black uppercase bg-emerald-500/30 text-emerald-300 px-2 py-0.2 rounded-full border border-emerald-500/40">
                     {isCashier ? "Kasir" : "Owner"}
                   </span>
                 </div>
@@ -152,7 +152,7 @@ export function ProfileDropdown() {
                     {shopProfile?.shopName || "POS UMKM"}
                   </span>
                 </div>
-                <span className="text-[10px] font-black bg-emerald-400/20 text-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                <span className="text-[11px] font-black bg-emerald-400/20 text-emerald-300 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
                   <span>{currentIndustry.icon}</span>
                   <span>{currentIndustry.shortName}</span>
                 </span>
@@ -173,7 +173,7 @@ export function ProfileDropdown() {
                   <Link
                     href="/upgrade"
                     onClick={() => setIsOpen(false)}
-                    className="text-[10px] font-black text-amber-400 hover:underline uppercase"
+                    className="text-[11px] font-black text-amber-400 hover:underline uppercase"
                   >
                     {isTrialActive || activeTier === "basic" ? "Upgrade" : "Detail"}
                   </Link>
@@ -194,7 +194,7 @@ export function ProfileDropdown() {
                 <button
                   type="button"
                   onClick={handleCopyStoreCode}
-                  className="touch-press text-[10px] font-bold text-slate-300 hover:text-white flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-md hover:bg-white/20 transition-colors"
+                  className="touch-press text-[11px] font-bold text-slate-300 hover:text-white flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-md hover:bg-white/20 transition-colors"
                 >
                   {isCopiedCode ? (
                     <>
@@ -270,7 +270,7 @@ export function ProfileDropdown() {
                   className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <BookOpen className="h-4 w-4 text-indigo-600" />
+                    <BookOpen className="h-4 w-4 text-emerald-600" />
                     <span>Panduan</span>
                   </div>
                   <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
@@ -295,7 +295,7 @@ export function ProfileDropdown() {
                   className="touch-press flex items-center justify-between rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <BookOpen className="h-4 w-4 text-indigo-600" />
+                    <BookOpen className="h-4 w-4 text-emerald-600" />
                     <span>Panduan</span>
                   </div>
                   <ChevronRight className="h-3.5 w-3.5 text-slate-400" />

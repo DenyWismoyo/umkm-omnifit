@@ -12,6 +12,7 @@ import {
   Menu,
   Crown,
   Search,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CashierShiftModal } from "@/components/pos/CashierShiftModal";
@@ -25,6 +26,9 @@ interface AppNavbarProps {
 export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
   const {
     shopProfile,
+    outlets,
+    activeOutletId,
+    setActiveOutletId,
     activeCashier,
     activeRole,
     activeTier,
@@ -32,6 +36,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
     trialDaysLeft,
     openUpgradeModal,
   } = useAuth();
+  const activeOutlets = outlets.filter((o) => o.isActive !== false);
   const brand = useBrand();
   const pathname = usePathname();
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
@@ -41,7 +46,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-13.5 sm:h-14 w-full items-center justify-between border-b border-slate-200/75 bg-white/95 px-3 sm:px-5 backdrop-blur-md">
+      <header className="sticky top-0 z-40 flex h-13.5 sm:h-14 w-full items-center justify-between border-b border-slate-200 bg-white px-3 sm:px-5">
         {/* Left: Hamburger (Smartphone only — Tablet sudah punya rail kiri) + Brand */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           {onOpenDrawer && (
@@ -89,12 +94,12 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
                     e.preventDefault();
                     openUpgradeModal();
                   }}
-                  className={`hidden sm:inline-flex touch-press items-center rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 cursor-pointer ${
+                  className={`hidden sm:inline-flex touch-press items-center rounded-md px-2 py-0.5 text-[11px] font-semibold shrink-0 cursor-pointer ${
                     isTrialActive
-                      ? "bg-amber-100 text-amber-900 border border-amber-300"
+                      ? "bg-amber-50 text-amber-900 border border-amber-200"
                       : activeTier === "basic"
-                      ? "bg-slate-100 text-slate-700 border border-slate-300"
-                      : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                      ? "bg-slate-100 text-slate-700 border border-slate-200"
+                      : "bg-emerald-50 text-emerald-800 border border-emerald-200"
                   }`}
                   title="Kelola Langganan"
                 >
@@ -109,8 +114,26 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
           </Link>
         </div>
 
-        {/* Center/Right: Quick Search (Desktop & Tablet) + Aksi Inti */}
+        {/* Center/Right: Multi-Outlet Switcher (muncul HANYA jika >= 2 cabang aktif) + Quick Search + Aksi Inti */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {!isCashier && activeOutlets.length >= 2 && (
+            <div className="hidden md:inline-flex items-center gap-1.5 h-8.5 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+              <Building2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+              <select
+                value={activeOutletId}
+                onChange={(e) => setActiveOutletId(e.target.value)}
+                aria-label="Pilih Cabang Aktif"
+                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none max-w-[125px] truncate cursor-pointer"
+              >
+                <option value="default">Semua Cabang</option>
+                {activeOutlets.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {/* Quick Nav Search Trigger */}
           <button
             type="button"
@@ -120,7 +143,7 @@ export function AppNavbar({ onOpenDrawer }: AppNavbarProps) {
           >
             <Search className="h-3.5 w-3.5 text-slate-400" />
             <span className="hidden lg:inline">Cari menu...</span>
-            <kbd className="hidden xl:inline-block rounded bg-white px-1.5 py-0.5 text-[10px] font-mono text-slate-400 border border-slate-200">
+            <kbd className="hidden xl:inline-block rounded bg-white px-1.5 py-0.5 text-[11px] font-mono text-slate-400 border border-slate-200">
               Ctrl K
             </kbd>
           </button>

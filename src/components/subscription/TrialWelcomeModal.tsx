@@ -92,7 +92,7 @@ export function TrialWelcomeModal() {
       contentClassName="border-slate-200/80"
       bodyClassName="p-4 sm:p-6 space-y-4 text-xs"
       customHeader={
-        <div className="bg-gradient-to-br from-emerald-950 via-slate-900 to-teal-950 p-5 sm:p-6 pr-12 text-white relative overflow-hidden">
+        <div className="bg-slate-900 p-5 sm:p-6 pr-12 text-white relative overflow-hidden">
           <div className="absolute top-0 right-0 -mt-8 -mr-8 h-36 w-36 rounded-full bg-emerald-500/20 blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-2">
@@ -103,8 +103,7 @@ export function TrialWelcomeModal() {
 
             <DialogTitle className="text-lg sm:text-xl font-black text-white tracking-tight leading-tight">
               Selamat Datang! <br />
-              Akses Trial Anda Siap Digunakan 🎉
-            </DialogTitle>
+              Akses Trial Anda Siap Digunakan </DialogTitle>
 
             <p className="text-xs text-emerald-100/80 leading-relaxed">
               Kami tidak langsung meminta Anda berlangganan. Akses seluruh fitur PRO dan kalkulator HPP siap Anda nikmati selama {trialDaysLeft || 30} hari ke depan!
@@ -174,29 +173,29 @@ export function TrialWelcomeModal() {
             <button
               type="button"
               onClick={handleGoToOnboarding}
-              className="touch-press w-full flex items-center justify-between p-3.5 rounded-2xl border border-indigo-300/80 bg-gradient-to-br from-indigo-50 to-blue-50/50 hover:bg-indigo-100/60 text-left transition-all group cursor-pointer shadow-2xs"
+              className="touch-press w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-300/80 bg-slate-50 hover:bg-slate-100/60 text-left transition-all group cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
                   <SlidersHorizontal className="h-4 w-4" />
                 </div>
                 <div>
-                  <span className="font-extrabold text-xs text-slate-900 block group-hover:text-indigo-950">
+                  <span className="font-extrabold text-xs text-slate-900 block group-hover:text-slate-950">
                     Setup Awal Usaha (Kasir, Jenis Usaha & Struk)
                   </span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-[11px] text-slate-500">
                     Atur jumlah kasir, PIN, pajak, meja & contoh produk dalam 1 menit
                   </span>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-indigo-600 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              <ArrowRight className="h-4 w-4 text-emerald-600 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </button>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={handleGoToHpp}
-                className="touch-press flex items-center justify-between p-3.5 rounded-2xl border border-amber-300/80 bg-gradient-to-br from-amber-50 to-orange-50/50 hover:bg-amber-100/60 text-left transition-all group cursor-pointer shadow-2xs"
+                className="touch-press flex items-center justify-between p-3.5 rounded-2xl border border-amber-300/80 bg-amber-50 hover:bg-amber-100/60 text-left transition-all group cursor-pointer shadow-2xs"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -206,7 +205,7 @@ export function TrialWelcomeModal() {
                     <span className="font-extrabold text-xs text-slate-900 block group-hover:text-amber-950">
                       Hitung HPP Resep
                     </span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[11px] text-slate-500">
                       Cari dari 111+ resep UMKM
                     </span>
                   </div>
@@ -217,7 +216,7 @@ export function TrialWelcomeModal() {
               <button
                 type="button"
                 onClick={handleGoToPos}
-                className="touch-press flex items-center justify-between p-3.5 rounded-2xl border border-emerald-300/80 bg-gradient-to-br from-emerald-50 to-teal-50/50 hover:bg-emerald-100/60 text-left transition-all group cursor-pointer shadow-2xs"
+                className="touch-press flex items-center justify-between p-3.5 rounded-2xl border border-emerald-300/80 bg-emerald-600 hover:bg-emerald-100/60 text-left transition-all group cursor-pointer shadow-2xs"
               >
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -227,7 +226,7 @@ export function TrialWelcomeModal() {
                     <span className="font-extrabold text-xs text-slate-900 block group-hover:text-emerald-950">
                       Buka Mesin Kasir
                     </span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[11px] text-slate-500">
                       Mulai catat transaksi POS
                     </span>
                   </div>

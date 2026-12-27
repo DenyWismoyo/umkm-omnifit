@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyRequestAuth } from "@/lib/firebaseAdmin";
+import { checkDistributedRateLimit } from "@/lib/distributedRateLimit";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,25 @@ export async function POST(request: NextRequest) {
     const authUser = await verifyRequestAuth(request);
     if (!authUser || authUser.firebase?.sign_in_provider === "anonymous") {
       return NextResponse.json({ error: "Sesi login tidak valid atau kedaluwarsa." }, { status: 401 });
+    }
+
+    const rateCheck = await checkDistributedRateLimit({
+      bucket: "ai_insights",
+      identifier: authUser.uid,
+      cooldownMs: 5_000,
+      windowMs: 60 * 60 * 1000,
+      maxPerWindow: 25,
+    });
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: rateCheck.message },
+        {
+          status: 429,
+          headers: rateCheck.retryAfterSec
+            ? { "Retry-After": String(rateCheck.retryAfterSec) }
+            : undefined,
+        }
+      );
     }
 
     const apiKey = process.env.GEMINI_API_KEY;

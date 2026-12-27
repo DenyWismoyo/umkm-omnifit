@@ -151,7 +151,7 @@ export function PrinterQuickModal({
             <span
               className={`h-2.5 w-2.5 rounded-full shrink-0 ${
                 isConnected
-                  ? "bg-emerald-500 animate-pulse"
+                  ? "bg-emerald-500"
                   : btState.lastKnownName
                   ? "bg-amber-500"
                   : "bg-slate-300"
@@ -166,7 +166,7 @@ export function PrinterQuickModal({
             </span>
           </div>
           {isConnected && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white shrink-0">
               <CheckCircle2 className="h-3 w-3" />
               Siap
             </span>
@@ -184,7 +184,7 @@ export function PrinterQuickModal({
         </p>
 
         {btState.lastError && (
-          <div className="flex items-start gap-1.5 rounded-xl bg-rose-50 border border-rose-200 px-2.5 py-2 text-[10.5px] text-rose-700">
+          <div className="flex items-start gap-1.5 rounded-xl bg-rose-50 border border-rose-200 px-2.5 py-2 text-[11px] text-rose-700">
             <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             <span>{btState.lastError}</span>
           </div>

@@ -233,7 +233,7 @@ export default function DebtsPage() {
               <span className="font-bold text-slate-900 text-sm">{c.name}</span>
               {tier && (
                 <span
-                  className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[9.5px] font-extrabold ${getTierBadgeClasses(
+                  className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[11px] font-extrabold ${getTierBadgeClasses(
                     tier.color
                   )}`}
                 >
@@ -243,11 +243,11 @@ export default function DebtsPage() {
               )}
             </div>
             {c.preferences && (
-              <p className="text-[10.5px] text-amber-800 bg-amber-50/80 border border-amber-200/70 rounded px-1.5 py-0.5 line-clamp-1">
+              <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200/70 rounded px-1.5 py-0.5 line-clamp-1">
                 {c.preferences}
               </p>
             )}
-            {c.address && <p className="text-[10px] text-slate-400 truncate">{c.address}</p>}
+            {c.address && <p className="text-[11px] text-slate-400 truncate">{c.address}</p>}
           </div>
         );
       },
@@ -264,10 +264,10 @@ export default function DebtsPage() {
       header: () => <div className="text-right">Poin &amp; Kunjungan</div>,
       cell: ({ row }) => (
         <div className="text-right space-y-0.5">
-          <div className="text-xs font-extrabold text-purple-700">
-            ✨ {row.original.loyaltyPoints || 0} Poin
+          <div className="text-xs font-extrabold text-slate-700">
+            {row.original.loyaltyPoints || 0} Poin
           </div>
-          <div className="text-[10px] text-slate-400">{row.original.visitCount || 0}x transaksi</div>
+          <div className="text-[11px] text-slate-400">{row.original.visitCount || 0}x transaksi</div>
         </div>
       ),
     },
@@ -290,7 +290,7 @@ export default function DebtsPage() {
               {formatRupiah(row.original.totalDebt)}
             </span>
           ) : (
-            <Badge variant="default" className="text-[9px] bg-emerald-100 text-emerald-800">
+            <Badge variant="default" className="text-[11px] bg-emerald-100 text-emerald-800">
               Lunas
             </Badge>
           )}
@@ -385,7 +385,7 @@ export default function DebtsPage() {
       accessorKey: "paymentMethod",
       header: "Metode",
       cell: ({ row }) => (
-        <Badge variant="outline" className="text-[9px] uppercase font-bold text-slate-600">
+        <Badge variant="outline" className="text-[11px] uppercase font-bold text-slate-600">
           {row.original.paymentMethod}
         </Badge>
       ),
@@ -461,24 +461,24 @@ export default function DebtsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50 to-indigo-50/40 p-4 sm:p-5 flex items-center justify-between shadow-sm">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 flex items-center justify-between shadow-sm">
               <div>
-                <span className="text-[11px] font-bold text-purple-800 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
                   Total Poin Loyalty Aktif
                 </span>
-                <p className="text-2xl font-black text-purple-950 mt-1">
+                <p className="text-2xl font-black text-slate-950 mt-1">
                   {totalActivePoints.toLocaleString("id-ID")} Poin
                 </p>
-                <p className="text-xs text-purple-700 mt-0.5">
+                <p className="text-xs text-slate-700 mt-0.5">
                   Setara {formatRupiah(totalActivePoints * customerConfig.pointRedeemValue)}
                 </p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-500/15 text-purple-700">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-slate-700">
                 <Sparkles className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50/50 p-4 sm:p-5 flex items-center justify-between shadow-sm">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5 flex items-center justify-between shadow-sm">
               <div>
                 <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">
                   Total Piutang Kasbon
@@ -597,7 +597,7 @@ export default function DebtsPage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[11px]">
-                      <Badge variant="outline" className="text-[9.5px] uppercase font-bold text-slate-600">
+                      <Badge variant="outline" className="text-[11px] uppercase font-bold text-slate-600">
                         {p.paymentMethod}
                       </Badge>
                       <span className="text-slate-500 truncate">{p.notes || "Pelunasan"}</span>
@@ -621,7 +621,7 @@ export default function DebtsPage() {
                             <span className="font-extrabold text-slate-900 text-sm">{c.name}</span>
                             {tier && (
                               <span
-                                className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[9.5px] font-extrabold ${getTierBadgeClasses(
+                                className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[11px] font-extrabold ${getTierBadgeClasses(
                                   tier.color
                                 )}`}
                               >
@@ -640,12 +640,12 @@ export default function DebtsPage() {
                               Kasbon {formatRupiah(c.totalDebt)}
                             </span>
                           ) : (
-                            <Badge className="text-[9.5px] bg-emerald-100 text-emerald-800">
+                            <Badge className="text-[11px] bg-emerald-100 text-emerald-800">
                               Lunas
                             </Badge>
                           )}
-                          <span className="text-[10.5px] font-bold text-purple-700 block mt-0.5">
-                            ✨ {c.loyaltyPoints || 0} Poin
+                          <span className="text-[11px] font-bold text-slate-700 block mt-0.5">
+                            {c.loyaltyPoints || 0} Poin
                           </span>
                         </div>
                       </div>

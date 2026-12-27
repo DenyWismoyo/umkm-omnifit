@@ -238,7 +238,7 @@ export function ReceiptModal({
             {/* Subtle inline status & close bar flush on receipt top */}
             <div className="print-hide flex items-center justify-between px-4 pt-3 pb-1">
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-tight ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-tight ${
                   isCancelled
                     ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200/80"
                     : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
@@ -273,7 +273,7 @@ export function ReceiptModal({
               className="px-5 pt-2 pb-5 bg-white text-slate-800 text-[12px] font-mono leading-relaxed"
             >
               {isCancelled && (
-                <div className="mb-2.5 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-center text-[10px] font-bold text-rose-700">
+                <div className="mb-2.5 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-center text-[11px] font-bold text-rose-700">
                   VOID / DIBATALKAN {transaction.voidReason ? `— ${transaction.voidReason}` : ""}
                 </div>
               )}
@@ -291,7 +291,7 @@ export function ReceiptModal({
                   {shopProfile?.shopName || "TOKO UMKM"}
                 </h3>
                 {posConfig.receiptHeaderNote && (
-                  <p className="text-[10.5px] text-slate-600 mt-0.5">{posConfig.receiptHeaderNote}</p>
+                  <p className="text-[11px] text-slate-600 mt-0.5">{posConfig.receiptHeaderNote}</p>
                 )}
                 {posConfig.receiptShowAddress && shopProfile?.address && (
                   <p className="text-[11px] text-slate-600 mt-0.5">{shopProfile.address}</p>
@@ -355,7 +355,7 @@ export function ReceiptModal({
                       {item.variantName ? ` (${item.variantName})` : ""}
                     </div>
                     {item.modifiers && item.modifiers.length > 0 && (
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[11px] text-slate-500">
                         + {item.modifiers.map((m) => m.name).join(", ")}
                       </div>
                     )}
@@ -400,7 +400,7 @@ export function ReceiptModal({
                   </div>
                 )}
                 {transaction.pointsDiscountAmount && transaction.pointsDiscountAmount > 0 ? (
-                  <div className="flex justify-between text-purple-700">
+                  <div className="flex justify-between text-slate-700">
                     <span>Tukar {transaction.pointsRedeemed || 0} Poin</span>
                     <span>-{formatRupiah(transaction.pointsDiscountAmount)}</span>
                   </div>
@@ -418,7 +418,7 @@ export function ReceiptModal({
                   <span>{formatRupiah(transaction.changeAmount)}</span>
                 </div>
                 {transaction.pointsEarned && transaction.pointsEarned > 0 ? (
-                  <div className="flex justify-between text-purple-700 font-semibold pt-0.5">
+                  <div className="flex justify-between text-slate-700 font-semibold pt-0.5">
                     <span>Poin Didapat</span>
                     <span>+{transaction.pointsEarned} Poin</span>
                   </div>
@@ -426,7 +426,7 @@ export function ReceiptModal({
               </div>
 
               {/* Footer */}
-              <div className="text-center pt-3 text-[10px] text-slate-500 space-y-1">
+              <div className="text-center pt-3 text-[11px] text-slate-500 space-y-1">
                 {posConfig.receiptWifiName && (
                   <p className="font-semibold text-slate-700">
                     Wi-Fi: {posConfig.receiptWifiName}
@@ -434,7 +434,7 @@ export function ReceiptModal({
                   </p>
                 )}
                 {posConfig.receiptShowSocial && (shopProfile?.instagram || shopProfile?.tiktok) && (
-                  <p className="text-[9.5px] text-slate-600">
+                  <p className="text-[11px] text-slate-600">
                     {[shopProfile.instagram, shopProfile.tiktok].filter(Boolean).join(" • ")}
                   </p>
                 )}
@@ -442,7 +442,7 @@ export function ReceiptModal({
                   {shopProfile?.receiptFooter || "Terima kasih telah berbelanja!"}
                 </p>
                 {!shopProfile?.hideWatermark && (
-                  <p className="mt-0.5 text-[9px] not-italic text-slate-400">
+                  <p className="mt-0.5 text-[11px] not-italic text-slate-400">
                     Powered by POS UMKM Pro
                   </p>
                 )}
@@ -488,7 +488,7 @@ export function ReceiptModal({
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <label className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-600 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={saveAsMember}
@@ -506,7 +506,7 @@ export function ReceiptModal({
                         setShowQuickWaCapture(false);
                         openWhatsAppWithPhone("");
                       }}
-                      className="h-7 px-2 text-[10.5px] text-slate-500"
+                      className="h-7 px-2 text-[11px] text-slate-500"
                     >
                       Lewati
                     </Button>
@@ -514,7 +514,7 @@ export function ReceiptModal({
                       type="submit"
                       size="sm"
                       disabled={isSavingQuickWa}
-                      className="h-7 px-2.5 text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
+                      className="h-7 px-2.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg"
                     >
                       {isSavingQuickWa ? <Loader2 className="h-3 w-3 animate-spin" /> : "Kirim WA"}
                     </Button>
@@ -530,7 +530,7 @@ export function ReceiptModal({
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${
                       isBtConnected
-                        ? "bg-emerald-500 animate-pulse"
+                        ? "bg-emerald-500"
                         : btState.lastKnownName
                         ? "bg-amber-500"
                         : "bg-slate-300"
@@ -548,7 +548,7 @@ export function ReceiptModal({
                   <button
                     type="button"
                     onClick={() => setIsPrinterSetupOpen(true)}
-                    className="inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-600 hover:text-blue-700 shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-700 shrink-0 cursor-pointer"
                   >
                     <Settings2 className="h-3 w-3" />
                     <span>Atur</span>
@@ -557,7 +557,7 @@ export function ReceiptModal({
                   <button
                     type="button"
                     onClick={handleQuickConnectBt}
-                    className="text-[10.5px] font-bold text-blue-600 hover:text-blue-700 shrink-0 cursor-pointer"
+                    className="text-[11px] font-bold text-blue-600 hover:text-blue-700 shrink-0 cursor-pointer"
                   >
                     Hubungkan
                   </button>

@@ -72,7 +72,7 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
   const NAV_TABS = getDynamicNavTabs();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-2xl border-t border-slate-200/70 md:hidden shadow-[0_-4px_20px_rgba(15,23,42,0.05)] pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 md:hidden shadow-[0_-2px_10px_rgba(15,23,42,0.04)] pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-5 items-center h-[58px] px-1.5 max-w-md mx-auto">
         {NAV_TABS.map((item) => {
           const isActive =
@@ -129,8 +129,8 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
               </div>
               <span
                 className={cn(
-                  "text-[10px] leading-none tracking-tight",
-                  isActive ? "font-extrabold text-emerald-700" : "font-semibold"
+                  "text-[11px] leading-none tracking-tight",
+                  isActive ? "font-bold text-emerald-700" : "font-medium"
                 )}
               >
                 {item.label}
@@ -148,7 +148,7 @@ export function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
           <div className="flex items-center justify-center h-7 w-11 rounded-full">
             <Menu className="h-[18px] w-[18px] stroke-[2]" />
           </div>
-          <span className="text-[10px] font-semibold leading-none tracking-tight">Menu</span>
+          <span className="text-[11px] font-semibold leading-none tracking-tight">Menu</span>
         </button>
       </div>
     </nav>

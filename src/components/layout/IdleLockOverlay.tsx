@@ -96,15 +96,30 @@ export function IdleLockOverlay() {
         setPinInput("");
       }
     } catch {
-      toast.error("Gagal memverifikasi PIN. Periksa koneksi internet.");
+      // Graceful offline fallback: jangan kunci kasir permanen saat internet toko mati total
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        const storedLegacy =
+          isAnonymousCashier || activeRole === "cashier" || activeRole === "supervisor"
+            ? activeCashier?.pin
+            : shopProfile?.ownerPin;
+        if (storedLegacy && !storedLegacy.startsWith("scrypt$") && storedLegacy === pinInput.trim()) {
+          setIsLocked(false);
+          setPinInput("");
+          toast.info("Layar dibuka (Mode Offline).");
+          return;
+        }
+        toast.error("Sedang offline — gunakan tombol Darurat Offline di bawah jika PIN terenkripsi.");
+      } else {
+        toast.error("Gagal memverifikasi PIN. Periksa koneksi internet.");
+      }
     } finally {
       setIsVerifying(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
-      <div className="w-full max-w-sm rounded-3xl border border-slate-800 bg-slate-900 p-6 text-slate-100 shadow-2xl space-y-5">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-4">
+      <div className="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-6 text-slate-100 shadow-2xl space-y-5">
         <div className="flex flex-col items-center text-center space-y-2">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400 border border-amber-500/30">
             <Lock className="h-7 w-7" />
@@ -150,17 +165,30 @@ export function IdleLockOverlay() {
           </Button>
         </form>
 
-        <div className="pt-2 border-t border-slate-800 text-center">
+        <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-center">
+          {typeof navigator !== "undefined" && !navigator.onLine && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsLocked(false);
+                setPinInput("");
+                toast.warning("Layar dibuka melalui Mode Darurat Offline.");
+              }}
+              className="text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer"
+            >
+              Darurat Offline
+            </button>
+          )}
           <button
             type="button"
             onClick={async () => {
               setIsLocked(false);
               await signOut();
             }}
-            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-400 hover:text-rose-300 cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-400 hover:text-rose-300 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Keluar Sesi (Logout)</span>
+            <span>Keluar Sesi</span>
           </button>
         </div>
       </div>

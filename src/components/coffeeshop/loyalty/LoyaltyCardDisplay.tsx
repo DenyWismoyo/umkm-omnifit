@@ -32,7 +32,7 @@ export function LoyaltyCardDisplay({ card, maxStamps = 10 }: LoyaltyCardDisplayP
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] uppercase font-bold text-[#A4907C]">Member</p>
+            <p className="text-[11px] uppercase font-bold text-[#A4907C]">Member</p>
             <p className="font-bold">{card.customerName}</p>
           </div>
         </div>
@@ -72,7 +72,7 @@ export function LoyaltyCardDisplay({ card, maxStamps = 10 }: LoyaltyCardDisplayP
           </div>
           {isFull && (
             <span className="animate-pulse font-black text-emerald-400 text-sm">
-              ✨ Free Drink Available!
+              Free Drink Available!
             </span>
           )}
         </div>

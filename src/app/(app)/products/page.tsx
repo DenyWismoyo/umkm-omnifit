@@ -178,7 +178,7 @@ export default function ProductsPage() {
       }
 
       toast.success(
-        `✨ Restok ${restockQty} ${restockProduct.unit || "Pcs"} "${restockProduct.name}" berhasil! ${
+        `Restok ${restockQty} ${restockProduct.unit || "Pcs"} "${restockProduct.name}" berhasil! ${
           recordAsExpense && totalExpense > 0
             ? `Tercatat di pengeluaran toko: ${formatRupiah(totalExpense)}`
             : ""
@@ -261,7 +261,7 @@ export default function ProductsPage() {
       toast.success(
         newStatus
           ? `✓ "${prod.name}" sekarang berstatus TERSEDIA.`
-          : `⚠️ "${prod.name}" DITANDAI HABIS / SOLD OUT.`
+          : `"${prod.name}" DITANDAI HABIS / SOLD OUT.`
       );
       await loadData();
     } catch (err: any) {
@@ -482,7 +482,7 @@ export default function ProductsPage() {
                 onClick={() => setIsOpnameOpen(true)}
                 className="touch-press gap-1.5 text-xs h-9"
               >
-                <ClipboardCheck className="h-4 w-4 text-indigo-600" />
+                <ClipboardCheck className="h-4 w-4 text-emerald-600" />
                 <span className="hidden sm:inline">Opname</span>
               </Button>
 
@@ -715,7 +715,7 @@ export default function ProductsPage() {
                               </div>
                             )}
                             {!isAvailable && (
-                              <span className="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[8px] font-black px-1 rounded-sm shadow-xs">
+                              <span className="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[11px] font-black px-1 rounded-sm shadow-xs">
                                 HABIS
                               </span>
                             )}
@@ -726,15 +726,15 @@ export default function ProductsPage() {
                               {p.name}
                             </h4>
                             {p.description && (
-                              <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
+                              <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
                                 {p.description}
                               </p>
                             )}
                             <div className="flex items-center gap-1.5 mt-1">
-                              <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">
+                              <span className="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">
                                 {p.categoryName || "Umum"}
                               </span>
-                              <span className="text-[10px] font-bold text-emerald-700">
+                              <span className="text-[11px] font-bold text-emerald-700">
                                 {formatRupiah(p.sellingPrice)}
                               </span>
                             </div>
@@ -747,11 +747,11 @@ export default function ProductsPage() {
                         <div className="flex items-center gap-1.5">
                           <span className="text-[11px] text-slate-500 font-medium">Status:</span>
                           {!isAvailable ? (
-                            <Badge variant="destructive" className="text-[10px]">Ditandai Habis</Badge>
+                            <Badge variant="destructive" className="text-[11px]">Ditandai Habis</Badge>
                           ) : p.stock <= 0 ? (
-                            <Badge variant="destructive" className="text-[10px]">Stok 0 (Habis)</Badge>
+                            <Badge variant="destructive" className="text-[11px]">Stok 0 (Habis)</Badge>
                           ) : isLow ? (
-                            <Badge variant="warning" className="text-[10px]">Sisa {p.stock}</Badge>
+                            <Badge variant="warning" className="text-[11px]">Sisa {p.stock}</Badge>
                           ) : (
                             <span className="text-xs font-bold text-slate-800">{p.stock} {p.unit}</span>
                           )}
@@ -763,7 +763,7 @@ export default function ProductsPage() {
                             variant={isAvailable ? "outline" : "destructive"}
                             size="sm"
                             onClick={() => handleToggleAvailability(p)}
-                            className="h-7 px-2 text-[10px] font-bold gap-1"
+                            className="h-7 px-2 text-[11px] font-bold gap-1"
                             title={isAvailable ? "Tandai Stok Habis Mendadak" : "Aktifkan Kembali Menu"}
                           >
                             {isAvailable ? (
@@ -830,7 +830,7 @@ export default function ProductsPage() {
                                 </div>
                               )}
                               {!isAvailable && (
-                                <span className="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[7px] font-black px-1 rounded-sm shadow-xs">
+                                <span className="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[11px] font-black px-1 rounded-sm shadow-xs">
                                   HABIS
                                 </span>
                               )}
@@ -839,12 +839,12 @@ export default function ProductsPage() {
                               <div className="font-bold text-slate-900 flex items-center gap-1.5">
                                 <span>{p.name}</span>
                                 {!isAvailable && (
-                                  <span className="text-[9px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 rounded">
+                                  <span className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 rounded">
                                     Ditandai Habis
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[10px] text-slate-400">{p.sku || "-"}</div>
+                              <div className="text-[11px] text-slate-400">{p.sku || "-"}</div>
                             </div>
                           </td>
                           <td className="py-3.5 px-4 font-medium text-slate-600">{p.categoryName || "Umum"}</td>
@@ -852,13 +852,13 @@ export default function ProductsPage() {
                           <td className="py-3.5 px-4 text-right font-bold text-emerald-800">{formatRupiah(p.sellingPrice)}</td>
                           <td className="py-3.5 px-4 text-center">
                             {!isAvailable ? (
-                              <Badge variant="destructive" className="text-[10px]">Ditandai Habis</Badge>
+                              <Badge variant="destructive" className="text-[11px]">Ditandai Habis</Badge>
                             ) : p.stock <= 0 ? (
-                              <Badge variant="destructive" className="text-[10px]">Stok Habis (0)</Badge>
+                              <Badge variant="destructive" className="text-[11px]">Stok Habis (0)</Badge>
                             ) : isLow ? (
-                              <Badge variant="warning" className="text-[10px]">Sisa {p.stock}</Badge>
+                              <Badge variant="warning" className="text-[11px]">Sisa {p.stock}</Badge>
                             ) : (
-                              <Badge variant="outline" className="text-[10px] text-emerald-700 border-emerald-300 bg-emerald-50">
+                              <Badge variant="outline" className="text-[11px] text-emerald-700 border-emerald-300 bg-emerald-50">
                                 {p.stock} {p.unit || "Pcs"}
                               </Badge>
                             )}
@@ -870,7 +870,7 @@ export default function ProductsPage() {
                                 variant={isAvailable ? "outline" : "destructive"}
                                 size="sm"
                                 onClick={() => handleToggleAvailability(p)}
-                                className="h-7 px-2 text-[10px] font-bold gap-1"
+                                className="h-7 px-2 text-[11px] font-bold gap-1"
                                 title={isAvailable ? "Tandai Stok Habis Mendadak" : "Aktifkan Kembali Menu"}
                               >
                                 {isAvailable ? (
@@ -985,7 +985,7 @@ export default function ProductsPage() {
                     >
                       <div>
                         <span className="font-bold text-slate-800">{c.name}</span>
-                        <span className="text-[10px] text-slate-400 ml-2">
+                        <span className="text-[11px] text-slate-400 ml-2">
                           ({productCount} Produk)
                         </span>
                       </div>
@@ -1030,7 +1030,7 @@ export default function ProductsPage() {
           {restockProduct && (
             <div className="space-y-4 py-2 text-xs">
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   Produk yang Direstok:
                 </span>
                 <h4 className="font-extrabold text-slate-900 text-sm mt-0.5">

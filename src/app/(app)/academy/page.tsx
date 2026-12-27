@@ -179,9 +179,9 @@ export default function AcademyPage() {
   const MODULE_OPTIONS = useMemo(() => [
     { value: "playbook", label: "1. Playbook Edukasi Bisnis", emoji: "📖", badge: `${ALL_ACADEMY_ARTICLES.length} Panduan`, description: "Panduan 9 pilar bisnis & strategi UMKM" },
     { value: "simulator", label: "2. Simulator Titik Impas (BEP) & Diskon", emoji: "🧮", badge: "4 Tools", description: "Kalkulasi BEP, sensitivitas diskon & runway" },
-    { value: "health_check", label: "3. Scorecard & Diagnosa Kesehatan Toko", emoji: "📊", badge: `Skor ${healthMetrics.score}/100`, description: "Analisis margin, opex & piutang otomatis" },
-    { value: "checklists", label: "4. Checklist SOP Buka/Tutup & Bulanan", emoji: "✅", badge: "SOP", description: "Standard operasional harian & evaluasi" },
-    { value: "smart_advisor", label: "5. Rekomendasi Cerdas (Smart Advisor)", emoji: "💡", badge: "Advisor", description: "Saran strategis optimasi omzet & HPP" },
+    { value: "health_check", label: "3. Scorecard & Diagnosa Kesehatan Toko", emoji: "", badge: `Skor ${healthMetrics.score}/100`, description: "Analisis margin, opex & piutang otomatis" },
+    { value: "checklists", label: "4. Checklist SOP Buka/Tutup & Bulanan", emoji: "", badge: "SOP", description: "Standard operasional harian & evaluasi" },
+    { value: "smart_advisor", label: "5. Rekomendasi Cerdas (Smart Advisor)", emoji: "", badge: "Advisor", description: "Saran strategis optimasi omzet & HPP" },
   ], [healthMetrics.score]);
 
   const CATEGORY_OPTIONS = useMemo(() => [
@@ -199,16 +199,16 @@ export default function AcademyPage() {
         description="Akses seluruh playbook bisnis 9 pilar, 4 simulator keuangan & BEP, checklist SOP harian, dan analisis kesehatan toko otomatis."
       >
         <div className="space-y-3.5 sm:space-y-5 max-w-6xl mx-auto pb-16">
-          <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-slate-900 via-slate-950 to-emerald-950 p-4 sm:p-6 text-white relative overflow-hidden shadow-sm border border-slate-800/80">
+          <div className="rounded-2xl sm:rounded-xl bg-slate-900 p-4 sm:p-6 text-white relative overflow-hidden shadow-sm border border-slate-800/80">
             <div className="absolute top-0 right-0 -mt-6 -mr-6 h-36 w-36 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold">
                     <Sparkles className="h-3 w-3" />
                     <span>Akademi Bisnis UMKM</span>
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[11px] text-slate-400">
                     {ALL_ACADEMY_ARTICLES.length} Playbook & 4 Simulator
                   </span>
                 </div>
@@ -220,12 +220,12 @@ export default function AcademyPage() {
                 </p>
               </div>
 
-              <div className="inline-flex items-center gap-2.5 bg-white/10 border border-white/15 backdrop-blur-md rounded-xl py-1.5 px-3 shrink-0 self-start sm:self-auto">
+              <div className="inline-flex items-center gap-2.5 bg-white/10 border border-white/15 rounded-xl py-1.5 px-3 shrink-0 self-start sm:self-auto">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-slate-950 font-black text-xs">
                   {healthMetrics.score}
                 </div>
                 <div className="leading-tight">
-                  <span className="text-[9px] text-slate-300 font-bold uppercase tracking-wider block">
+                  <span className="text-[11px] text-slate-300 font-bold uppercase tracking-wider block">
                     Skor Usaha
                   </span>
                   <span className="text-xs font-extrabold text-white">
@@ -268,9 +268,9 @@ export default function AcademyPage() {
                 </TabsTrigger>
                 <TabsTrigger
                   value="health_check"
-                  className="touch-press flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-bold rounded-lg data-[state=active]:bg-white data-[state=active]:text-purple-950 data-[state=active]:shadow-xs transition-all"
+                  className="touch-press flex items-center justify-center gap-1.5 py-1.5 px-2 text-xs font-bold rounded-lg data-[state=active]:bg-white data-[state=active]:text-slate-950 data-[state=active]:shadow-xs transition-all"
                 >
-                  <Activity className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                  <Activity className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                   <span className="truncate">3. Diagnosa Toko</span>
                 </TabsTrigger>
                 <TabsTrigger

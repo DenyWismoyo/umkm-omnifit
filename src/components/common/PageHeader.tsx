@@ -58,7 +58,7 @@ export function PageHeader({
 
         <div className="space-y-0.5 min-w-0">
           {badge && (
-            <div className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 text-[10px] font-bold">
+            <div className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 text-[11px] font-bold">
               <Sparkles className="h-2.5 w-2.5 text-emerald-600" />
               <span>{badge}</span>
             </div>

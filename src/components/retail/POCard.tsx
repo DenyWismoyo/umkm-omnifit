@@ -21,15 +21,15 @@ export function POCard({ po, onReceive }: POCardProps) {
     }`}>
       <div className="flex justify-between items-start">
         <div className="flex items-center gap-2">
-          <div className="h-10 w-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
+          <div className="h-10 w-10 bg-slate-100 text-emerald-600 rounded-xl flex items-center justify-center">
             <Truck className="h-5 w-5" />
           </div>
           <div>
             <h4 className="font-bold text-slate-800 text-sm">{po.supplierName}</h4>
-            <p className="text-[10px] text-slate-500 font-mono">{po.poNumber}</p>
+            <p className="text-[11px] text-slate-500 font-mono">{po.poNumber}</p>
           </div>
         </div>
-        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${
+        <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded ${
           isDraft ? "bg-slate-100 text-slate-600" :
           isOrdered ? "bg-amber-100 text-amber-800 animate-pulse" :
           "bg-emerald-100 text-emerald-800"
@@ -46,7 +46,7 @@ export function POCard({ po, onReceive }: POCardProps) {
           </div>
         ))}
         {po.items.length > 2 && (
-          <div className="text-[10px] text-slate-400 italic">
+          <div className="text-[11px] text-slate-400 italic">
             + {po.items.length - 2} item lainnya...
           </div>
         )}
@@ -61,7 +61,7 @@ export function POCard({ po, onReceive }: POCardProps) {
 
       {isOrdered && (
         <div className="pt-2 flex gap-2">
-           <Button onClick={() => onReceive(po)} className="flex-1 h-8 text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">
+           <Button onClick={() => onReceive(po)} className="flex-1 h-8 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">
              <CheckCircle2 className="w-3 h-3 mr-1" /> Terima & Update Stok
            </Button>
         </div>

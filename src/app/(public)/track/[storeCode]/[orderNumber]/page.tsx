@@ -64,17 +64,17 @@ export default function PublicLaundryTrackPage({
     : 0;
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white px-4 py-8 flex items-center justify-center">
+    <div className="min-h-dvh bg-slate-900 text-white px-4 py-8 flex items-center justify-center">
       <div className="w-full max-w-md space-y-5">
         {loading ? (
-          <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-10 text-center space-y-3">
+          <div className="rounded-xl bg-white/10 border border-white/15 p-10 text-center space-y-3">
             <Loader2 className="h-8 w-8 animate-spin text-teal-400 mx-auto" />
             <p className="text-sm font-semibold text-slate-200">
               Memeriksa status cucian #{decodeURIComponent(orderNumber)}...
             </p>
           </div>
         ) : !tracking ? (
-          <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/15 p-8 text-center space-y-3">
+          <div className="rounded-xl bg-white/10 border border-white/15 p-8 text-center space-y-3">
             <AlertCircle className="h-10 w-10 text-amber-400 mx-auto" />
             <h1 className="text-lg font-black">Nota Laundry Tidak Ditemukan</h1>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -91,9 +91,9 @@ export default function PublicLaundryTrackPage({
             </Button>
           </div>
         ) : (
-          <div className="rounded-3xl bg-white text-slate-900 shadow-2xl overflow-hidden">
+          <div className="rounded-xl bg-white text-slate-900 shadow-2xl overflow-hidden">
             {/* Header */}
-            <div className="bg-gradient-to-r from-indigo-700 via-teal-600 to-emerald-600 p-5 text-white space-y-2">
+            <div className="bg-slate-700 p-5 text-white space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider opacity-90">
                   {tracking.storeName}

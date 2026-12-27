@@ -26,12 +26,12 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
       size="2xl"
       testId="article-modal"
       customHeader={
-        <div className="bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 sm:px-6 pr-14 py-3.5 flex items-center justify-between">
+        <div className="bg-white/95 border-b border-slate-100 px-4 sm:px-6 pr-14 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
               {selectedArticle.categoryLabel}
             </span>
-            <span className="text-slate-400 text-[10px] flex items-center gap-1">
+            <span className="text-slate-400 text-[11px] flex items-center gap-1">
               <Clock className="h-3 w-3" />
               {selectedArticle.readTime}
             </span>
@@ -93,12 +93,12 @@ export function ArticleModal({ selectedArticle, setSelectedArticle }: ArticleMod
               <p className="text-slate-600 leading-relaxed italic text-[11px]">
                 &ldquo;{selectedArticle.caseStudy.scenario}&rdquo;
               </p>
-              <div className="bg-white p-2.5 rounded-lg border border-amber-200 text-slate-800 space-y-0.5 font-mono text-[10px]">
+              <div className="bg-white p-2.5 rounded-lg border border-amber-200 text-slate-800 space-y-0.5 font-mono text-[11px]">
                 <strong className="text-amber-900 block font-sans text-[11px]">Simulasi:</strong>
                 <p>{selectedArticle.caseStudy.calculation}</p>
               </div>
               <p className="text-amber-900 font-semibold leading-tight text-[11px]">
-                🎯 <strong>Pelajaran:</strong> {selectedArticle.caseStudy.lesson}
+                <strong>Pelajaran:</strong> {selectedArticle.caseStudy.lesson}
               </p>
             </div>
           )}

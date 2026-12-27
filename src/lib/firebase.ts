@@ -1,6 +1,12 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getFunctions } from "firebase/functions";
 
@@ -18,7 +24,25 @@ const firebaseConfig = {
 // Initialize Firebase (singleton pattern for Next.js SSR & client hydration)
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
-const db = getFirestore(app);
+
+// Aktifkan Firestore IndexedDB Persistent Cache multi-tab di browser untuk ketahanan POS offline
+function createResilientFirestore(): Firestore {
+  if (typeof window === "undefined") {
+    return getFirestore(app);
+  }
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    // Jika sudah terinisialisasi (HMR / multi-import), pakai instance aktif
+    return getFirestore(app);
+  }
+}
+
+const db = createResilientFirestore();
 const storage = getStorage(app);
 const functions = getFunctions(app, "asia-southeast1");
 const googleProvider = new GoogleAuthProvider();

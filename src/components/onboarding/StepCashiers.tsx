@@ -82,7 +82,7 @@ export function StepCashiers({
   const minAllowedCount = Math.max(1, existingLockedCount);
 
   return (
-    <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200">
+    <div className="bg-white rounded-xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
@@ -172,7 +172,7 @@ export function StepCashiers({
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   )}
                 </div>
-                <p className="text-[10px] text-slate-500 mt-0.5">{preset.sub}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{preset.sub}</p>
               </button>
             );
           })}
@@ -185,7 +185,7 @@ export function StepCashiers({
           <span className="text-xs font-bold text-slate-700">
             Detail Akun Staf ({cashiers.length} Kasir)
           </span>
-          <span className="text-[10.5px] text-slate-400">
+          <span className="text-[11px] text-slate-400">
             PIN wajib 4–6 digit angka & unik per kasir
           </span>
         </div>
@@ -219,7 +219,7 @@ export function StepCashiers({
 
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-7 space-y-1">
-                  <label className="text-[10.5px] font-semibold text-slate-500 block">
+                  <label className="text-[11px] font-semibold text-slate-500 block">
                     Nama Staf
                   </label>
                   <div className="relative">
@@ -234,7 +234,7 @@ export function StepCashiers({
                 </div>
 
                 <div className="col-span-5 space-y-1">
-                  <label className="text-[10.5px] font-semibold text-slate-500 block">
+                  <label className="text-[11px] font-semibold text-slate-500 block">
                     PIN Login
                   </label>
                   <div className="flex items-center gap-1">
@@ -264,10 +264,10 @@ export function StepCashiers({
       </div>
 
       {/* Owner PIN (Opsional Keamanan) */}
-      <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-2.5">
+      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 space-y-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-start gap-2.5">
-            <ShieldCheck className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
               <h3 className="text-xs font-extrabold text-slate-900">
                 PIN Keamanan Pemilik / Owner{" "}
@@ -280,7 +280,7 @@ export function StepCashiers({
           </div>
 
           <div className="relative w-full sm:w-44 shrink-0">
-            <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-indigo-500" />
+            <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-emerald-500" />
             <Input
               type={showPins ? "text" : "password"}
               inputMode="numeric"

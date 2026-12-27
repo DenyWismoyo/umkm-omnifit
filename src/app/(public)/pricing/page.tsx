@@ -44,7 +44,7 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-emerald-500 selection:text-white">
       {/* Header Navigation */}
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b border-slate-200/80 bg-white/90 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link href="/pos" className="flex items-center gap-2 font-black text-lg text-emerald-800">
             <div className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
@@ -144,7 +144,7 @@ export default function PricingPage() {
               }`}
             >
               <span>Bayar Tahunan</span>
-              <span className="bg-emerald-200 text-emerald-950 text-[10px] font-black px-2 py-0.5 rounded-md">
+              <span className="bg-emerald-200 text-emerald-950 text-[11px] font-black px-2 py-0.5 rounded-md">
                 Hemat ~47%
               </span>
             </button>
@@ -157,7 +157,7 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {/* 1. BASIC CARD */}
           {basicPlan && (
-            <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
@@ -214,7 +214,7 @@ export default function PricingPage() {
 
           {/* 2. PRO CARD (Highlighted) */}
           {proPlan && (
-            <div className="relative rounded-3xl border-2 border-emerald-600 bg-gradient-to-b from-emerald-50/50 via-white to-white p-6 sm:p-8 flex flex-col justify-between shadow-xl ring-4 ring-emerald-600/10">
+            <div className="relative rounded-xl border-2 border-emerald-600 bg-emerald-600 via-white to-white p-6 sm:p-8 flex flex-col justify-between shadow-xl ring-4 ring-emerald-600/10">
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-xs font-black px-4 py-1 rounded-full shadow-sm bg-emerald-600 text-white flex items-center gap-1">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Paling Direkomendasikan</span>
@@ -277,7 +277,7 @@ export default function PricingPage() {
 
           {/* 3. ENTERPRISE WHITELABEL */}
           {enterprisePlan && (
-            <div className="rounded-3xl border border-slate-200/90 bg-gradient-to-b from-slate-900 to-slate-950 text-white p-6 sm:p-8 flex flex-col justify-between shadow-xl">
+            <div className="rounded-xl border border-slate-200/90 bg-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between shadow-xl">
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">

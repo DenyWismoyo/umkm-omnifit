@@ -73,7 +73,7 @@ export default function BarcodeScannerPage() {
             <div className="space-y-4">
               {scannedProduct ? (
                 <div className="bg-white p-6 rounded-2xl border border-emerald-200 shadow-sm shadow-emerald-500/10">
-                  <div className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 font-black text-[10px] uppercase rounded-full mb-4">
+                  <div className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 font-black text-[11px] uppercase rounded-full mb-4">
                     Produk Ditemukan
                   </div>
                   
@@ -82,11 +82,11 @@ export default function BarcodeScannerPage() {
 
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <span className="block text-[10px] text-slate-500 font-bold uppercase mb-1">Harga Jual</span>
+                      <span className="block text-[11px] text-slate-500 font-bold uppercase mb-1">Harga Jual</span>
                       <span className="font-black text-slate-800">{formatRupiah(scannedProduct.sellingPrice)}</span>
                     </div>
                     <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <span className="block text-[10px] text-slate-500 font-bold uppercase mb-1">Stok Tersedia</span>
+                      <span className="block text-[11px] text-slate-500 font-bold uppercase mb-1">Stok Tersedia</span>
                       <span className={`font-black ${scannedProduct.stock <= (scannedProduct.minStockAlert || 5) ? 'text-rose-600' : 'text-slate-800'}`}>
                         {scannedProduct.stock} {scannedProduct.unit}
                       </span>

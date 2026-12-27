@@ -85,7 +85,7 @@ export function StockOpnameModal({
     try {
       setSaving(true);
       const count = await applyStockOpnameBatch(activeUid, changedItems);
-      toast.success(`✅ Stock Opname selesai! ${count} produk disesuaikan dan dicatat di Kartu Stok.`);
+      toast.success(`Stock Opname selesai! ${count} produk disesuaikan dan dicatat di Kartu Stok.`);
       onOpenChange(false);
       await onSaved();
     } catch (err: any) {
@@ -96,7 +96,7 @@ export function StockOpnameModal({
   };
 
   const typeLabel: Record<string, { text: string; cls: string }> = {
-    opname: { text: "Opname", cls: "bg-indigo-100 text-indigo-800" },
+    opname: { text: "Opname", cls: "bg-slate-100 text-slate-800" },
     restock: { text: "Restok", cls: "bg-emerald-100 text-emerald-800" },
     void: { text: "Void / Retur", cls: "bg-amber-100 text-amber-800" },
     sale: { text: "Terjual", cls: "bg-slate-100 text-slate-700" },
@@ -254,7 +254,7 @@ export function StockOpnameModal({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-slate-900 truncate">{log.productName}</span>
-                        <Badge className={`text-[9px] px-1.5 py-0 border-0 ${badge.cls}`}>
+                        <Badge className={`text-[11px] px-1.5 py-0 border-0 ${badge.cls}`}>
                           {badge.text}
                         </Badge>
                       </div>
@@ -270,7 +270,7 @@ export function StockOpnameModal({
                       >
                         {log.qtyChange >= 0 ? `+${log.qtyChange}` : log.qtyChange}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-slate-400">
                         {log.qtyBefore} → {log.qtyAfter}
                       </span>
                     </div>

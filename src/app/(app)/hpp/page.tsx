@@ -399,7 +399,7 @@ export default function HppEducationPage() {
       } catch (e) {}
 
       toast.success(
-        `✨ Berhasil! Produk "${recipeName}" telah diterapkan ke Kasir POS dengan Modal ${formatRupiah(hppPerUnit)} & Harga Jual ${formatRupiah(activeSellingPrice)}.`
+        `Berhasil! Produk "${recipeName}" telah diterapkan ke Kasir POS dengan Modal ${formatRupiah(hppPerUnit)} & Harga Jual ${formatRupiah(activeSellingPrice)}.`
       );
       await loadSavedData();
     } catch (err: any) {
@@ -426,7 +426,7 @@ export default function HppEducationPage() {
         date: new Date().toISOString(),
       });
       toast.success(
-        `✨ Berhasil! Pengeluaran modal belanja bahan ${formatRupiah(totalBatchCost)} untuk "${recipeName}" telah dicatat ke Buku Pengeluaran Toko.`
+        `Berhasil! Pengeluaran modal belanja bahan ${formatRupiah(totalBatchCost)} untuk "${recipeName}" telah dicatat ke Buku Pengeluaran Toko.`
       );
     } catch (err: any) {
       toast.error("Gagal mencatat pengeluaran: " + err.message);
@@ -483,16 +483,16 @@ export default function HppEducationPage() {
       >
         <div className="space-y-6">
         {/* Compact, Ultra-Modern Hero Banner */}
-        <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-4 sm:p-6 text-white relative overflow-hidden shadow-sm border border-emerald-900/60">
+        <div className="rounded-2xl sm:rounded-xl bg-slate-900 p-4 sm:p-6 text-white relative overflow-hidden shadow-sm border border-emerald-900/60">
           <div className="absolute top-0 right-0 -mt-6 -mr-6 h-36 w-36 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold">
                   <Sparkles className="h-3 w-3" />
                   <span>Big Data & Smart Pricing</span>
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[11px] text-slate-400">
                   {HPP_BIG_DATA_TEMPLATES.length}+ Template 10 Sektor
                 </span>
               </div>
@@ -540,11 +540,11 @@ export default function HppEducationPage() {
                   <span className="text-[11px] font-black text-emerald-950">
                     Akses Kalkulator HPP Terbuka Penuh (Masa Trial: {trialDaysLeft} Hari Tersisa)
                   </span>
-                  <span className="text-[9px] font-bold bg-emerald-200 text-emerald-950 px-2 py-0.2 rounded-full">
+                  <span className="text-[11px] font-bold bg-emerald-200 text-emerald-950 px-2 py-0.2 rounded-full">
                     FREE TRIAL
                   </span>
                 </div>
-                <p className="text-[10.5px] text-slate-600 mt-0.5">
+                <p className="text-[11px] text-slate-600 mt-0.5">
                   Gunakan seluruh template resep UMKM, atur margin keuntungan, dan simpan langsung ke katalog produk POS Anda!
                 </p>
               </div>
@@ -593,7 +593,7 @@ export default function HppEducationPage() {
                     const found = HPP_BIG_DATA_TEMPLATES.find((t) => t.id === val);
                     if (found) handleLoadPreset(found);
                   }}
-                  placeholder="⚡ Pilih Preset Resep Cepat (111+ Template)..."
+                  placeholder="Pilih Preset Resep Cepat (111+ Template)..."
                   size="md"
                 />
               </div>
@@ -616,7 +616,7 @@ export default function HppEducationPage() {
                 <Lightbulb className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <span className="font-extrabold block text-amber-900 text-[11px]">
-                    💡 Rahasia Margin ({recipeCategory}):
+                    Rahasia Margin ({recipeCategory}):
                   </span>
                   <p className="text-[11px] leading-relaxed text-amber-800">
                     {recipeTip}
@@ -668,7 +668,7 @@ export default function HppEducationPage() {
                       <span className="text-xs font-bold text-slate-800 block">
                         Hasil Porsi per 1 Resep Adonan (Batch Yield)
                       </span>
-                      <p className="text-[10px] sm:text-[11px] text-slate-500">
+                      <p className="text-[11px] sm:text-[11px] text-slate-500">
                         Isi 1 jika resep 1 porsi/kg, atau isi total porsi per 1 batch masak.
                       </p>
                     </div>
@@ -692,7 +692,7 @@ export default function HppEducationPage() {
                         <Layers className="h-4 w-4 text-teal-600" />
                         <span>1. Bahan Baku Langsung (Direct Materials)</span>
                       </h3>
-                      <p className="text-[10px] sm:text-[11px] text-slate-500">
+                      <p className="text-[11px] sm:text-[11px] text-slate-500">
                         Dihitung proporsional dari harga beli kemasan dibagi takaran.
                       </p>
                     </div>
@@ -820,7 +820,7 @@ export default function HppEducationPage() {
                                 <span className="text-slate-500 text-xs">
                                   {ing.packageUnit}
                                 </span>
-                                <span className="text-[10px] text-slate-400 ml-auto">
+                                <span className="text-[11px] text-slate-400 ml-auto">
                                   ({formatRupiah(ing.packagePrice)} ÷ {ing.packageQty} × {ing.usedQty})
                                 </span>
                               </div>
@@ -886,7 +886,7 @@ export default function HppEducationPage() {
 
                           <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1">
-                              <span className="text-[10px] text-slate-400">Rp/pcs:</span>
+                              <span className="text-[11px] text-slate-400">Rp/pcs:</span>
                               <Input
                                 type="number"
                                 min="0"
@@ -932,7 +932,7 @@ export default function HppEducationPage() {
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
                   <div className="border-b border-slate-100 pb-3">
                     <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                      <Zap className="h-4 w-4 text-purple-600" />
+                      <Zap className="h-4 w-4 text-emerald-600" />
                       <span>3. Tenaga Kerja & Biaya Overhead Produksi / Layanan</span>
                     </h3>
                     <p className="text-[11px] text-slate-500 mt-0.5">
@@ -955,7 +955,7 @@ export default function HppEducationPage() {
                         placeholder="Contoh: 1000"
                         className="h-10 text-sm font-bold"
                       />
-                      <span className="text-[10px] text-slate-400 mt-1 block">
+                      <span className="text-[11px] text-slate-400 mt-1 block">
                         Estimasi upah pembuatan / komisi teknisi per 1 porsi/batch
                       </span>
                     </div>
@@ -974,7 +974,7 @@ export default function HppEducationPage() {
                         placeholder="Contoh: 500"
                         className="h-10 text-sm font-bold"
                       />
-                      <span className="text-[10px] text-slate-400 mt-1 block">
+                      <span className="text-[11px] text-slate-400 mt-1 block">
                         Alokasi gas, listrik, air, dan keausan alat per batch
                       </span>
                     </div>
@@ -985,7 +985,7 @@ export default function HppEducationPage() {
               {/* RIGHT COLUMN (1 COL): HPP Summary, Pricing Engine & POS Action */}
               <div className="space-y-6">
                 {/* HPP Result Card */}
-                <div className="rounded-3xl border border-emerald-300 bg-gradient-to-br from-emerald-500/10 via-teal-500/10 to-slate-900/5 p-6 shadow-md space-y-4">
+                <div className="rounded-xl border border-emerald-300 bg-emerald-600 p-6 shadow-md space-y-4">
                   <div>
                     <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800">
                       Total HPP (Harga Pokok)
@@ -1028,7 +1028,7 @@ export default function HppEducationPage() {
                 </div>
 
                 {/* Smart Pricing Strategy Engine */}
-                <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
+                <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
                   <div className="border-b border-slate-100 pb-3">
                     <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                       <Target className="h-4 w-4 text-emerald-600" />
@@ -1134,7 +1134,7 @@ export default function HppEducationPage() {
                       <p className="text-base font-black text-slate-900 mt-0.5">
                         {bepUnitsDay} unit / hari
                       </p>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[11px] text-slate-400">
                         ({bepUnitsMonth} unit/bulan = {formatRupiah(bepRevenueMonth)})
                       </p>
                     </div>
@@ -1161,7 +1161,7 @@ export default function HppEducationPage() {
                       onChange={(e) => setIngredientInflationPct(Number(e.target.value))}
                       className="w-full accent-amber-600 cursor-pointer"
                     />
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-[11px] text-slate-500">
                       Geser slider untuk melihat dampak kenaikan harga bahan baku terhadap margin keuntungan Anda.
                     </p>
                   </div>
@@ -1217,7 +1217,7 @@ export default function HppEducationPage() {
           <TabsContent value="academy" className="space-y-6 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Card 1: Apa itu HPP */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                   <GraduationCap className="h-6 w-6" />
                 </div>
@@ -1239,7 +1239,7 @@ export default function HppEducationPage() {
               </div>
 
               {/* Card 2: Perbedaan Margin vs Markup */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-100 text-teal-700">
                   <PieChart className="h-6 w-6" />
                 </div>
@@ -1255,7 +1255,7 @@ export default function HppEducationPage() {
                     <p className="text-[11px] text-teal-700 mt-1 font-mono">
                       (Laba ÷ Harga Jual) × 100%
                     </p>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 mt-1">
                       Menunjukkan berapa % dari harga jual yang menjadi keuntungan Anda.
                     </p>
                   </div>
@@ -1265,21 +1265,21 @@ export default function HppEducationPage() {
                     <p className="text-[11px] text-blue-700 mt-1 font-mono">
                       (Laba ÷ HPP Modal) × 100%
                     </p>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 mt-1">
                       Menunjukkan berapa % kenaikan harga dari harga modal dasar.
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900">
-                  💡 <strong>Contoh Nyata:</strong> Modal Rp 10.000 dijual Rp 15.000.<br />
+                  <strong>Contoh Nyata:</strong> Modal Rp 10.000 dijual Rp 15.000.<br />
                   Markup = +50%, tetapi Margin sebenarnya hanya <strong>33.3%</strong>!
                 </div>
               </div>
 
               {/* Card 3: 4 Strategi Penetapan Harga */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-100 text-purple-700">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
                   <Target className="h-6 w-6" />
                 </div>
                 <h3 className="text-lg font-black text-slate-900">
@@ -1314,7 +1314,7 @@ export default function HppEducationPage() {
               </div>
 
               {/* Card 4: Titik Impas / BEP */}
-              <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
+              <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-100 text-rose-700">
                   <TrendingUp className="h-6 w-6" />
                 </div>
@@ -1368,14 +1368,14 @@ export default function HppEducationPage() {
                     >
                       <div className="flex items-start justify-between">
                         <div>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                             {rec.category || "Umum"}
                           </span>
                           <h4 className="text-sm font-black text-slate-900 mt-0.5">
                             {rec.name}
                           </h4>
                         </div>
-                        <Badge variant="default" className="text-[10px]">
+                        <Badge variant="default" className="text-[11px]">
                           {rec.batchYield} Unit
                         </Badge>
                       </div>
@@ -1453,7 +1453,7 @@ export default function HppEducationPage() {
           <div className="p-4 sm:p-5 pr-12 pb-3 bg-white border-b border-slate-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/20">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20">
                   <Store className="h-6 w-6" />
                 </div>
                 <div>
@@ -1583,11 +1583,11 @@ export default function HppEducationPage() {
                             <span className="text-2xl">{template.icon}</span>
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                                   {template.mainCategory}
                                 </span>
                                 <span className="text-slate-300">•</span>
-                                <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded">
+                                <span className="text-[11px] font-semibold text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded">
                                   {template.subCategory}
                                 </span>
                               </div>
@@ -1596,7 +1596,7 @@ export default function HppEducationPage() {
                               </h4>
                             </div>
                           </div>
-                          <Badge variant="default" className="text-[10px] shrink-0">
+                          <Badge variant="default" className="text-[11px] shrink-0">
                             {template.batchYield} Unit
                           </Badge>
                         </div>
@@ -1610,25 +1610,25 @@ export default function HppEducationPage() {
                           {template.ingredients.slice(0, 4).map((ing) => (
                             <span
                               key={ing.id}
-                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"
+                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600"
                             >
                               {ing.name.split(" ")[0]} ({formatRupiah(ing.cost)})
                             </span>
                           ))}
                           {template.ingredients.length > 4 && (
-                            <span className="text-[10px] text-slate-400 self-center">
+                            <span className="text-[11px] text-slate-400 self-center">
                               +{template.ingredients.length - 4} lainnya
                             </span>
                           )}
                           {template.packagings.length > 0 && (
-                            <span className="rounded-md bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold">
+                            <span className="rounded-md bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold">
                               +{template.packagings.length} Kemasan
                             </span>
                           )}
                         </div>
 
                         {template.tips && (
-                          <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2 text-[10px] text-amber-900 flex items-start gap-1.5">
+                          <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-2 text-[11px] text-amber-900 flex items-start gap-1.5">
                             <Lightbulb className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
                             <p className="line-clamp-2">{template.tips}</p>
                           </div>
@@ -1638,7 +1638,7 @@ export default function HppEducationPage() {
                       {/* Bottom Pricing Row & Button */}
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-[11px] text-slate-400">
                             HPP: <strong>{formatRupiah(estTotalHpp)}</strong> • Jual: <strong>{formatRupiah(template.targetSellingPrice)}</strong>
                           </div>
                           <div className="text-xs font-black text-emerald-700">

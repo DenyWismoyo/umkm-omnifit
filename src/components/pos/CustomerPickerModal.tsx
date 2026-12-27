@@ -280,7 +280,7 @@ export function CustomerPickerModal({
                           </span>
                           {tier && (
                             <span
-                              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.2 text-[9.5px] font-extrabold ${getTierBadgeClasses(
+                              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.2 text-[11px] font-extrabold ${getTierBadgeClasses(
                                 tier.color
                               )}`}
                             >
@@ -289,14 +289,14 @@ export function CustomerPickerModal({
                             </span>
                           )}
                           {cfg.enableLoyaltyPoints && (c.loyaltyPoints || 0) > 0 && (
-                            <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 text-purple-800 px-1.5 py-0.2 text-[9.5px] font-bold">
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 text-slate-800 px-1.5 py-0.2 text-[11px] font-bold">
                               <Sparkles className="h-2.5 w-2.5" />
                               {c.loyaltyPoints} Poin
                             </span>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
                           {c.phone && (
                             <span className="inline-flex items-center gap-1 font-mono">
                               <Phone className="h-2.5 w-2.5" />
@@ -311,7 +311,7 @@ export function CustomerPickerModal({
                         </div>
 
                         {c.preferences && (
-                          <p className="text-[10.5px] text-amber-800 bg-amber-50 border border-amber-200/70 rounded-lg px-2 py-1 mt-1 line-clamp-2">
+                          <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 rounded-lg px-2 py-1 mt-1 line-clamp-2">
                             {c.preferences}
                           </p>
                         )}

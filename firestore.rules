@@ -64,15 +64,20 @@ rules_version = '2';
 //          are server-managed via Admin SDK and strictly immutable to clients (anti-privilege-escalation).
 //
 // 6. Subcollections under users/{userId}/:
-//    - cashiers/{cashierId}: staff accounts & PINs (owner full read/write; tenant-bound cashier
-//      `get` on own doc only; `list` owner-only; never public)
+//    - outlets/{outletId}: multi-outlet branches (owner/cashier read; owner create/update/delete)
+//    - stock_transfers/{transferId}: inter-outlet stock transfer audit log (owner read & create;
+//      append-only immutable — update/delete denied)
+//    - cashiers/{cashierId}: staff accounts, PINs & optional outletId/outletName (owner full read/write;
+//      tenant-bound cashier `get` on own doc only; `list` owner-only; never public)
 //    - subscription/{docId}: trial & pro plan state (owner/cashier read only; all writes server/Admin SDK only
 //      via /api/trial/evaluate, /api/trial/register-device, and paymentWebhook)
-//    - products/{productId}: public read (QR menu); owner full write (incl. variants, modifiers, wholesaleTiers);
-//      tenant-bound cashier stock & availability-only update
+//    - products/{productId}: public read (QR menu); owner full write (incl. variants, modifiers,
+//      wholesaleTiers, optional outletStocks map); tenant-bound cashier stock & availability-only update
 //    - categories/{categoryId}: public read (QR menu); owner write
-//    - transactions/{transactionId}: owner/cashier read & create; owner void-only update; delete denied
-//    - shifts/{shiftId}: owner/cashier read/create/update (open -> closed); delete denied (audit trail)
+//    - transactions/{transactionId}: owner/cashier read & create (cashier outlet-isolated via
+//      isCashierAllowedOutlet); owner void-only update; delete denied
+//    - shifts/{shiftId}: owner/cashier read/create/update (open -> closed, cashier outlet-isolated);
+//      delete denied (audit trail)
 //    - open_bills/{billId}: owner/cashier read/create/update/delete (hold & split bill)
 //    - stock_logs/{logId}: owner/cashier read & create (append-only immutable; update/delete denied)
 //    - promos/{promoId}: owner/cashier read; owner create/update/delete
@@ -102,6 +107,8 @@ rules_version = '2';
 //    - trial_ledger_ip_windows/{docId}
 //    - trial_abuse_logs/{docId}
 //    - cashier_pin_attempts/{docId} (brute-force lockout tracker for verifyCashierPin)
+//    - ai_rate_limits/{docId} (server-side AI API rate-limit buckets)
+//    - error_telemetry/{docId} (server-side structured error telemetry)
 //    Note: Strictly denied for all client read/write operations (defense-in-depth alongside default deny).
 //
 // 8. Root Collection: custom_domains/{hostname} (White-Label Model A)
@@ -149,6 +156,20 @@ service cloud.firestore {
     // Allows ONLY the tenant's own Owner OR a verified tenant-bound Cashier session.
     function isOwnerOrCashier(userId) {
       return isOwner(userId) || isTenantCashier(userId);
+    }
+
+    // Multi-Outlet Cashier Isolation (Fase 6 — 100% Backwards-Compatible):
+    // Cashiers minted by `verifyCashierPin` carry `outletId` claim (default `'default'`).
+    // - Single-outlet cashier (`'default'`): allowed when document omits `outletId` or uses `'default'`.
+    // - Specific-outlet cashier: must strictly match `request.auth.token.outletId`.
+    function isCashierAllowedOutlet(data) {
+      let rawTokenOutlet = request.auth.token.get('outletId', 'default');
+      let tokenOutlet = (rawTokenOutlet == null || rawTokenOutlet == '') ? 'default' : rawTokenOutlet;
+      let rawDocOutlet = data.get('outletId', 'default');
+      let docOutlet = (rawDocOutlet == null || rawDocOutlet == '') ? 'default' : rawDocOutlet;
+      return tokenOutlet == 'default'
+        ? docOutlet == 'default'
+        : docOutlet == tokenOutlet;
     }
 
     // ===============================================================
@@ -400,7 +421,9 @@ service cloud.firestore {
 
     function isValidCashier(data) {
       return hasOnlyAllowedFields(data, [
-          'id', 'name', 'pin', 'role', 'isActive', 'notes', 'createdAt', 'updatedAt', 'lastActiveAt'
+          'id', 'name', 'pin', 'role', 'isActive', 'notes',
+          'outletId', 'outletName',
+          'createdAt', 'updatedAt', 'lastActiveAt'
         ]) &&
         hasRequiredFields(data, ['name', 'pin', 'role', 'isActive']) &&
         isOptionalString(data, 'id', 0, 128) &&
@@ -409,9 +432,50 @@ service cloud.firestore {
         data.role in ['owner', 'cashier', 'supervisor'] &&
         data.isActive is bool &&
         isOptionalString(data, 'notes', 0, 300) &&
+        isOptionalString(data, 'outletId', 0, 128) &&
+        isOptionalString(data, 'outletName', 0, 150) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64) &&
         isOptionalString(data, 'lastActiveAt', 0, 64);
+    }
+
+    function isValidOutlet(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'code', 'address', 'phone', 'isDefault', 'isActive',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, ['name', 'code', 'isActive']) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.name, 1, 150) &&
+        isString(data.code, 1, 32) &&
+        isOptionalString(data, 'address', 0, 500) &&
+        isOptionalString(data, 'phone', 0, 40) &&
+        isOptionalBool(data, 'isDefault') &&
+        data.isActive is bool &&
+        isOptionalString(data, 'createdAt', 0, 64) &&
+        isOptionalString(data, 'updatedAt', 0, 64);
+    }
+
+    function isValidStockTransfer(data) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'fromOutletId', 'fromOutletName', 'toOutletId', 'toOutletName',
+          'items', 'notes', 'createdBy', 'status', 'createdAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'fromOutletId', 'fromOutletName', 'toOutletId', 'toOutletName',
+          'items', 'createdBy', 'status'
+        ]) &&
+        isOptionalString(data, 'id', 0, 128) &&
+        isString(data.fromOutletId, 1, 128) &&
+        isString(data.fromOutletName, 1, 150) &&
+        isString(data.toOutletId, 1, 128) &&
+        isString(data.toOutletName, 1, 150) &&
+        data.fromOutletId != data.toOutletId &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+        isOptionalString(data, 'notes', 0, 1000) &&
+        isString(data.createdBy, 1, 150) &&
+        data.status == 'completed' &&
+        isOptionalString(data, 'createdAt', 0, 64);
     }
 
     // Note: `users/{userId}/subscription/{docId}` writes are 100% locked down to
@@ -424,6 +488,7 @@ service cloud.firestore {
           'costPrice', 'sellingPrice', 'stock', 'minStockAlert', 'unit',
           'imageUrl', 'description', 'isAvailable', 'recipeId',
           'rawMaterialDeductions', 'variants', 'modifiers', 'wholesaleTiers',
+          'outletStocks',
           'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['name', 'costPrice', 'sellingPrice', 'stock', 'unit']) &&
@@ -454,6 +519,9 @@ service cloud.firestore {
         (!('wholesaleTiers' in data) ||
           data.wholesaleTiers == null ||
           (data.wholesaleTiers is list && data.wholesaleTiers.size() <= 50)) &&
+        (!('outletStocks' in data) ||
+          data.outletStocks == null ||
+          (data.outletStocks is map && data.outletStocks.size() <= 50)) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -479,7 +547,8 @@ service cloud.firestore {
           'cashierId', 'cashierName', 'shiftId', 'promoCode', 'promoDiscount',
           'stylistId', 'stylistName', 'stylistCommission',
           'voidReason', 'voidedAt', 'voidedBy',
-          'orderId', 'tableNumber', 'createdAt', 'updatedAt'
+          'orderId', 'tableNumber', 'outletId', 'outletName',
+          'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, [
           'invoiceNumber', 'date', 'items', 'itemCount', 'subtotal',
@@ -523,6 +592,8 @@ service cloud.firestore {
         isOptionalString(data, 'voidedBy', 0, 150) &&
         isOptionalString(data, 'orderId', 0, 128) &&
         isOptionalString(data, 'tableNumber', 0, 64) &&
+        isOptionalString(data, 'outletId', 0, 128) &&
+        isOptionalString(data, 'outletName', 0, 150) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -845,7 +916,9 @@ service cloud.firestore {
           'id', 'cashierName', 'role', 'status', 'openedAt', 'closedAt',
           'openingCash', 'cashSalesTotal', 'nonCashSalesTotal', 'cashInTotal',
           'cashOutTotal', 'expectedCash', 'actualCash', 'discrepancy',
-          'transactionCount', 'cashMovements', 'notes', 'createdAt', 'updatedAt'
+          'transactionCount', 'cashMovements', 'notes',
+          'outletId', 'outletName',
+          'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['cashierName', 'status', 'openedAt', 'openingCash']) &&
         isOptionalString(data, 'id', 0, 128) &&
@@ -867,6 +940,8 @@ service cloud.firestore {
           data.cashMovements == null ||
           (data.cashMovements is list && data.cashMovements.size() <= 500)) &&
         isOptionalString(data, 'notes', 0, 1000) &&
+        isOptionalString(data, 'outletId', 0, 128) &&
+        isOptionalString(data, 'outletName', 0, 150) &&
         isOptionalString(data, 'createdAt', 0, 64) &&
         isOptionalString(data, 'updatedAt', 0, 64);
     }
@@ -1132,6 +1207,27 @@ service cloud.firestore {
       allow delete: if false;
 
       // -------------------------------------------------------------
+      // Multi-Outlet Branches (Enterprise)
+      // -------------------------------------------------------------
+      match /outlets/{outletId} {
+        allow read: if isOwnerOrCashier(userId);
+        allow create: if isOwner(userId) && isValidOutlet(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidOutlet(request.resource.data) &&
+          createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      // -------------------------------------------------------------
+      // Inter-Outlet Stock Transfers (Append-Only Immutable Audit Log)
+      // -------------------------------------------------------------
+      match /stock_transfers/{transferId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidStockTransfer(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      // -------------------------------------------------------------
       // Cashiers & Staff Accounts (PIN Protected — Never Public)
       // Primary cashier login verifies PIN via Cloud Function `verifyCashierPin`.
       // Cashiers may ONLY `get` their own document; `list` is strictly owner-only
@@ -1193,10 +1289,13 @@ service cloud.firestore {
 
       // -------------------------------------------------------------
       // POS Transactions (Immutable Audit Trail; Void-Only Update by Owner)
+      // Cashiers are strictly isolated to their assigned outlet via `isCashierAllowedOutlet`.
       // -------------------------------------------------------------
       match /transactions/{transactionId} {
         allow read: if isOwnerOrCashier(userId);
-        allow create: if isOwnerOrCashier(userId) && isValidTransaction(request.resource.data);
+        allow create: if (isOwner(userId) ||
+          (isTenantCashier(userId) && isCashierAllowedOutlet(request.resource.data))) &&
+          isValidTransaction(request.resource.data);
         allow update: if isOwner(userId) &&
           isValidTransaction(request.resource.data) &&
           resource.data.status != 'cancelled' &&
@@ -1206,23 +1305,26 @@ service cloud.firestore {
           ]) &&
           areImmutableFieldsUnchanged([
             'invoiceNumber', 'totalAmount', 'subtotal', 'items', 'date',
-            'paymentMethod', 'totalCost', 'grossProfit', 'createdAt'
+            'paymentMethod', 'totalCost', 'grossProfit', 'outletId', 'createdAt'
           ]);
         allow delete: if false;
       }
 
       // -------------------------------------------------------------
       // Cashier Shifts & Cash Drawer Reconciliation (Audit Trail — No Delete)
+      // Cashiers are strictly isolated to their assigned outlet via `isCashierAllowedOutlet`.
       // -------------------------------------------------------------
       match /shifts/{shiftId} {
         allow read: if isOwnerOrCashier(userId);
-        allow create: if isOwnerOrCashier(userId) &&
+        allow create: if (isOwner(userId) ||
+          (isTenantCashier(userId) && isCashierAllowedOutlet(request.resource.data))) &&
           isValidCashierShift(request.resource.data) &&
           request.resource.data.status == 'open';
-        allow update: if isOwnerOrCashier(userId) &&
+        allow update: if (isOwner(userId) ||
+          (isTenantCashier(userId) && isCashierAllowedOutlet(resource.data))) &&
           isValidCashierShift(request.resource.data) &&
           resource.data.status == 'open' &&
-          areImmutableFieldsUnchanged(['openedAt', 'openingCash', 'createdAt']);
+          areImmutableFieldsUnchanged(['openedAt', 'openingCash', 'outletId', 'createdAt']);
         allow delete: if false;
       }
 
@@ -1485,6 +1587,14 @@ service cloud.firestore {
     }
 
     match /cashier_pin_attempts/{docId} {
+      allow read, write: if false;
+    }
+
+    match /ai_rate_limits/{docId} {
+      allow read, write: if false;
+    }
+
+    match /error_telemetry/{docId} {
       allow read, write: if false;
     }
 

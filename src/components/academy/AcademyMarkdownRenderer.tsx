@@ -72,7 +72,7 @@ export function AcademyMarkdownRenderer({ content }: AcademyMarkdownRendererProp
         <div key={key} className="space-y-2 my-3 pl-1">
           {currentList.items.map((item, idx) => (
             <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-700">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-black text-emerald-800">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-black text-emerald-800">
                 {idx + 1}
               </span>
               <div className="leading-relaxed flex-1 pt-0.5">
@@ -136,9 +136,9 @@ export function AcademyMarkdownRenderer({ content }: AcademyMarkdownRendererProp
       elements.push(
         <div
           key={`formula-${i}`}
-          className="my-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/80 to-teal-50/80 p-3.5 text-center shadow-xs"
+          className="my-3 rounded-2xl border border-emerald-200 bg-emerald-600 p-3.5 text-center shadow-xs"
         >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block mb-1 flex items-center justify-center gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block mb-1 flex items-center justify-center gap-1">
             <Calculator className="h-3.5 w-3.5 text-emerald-600" />
             <span>Formula / Rumus Praktis:</span>
           </span>
@@ -252,7 +252,7 @@ function QuoteCard({
   return (
     <div className="my-4 rounded-2xl border border-amber-300 bg-amber-50/70 p-4 relative shadow-xs">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+        <span className="text-[11px] font-black uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
           <Quote className="h-3.5 w-3.5 text-amber-600" />
           <span>Template Pesan WhatsApp / Catatan SOP:</span>
         </span>

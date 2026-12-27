@@ -62,15 +62,15 @@ export function WhiteLabelSettingsCard({
   };
 
   return (
-    <Card className="border-indigo-200 bg-gradient-to-br from-indigo-50/30 to-purple-50/20 shadow-sm overflow-hidden">
-      <CardHeader className="pb-4 border-b border-indigo-100/80">
+    <Card className="border-slate-200 bg-slate-50/30 shadow-sm overflow-hidden">
+      <CardHeader className="pb-4 border-b border-slate-100/80">
         <CardTitle className="text-sm sm:text-base flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-indigo-950 font-black">
-            <Palette className="h-4 w-4 text-indigo-600" />
+          <div className="flex items-center gap-2 text-slate-950 font-black">
+            <Palette className="h-4 w-4 text-emerald-600" />
             <span>Kustomisasi Merek, Logo &amp; White-Labeling</span>
           </div>
-          <span className="text-[10px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-200 px-2.5 py-0.5 rounded-full flex items-center gap-1 shrink-0">
-            <Sparkles className="h-3 w-3 text-indigo-600" />
+          <span className="text-[11px] font-bold bg-slate-100 text-slate-900 border border-slate-200 px-2.5 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+            <Sparkles className="h-3 w-3 text-emerald-600" />
             Custom Identity
           </span>
         </CardTitle>
@@ -83,14 +83,14 @@ export function WhiteLabelSettingsCard({
         {/* UPLOAD LOGO & BANNER */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Logo Upload */}
-          <div className="rounded-2xl border border-indigo-200/70 bg-white p-3.5 space-y-3">
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-slate-900 text-xs">Logo Toko (Struk &amp; Menu)</span>
               {formData.logoUrl && (
                 <button
                   type="button"
                   onClick={() => onChange({ logoUrl: "" })}
-                  className="text-[10.5px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" /> Hapus
                 </button>
@@ -120,10 +120,10 @@ export function WhiteLabelSettingsCard({
                   onClick={() => logoInputRef.current?.click()}
                   className="h-8 text-xs font-bold gap-1.5 w-full sm:w-auto"
                 >
-                  <Upload className="h-3.5 w-3.5 text-indigo-600" />
+                  <Upload className="h-3.5 w-3.5 text-emerald-600" />
                   <span>{isUploadingLogo ? "Mengunggah..." : "Upload Logo dari Galeri"}</span>
                 </Button>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[11px] text-slate-400">
                   Format PNG/JPG rasio 1:1 (otomatis dikompresi).
                 </p>
               </div>
@@ -131,14 +131,14 @@ export function WhiteLabelSettingsCard({
           </div>
 
           {/* Banner Upload */}
-          <div className="rounded-2xl border border-indigo-200/70 bg-white p-3.5 space-y-3">
+          <div className="rounded-2xl border border-slate-200/70 bg-white p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-slate-900 text-xs">Banner Cover Menu Digital</span>
               {formData.bannerUrl && (
                 <button
                   type="button"
                   onClick={() => onChange({ bannerUrl: "" })}
-                  className="text-[10.5px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" /> Hapus
                 </button>
@@ -168,10 +168,10 @@ export function WhiteLabelSettingsCard({
                   onClick={() => bannerInputRef.current?.click()}
                   className="h-8 text-xs font-bold gap-1.5 w-full sm:w-auto"
                 >
-                  <Upload className="h-3.5 w-3.5 text-indigo-600" />
+                  <Upload className="h-3.5 w-3.5 text-emerald-600" />
                   <span>{isUploadingBanner ? "Mengunggah..." : "Upload Banner Cover"}</span>
                 </Button>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[11px] text-slate-400">
                   Rasio melebar 16:9 untuk header halaman QR Menu.
                 </p>
               </div>
@@ -195,7 +195,7 @@ export function WhiteLabelSettingsCard({
                   onClick={() => handleSelectPreset(key)}
                   className={`touch-press p-3 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between space-y-2 ${
                     isSelected
-                      ? "bg-white border-2 border-indigo-600 shadow-md ring-2 ring-indigo-500/20"
+                      ? "bg-white border-2 border-emerald-600 shadow-md ring-2 ring-emerald-500/20"
                       : "bg-white/80 border-slate-200 hover:border-slate-300"
                   }`}
                 >
@@ -210,13 +210,13 @@ export function WhiteLabelSettingsCard({
                       </span>
                     </div>
                     {isSelected && (
-                      <div className="h-4 w-4 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                      <div className="h-4 w-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
                         <Check className="h-2.5 w-2.5" />
                       </div>
                     )}
                   </div>
 
-                  <p className="text-[10px] text-slate-500 line-clamp-2 leading-tight">
+                  <p className="text-[11px] text-slate-500 line-clamp-2 leading-tight">
                     {p.categoryDesc}
                   </p>
 
@@ -340,13 +340,13 @@ export function WhiteLabelSettingsCard({
             </div>
 
             {/* Watermark Toggle */}
-            <label className="flex items-center justify-between p-3 rounded-2xl bg-white border border-indigo-100 shadow-2xs cursor-pointer">
+            <label className="flex items-center justify-between p-3 rounded-2xl bg-white border border-slate-100 shadow-2xs cursor-pointer">
               <div className="space-y-0.5 pr-3">
                 <span className="font-extrabold text-slate-900 text-xs flex items-center gap-1.5">
                   <Crown className="h-3.5 w-3.5 text-amber-500" />
                   <span>Sembunyikan Watermark &quot;Powered by POS UMKM&quot;</span>
                 </span>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   Struk thermal, menu digital, dan TV display tampil 100% atas nama brand Anda sendiri.
                 </p>
               </div>
@@ -354,19 +354,19 @@ export function WhiteLabelSettingsCard({
                 type="checkbox"
                 checked={formData.hideWatermark}
                 onChange={(e) => onChange({ hideWatermark: e.target.checked })}
-                className="h-4 w-4 rounded accent-indigo-600 cursor-pointer shrink-0"
+                className="h-4 w-4 rounded accent-emerald-600 cursor-pointer shrink-0"
               />
             </label>
           </div>
 
           {/* Right Column: Live Mockup Preview */}
-          <div className="p-4 rounded-3xl bg-slate-900 text-white space-y-3 shadow-xl border border-slate-800 flex flex-col">
+          <div className="p-4 rounded-xl bg-slate-900 text-white space-y-3 shadow-xl border border-slate-800 flex flex-col">
             <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800">
-              <span className="font-bold flex items-center gap-1 text-indigo-300">
+              <span className="font-bold flex items-center gap-1 text-emerald-300">
                 <Eye className="h-3.5 w-3.5" />
                 <span>Live Preview Menu</span>
               </span>
-              <span className="text-[9px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono">
+              <span className="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono">
                 {formData.brandColorPrimary}
               </span>
             </div>
@@ -392,7 +392,7 @@ export function WhiteLabelSettingsCard({
                     <h5 className="font-black text-xs text-white truncate">
                       {formData.shopName || "Toko Anda"}
                     </h5>
-                    <p className="text-[9px] text-white/75 truncate">
+                    <p className="text-[11px] text-white/75 truncate">
                       {formData.tagline || "Tagline Brand Toko"}
                     </p>
                   </div>
@@ -401,13 +401,13 @@ export function WhiteLabelSettingsCard({
 
               <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-white block">Kopi Susu Signature</span>
-                  <span className="text-[10px] font-black" style={{ color: formData.brandColorSecondary }}>
+                  <span className="text-[11px] font-bold text-white block">Kopi Susu Signature</span>
+                  <span className="text-[11px] font-black" style={{ color: formData.brandColorSecondary }}>
                     Rp 18.000
                   </span>
                 </div>
                 <span
-                  className="px-2 py-0.5 rounded-md text-[9px] font-bold text-white"
+                  className="px-2 py-0.5 rounded-md text-[11px] font-bold text-white"
                   style={{ backgroundColor: formData.brandColorPrimary }}
                 >
                   + Tambah
@@ -415,7 +415,7 @@ export function WhiteLabelSettingsCard({
               </div>
 
               <div
-                className="p-2 rounded-xl text-white font-bold text-[10px] shadow-md flex items-center justify-between"
+                className="p-2 rounded-xl text-white font-bold text-[11px] shadow-md flex items-center justify-between"
                 style={{ backgroundColor: formData.brandColorPrimary }}
               >
                 <span>Keranjang (2 Item)</span>

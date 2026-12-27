@@ -111,13 +111,13 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                       <span className="text-xs font-extrabold text-slate-900 block">
                         {opt.label}
                       </span>
-                      <span className="text-[10.5px] text-slate-500 block truncate">
+                      <span className="text-[11px] text-slate-500 block truncate">
                         {opt.desc}
                       </span>
                     </div>
                   </div>
                   <span
-                    className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
+                    className={`text-[11px] font-black px-2 py-0.5 rounded-full shrink-0 ${
                       active ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"
                     }`}
                   >
@@ -219,7 +219,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                     <span className={`font-black block ${active ? "text-emerald-800" : "text-slate-900"}`}>
                       {r.label}
                     </span>
-                    <span className="text-[10px] text-slate-500">{r.sub}</span>
+                    <span className="text-[11px] text-slate-500">{r.sub}</span>
                   </button>
                 );
               })}
@@ -247,7 +247,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[0, 1, 2, 3].map((idx) => (
                 <div key={idx} className="space-y-1">
-                  <span className="text-[10px] font-semibold text-slate-400">
+                  <span className="text-[11px] font-semibold text-slate-400">
                     Tombol #{idx + 1}
                   </span>
                   <CurrencyInput
@@ -276,7 +276,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                 placeholder="INV"
                 className="font-mono font-bold uppercase"
               />
-              <span className="text-[10px] text-slate-400 mt-1 block">
+              <span className="text-[11px] text-slate-400 mt-1 block">
                 Contoh hasil: <strong className="font-mono text-slate-600">{posConfig.invoicePrefix || "INV"}-20261207-4821</strong>
               </span>
             </div>
@@ -295,7 +295,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                   updatePosConfig({ defaultMinStockAlert: Math.max(0, Number(e.target.value) || 0) })
                 }
               />
-              <span className="text-[10px] text-slate-400 mt-1 block">
+              <span className="text-[11px] text-slate-400 mt-1 block">
                 Nilai default batas peringatan stok saat menambah produk baru.
               </span>
             </div>
@@ -307,7 +307,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
       <Card>
         <CardHeader className="pb-3 border-b border-slate-100">
           <CardTitle className="text-sm sm:text-base flex items-center gap-2">
-            <LayoutGrid className="h-4 w-4 text-indigo-600" />
+            <LayoutGrid className="h-4 w-4 text-emerald-600" />
             <span>Perilaku Kasir, Kontrol Stok &amp; Tampilan Katalog POS</span>
           </CardTitle>
         </CardHeader>
@@ -317,7 +317,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
               <span className="font-bold text-slate-900 block">
                 Izinkan Transaksi Saat Stok 0 (Allow Negative Stock)
               </span>
-              <span className="text-[10.5px] text-slate-500 block">
+              <span className="text-[11px] text-slate-500 block">
                 Cocok untuk Kuliner/Kafe/Jasa yang tidak menghitung stok fisik harian. Matikan untuk Minimarket/Retail ketat.
               </span>
             </div>
@@ -335,7 +335,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                 <Wallet className="h-3.5 w-3.5 text-emerald-600" />
                 <span>Wajib Buka Shift Laci Kasir Sebelum Transaksi</span>
               </span>
-              <span className="text-[10.5px] text-slate-500 block">
+              <span className="text-[11px] text-slate-500 block">
                 Jika aktif, kasir akan diingatkan mencatat modal awal laci terlebih dahulu sebelum dapat memproses pembayaran.
               </span>
             </div>
@@ -353,7 +353,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                 <Volume2 className="h-3.5 w-3.5 text-blue-600" />
                 <span>Suara Beep Saat Tambah Produk / Scan Barcode</span>
               </span>
-              <span className="text-[10.5px] text-slate-500 block">
+              <span className="text-[11px] text-slate-500 block">
                 Memberikan umpan balik audio singkat setiap kali item masuk keranjang atau pembayaran berhasil.
               </span>
             </div>
@@ -392,7 +392,7 @@ export function PosOperationsTab({ formData, setFormData }: PosOperationsTabProp
                     <span className={`font-black block ${active ? "text-emerald-800" : "text-slate-900"}`}>
                       {g.title}
                     </span>
-                    <span className="text-[10px] text-slate-500">{g.desc}</span>
+                    <span className="text-[11px] text-slate-500">{g.desc}</span>
                   </button>
                 );
               })}

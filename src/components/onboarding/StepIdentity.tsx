@@ -42,7 +42,7 @@ export function StepIdentity({
   return (
     <form
       onSubmit={onNext}
-      className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200"
+      className="bg-white rounded-xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200"
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
@@ -113,7 +113,7 @@ export function StepIdentity({
               data-testid="onboarding-phone"
             />
           </div>
-          <p className="text-[10.5px] text-slate-400">
+          <p className="text-[11px] text-slate-400">
             Digunakan pada kontak struk & notifikasi WhatsApp pelanggan.
           </p>
         </div>

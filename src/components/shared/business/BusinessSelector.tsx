@@ -50,7 +50,7 @@ export function BusinessSelector({ onSelect, selectedIndustry, isLoading }: Busi
                 {meta.targetBusiness}
               </p>
               
-              <div className={cn("text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md self-start", meta.badgeBg)}>
+              <div className={cn("text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md self-start", meta.badgeBg)}>
                 {meta.shortName}
               </div>
             </div>

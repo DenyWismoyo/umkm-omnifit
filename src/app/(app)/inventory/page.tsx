@@ -458,7 +458,7 @@ export default function InventoryPage() {
             <div className="h-7 w-7 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
           </div>
         ) : filteredMaterials.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 sm:p-12 text-center space-y-3">
+          <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 sm:p-12 text-center space-y-3">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 mx-auto">
               <Boxes className="h-7 w-7" />
             </div>
@@ -506,21 +506,21 @@ export default function InventoryPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                        <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                           {mat.category}
                         </span>
                         {isOutOfStock ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
                             <TrendingDown className="h-3 w-3" />
                             <span>Habis</span>
                           </span>
                         ) : isLowStock ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1">
                             <AlertTriangle className="h-3 w-3" />
                             <span>Menipis</span>
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                             <CheckCircle2 className="h-3 w-3" />
                             <span>Aman</span>
                           </span>
@@ -530,7 +530,7 @@ export default function InventoryPage() {
                         {mat.name}
                       </h4>
                       {mat.notes && (
-                        <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">
+                        <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
                           {mat.notes}
                         </p>
                       )}
@@ -608,7 +608,7 @@ export default function InventoryPage() {
 
         {/* Modal 1: Tambah / Edit Bahan Baku */}
         <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-          <DialogContent className="max-w-md rounded-3xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
+          <DialogContent className="max-w-md rounded-xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
             <DialogTitle className="text-base font-black flex items-center gap-2">
               <Boxes className="h-5 w-5 text-emerald-600" />
               <span>{selectedMaterial ? "Edit Bahan Baku" : "Tambah Bahan Baku Baru"}</span>
@@ -730,7 +730,7 @@ export default function InventoryPage() {
 
         {/* Modal 2: Restock Bahan Baku */}
         <Dialog open={isRestockModalOpen} onOpenChange={setIsRestockModalOpen}>
-          <DialogContent className="max-w-sm rounded-3xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
+          <DialogContent className="max-w-sm rounded-xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
             <DialogTitle className="text-base font-black flex items-center gap-2">
               <PackageCheck className="h-5 w-5 text-emerald-600" />
               <span>Restock: {selectedMaterial?.name}</span>
@@ -817,7 +817,7 @@ export default function InventoryPage() {
 
         {/* Modal 3: Impor dari Resep HPP */}
         <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
-          <DialogContent className="max-w-md rounded-3xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
+          <DialogContent className="max-w-md rounded-xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
             <DialogTitle className="text-base font-black flex items-center gap-2">
               <Download className="h-5 w-5 text-emerald-600" />
               <span>Impor Bahan dari Resep HPP</span>

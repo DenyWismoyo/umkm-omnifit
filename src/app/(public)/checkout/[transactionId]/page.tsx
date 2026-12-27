@@ -124,15 +124,15 @@ export default function CheckoutReturnPage({
 
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center bg-slate-900 p-4 text-white">
-      <div className="max-w-md w-full rounded-3xl bg-slate-950 border border-slate-800 p-6 sm:p-8 text-center space-y-6 shadow-2xl relative overflow-hidden">
+      <div className="max-w-md w-full rounded-xl bg-slate-950 border border-slate-800 p-6 sm:p-8 text-center space-y-6 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-12 -mr-12 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none" />
 
         {/* Status Icon */}
         <div className="flex justify-center">
           <div
-            className={`flex h-20 w-20 items-center justify-center rounded-3xl font-black shadow-lg ${
+            className={`flex h-20 w-20 items-center justify-center rounded-xl font-black shadow-lg ${
               verifyState === "paid"
-                ? "bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-emerald-500/25"
+                ? "bg-emerald-600 text-slate-950 shadow-emerald-500/25"
                 : verifyState === "pending"
                 ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
                 : verifyState === "failed"

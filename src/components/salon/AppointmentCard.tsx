@@ -26,10 +26,10 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
           </div>
           <div>
             <h4 className="font-bold text-slate-800 text-sm">{appointment.customerName}</h4>
-            <p className="text-[10px] text-slate-500">{appointment.customerPhone || "Walk-in"}</p>
+            <p className="text-[11px] text-slate-500">{appointment.customerPhone || "Walk-in"}</p>
           </div>
         </div>
-        <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${
+        <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded ${
           isCancelled ? "bg-slate-200 text-slate-600" :
           isCompleted ? "bg-emerald-100 text-emerald-800" :
           "bg-blue-100 text-blue-800"
@@ -38,7 +38,7 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
         </span>
       </div>
 
-      <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 grid grid-cols-2 gap-2 text-[10px]">
+      <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 text-slate-600 font-bold">
           <Calendar className="w-3 h-3 text-slate-400" />
           {dateObj.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -64,7 +64,7 @@ export function AppointmentCard({ appointment }: AppointmentCardProps) {
 
       {!isCompleted && !isCancelled && (
         <div className="pt-2 flex gap-2">
-           <Button className="flex-1 h-8 text-[10px] bg-slate-900 text-white rounded-xl">POS / Bayar</Button>
+           <Button className="flex-1 h-8 text-[11px] bg-slate-900 text-white rounded-xl">POS / Bayar</Button>
         </div>
       )}
     </div>

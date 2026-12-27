@@ -132,9 +132,9 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
       {/* Floating Bottom Install Banner (Mobile & Desktop) */}
       {showBanner && !isInstalled && (
-        <div className="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 max-w-md bg-gradient-to-r from-slate-900 to-emerald-950 text-white p-3.5 sm:p-4 rounded-2xl shadow-2xl border border-emerald-500/30 flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-300">
+        <div className="fixed bottom-20 sm:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-50 max-w-md bg-slate-900 text-white p-3.5 sm:p-4 rounded-2xl shadow-2xl border border-emerald-500/30 flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-300">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black shrink-0 shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-slate-950 font-black shrink-0 shadow-md">
               <Smartphone className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -142,11 +142,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
                 <span className="font-extrabold text-xs sm:text-sm truncate">
                   Install POS UMKM Pro
                 </span>
-                <span className="bg-emerald-500/20 text-emerald-400 text-[9px] font-bold px-1.5 py-0.2 rounded-full border border-emerald-500/30">
+                <span className="bg-emerald-500/20 text-emerald-400 text-[11px] font-bold px-1.5 py-0.2 rounded-full border border-emerald-500/30">
                   Cepat
                 </span>
               </div>
-              <p className="text-[10px] sm:text-xs text-slate-300 truncate mt-0.5">
+              <p className="text-[11px] sm:text-xs text-slate-300 truncate mt-0.5">
                 Buka kasir instan tanpa browser & hemat kuota.
               </p>
             </div>
@@ -174,7 +174,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
       {/* iOS Safari Add to Home Screen Instructions Modal */}
       <Dialog open={showIosModal} onOpenChange={setShowIosModal}>
-        <DialogContent className="max-w-sm rounded-3xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
+        <DialogContent className="max-w-sm rounded-xl p-5 bg-white border border-slate-200 shadow-2xl text-slate-900">
           <DialogTitle className="text-base font-black flex items-center gap-2 text-slate-900">
             <Smartphone className="h-5 w-5 text-emerald-600" />
             <span>Install di iPhone / iPad</span>

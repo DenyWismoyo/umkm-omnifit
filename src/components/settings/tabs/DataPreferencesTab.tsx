@@ -190,7 +190,7 @@ export function DataPreferencesTab({
       <Card>
         <CardHeader className="pb-3 border-b border-slate-100">
           <CardTitle className="text-sm sm:text-base flex items-center gap-2">
-            <Type className="h-4 w-4 text-indigo-600" />
+            <Type className="h-4 w-4 text-emerald-600" />
             <span>Ukuran Teks &amp; Kepadatan Antarmuka (UI Scale)</span>
           </CardTitle>
           <CardDescription className="text-xs">
@@ -221,7 +221,7 @@ export function DataPreferencesTab({
                   <span className={`font-black block ${active ? "text-emerald-800" : "text-slate-900"}`}>
                     {opt.title}
                   </span>
-                  <span className="text-[10.5px] text-slate-500 block mt-0.5">{opt.desc}</span>
+                  <span className="text-[11px] text-slate-500 block mt-0.5">{opt.desc}</span>
                 </button>
               );
             })}
@@ -252,7 +252,7 @@ export function DataPreferencesTab({
               <button
                 type="button"
                 onClick={() => updatePosConfig({ waReceiptTemplate: DEFAULT_WA_RECEIPT_TEMPLATE })}
-                className="text-[10.5px] font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" /> Isi Bawaan
               </button>
@@ -273,7 +273,7 @@ export function DataPreferencesTab({
               <button
                 type="button"
                 onClick={() => updatePosConfig({ waDebtTemplate: DEFAULT_WA_DEBT_TEMPLATE })}
-                className="text-[10.5px] font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" /> Isi Bawaan
               </button>
@@ -294,7 +294,7 @@ export function DataPreferencesTab({
               <button
                 type="button"
                 onClick={() => updatePosConfig({ waLaundryTemplate: DEFAULT_WA_LAUNDRY_TEMPLATE })}
-                className="text-[10.5px] font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" /> Isi Bawaan
               </button>

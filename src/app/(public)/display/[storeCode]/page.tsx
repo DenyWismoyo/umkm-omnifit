@@ -281,7 +281,7 @@ export default function TvQueueDisplayPage({
       {/* Main Dual Column TV Grid */}
       <main className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 sm:p-6 overflow-hidden">
         {/* COLUMN 1: SEDANG DISIAPKAN (COOKING) */}
-        <section className="bg-gradient-to-b from-slate-900/90 to-slate-950/90 border border-amber-500/30 rounded-3xl p-5 flex flex-col shadow-2xl overflow-hidden">
+        <section className="bg-slate-900 border border-amber-500/30 rounded-xl p-5 flex flex-col shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between pb-3 border-b border-amber-500/20 shrink-0">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500 text-slate-950 font-black shadow-md">
@@ -296,7 +296,7 @@ export default function TvQueueDisplayPage({
                 </p>
               </div>
             </div>
-            <span className="h-3 w-3 rounded-full bg-amber-400 animate-ping" />
+            <span className="h-3 w-3 rounded-full bg-amber-400" />
           </div>
 
           <div className="flex-1 overflow-y-auto pt-4 space-y-3 no-scrollbar">
@@ -328,7 +328,7 @@ export default function TvQueueDisplayPage({
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] font-bold text-amber-400 block">
+                      <span className="text-[11px] font-bold text-amber-400 block">
                         ⏳ Dimasak
                       </span>
                       <span className="text-[11px] text-slate-500 font-mono">
@@ -346,11 +346,11 @@ export default function TvQueueDisplayPage({
         </section>
 
         {/* COLUMN 2: SIAP DISAJIKAN / DIAMBIL (READY) */}
-        <section className="bg-gradient-to-b from-slate-900/90 to-emerald-950/40 border border-emerald-500/40 rounded-3xl p-5 flex flex-col shadow-2xl overflow-hidden">
+        <section className="bg-slate-900 border border-emerald-500/40 rounded-xl p-5 flex flex-col shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between pb-3 border-b border-emerald-500/20 shrink-0">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/20">
-                <BellRing className="h-5 w-5 animate-bounce" />
+                <BellRing className="h-5 w-5" />
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-black text-emerald-400">
@@ -361,7 +361,7 @@ export default function TvQueueDisplayPage({
                 </p>
               </div>
             </div>
-            <span className="h-3 w-3 rounded-full bg-emerald-400 animate-ping" />
+            <span className="h-3 w-3 rounded-full bg-emerald-400" />
           </div>
 
           <div className="flex-1 overflow-y-auto pt-4 space-y-3 no-scrollbar">
@@ -376,7 +376,7 @@ export default function TvQueueDisplayPage({
                 {readyOrders.map((o) => (
                   <div
                     key={o.id}
-                    className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-slate-900 border-2 border-emerald-500/60 shadow-xl flex items-center justify-between animate-in zoom-in-95 duration-300"
+                    className="p-4 rounded-2xl bg-slate-900 border-2 border-emerald-500/60 shadow-xl flex items-center justify-between animate-in zoom-in-95 duration-300"
                   >
                     <div>
                       <div className="flex items-center gap-2">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 import { z } from "zod";
 import { verifyRequestAuth } from "@/lib/firebaseAdmin";
+import { checkDistributedRateLimit } from "@/lib/distributedRateLimit";
 
 export const runtime = "nodejs";
 
@@ -13,56 +14,9 @@ const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 const MAX_TEXT_CHARS = 28_000;
 const MAX_EXTRACTED_ITEMS = 80;
 
-// In-memory rate limiter per session/IP (melindungi kuota API dari spam)
 const RATE_COOLDOWN_MS = 4_000;
 const RATE_WINDOW_MS = 60 * 60 * 1000; // 1 jam
 const RATE_MAX_PER_WINDOW = 35;
-
-interface RateEntry {
-  lastRequestAt: number;
-  windowStart: number;
-  count: number;
-}
-const rateLimitMap = new Map<string, RateEntry>();
-
-function checkRateLimit(key: string): { allowed: boolean; retryAfterSec?: number; message?: string } {
-  const now = Date.now();
-  const entry = rateLimitMap.get(key);
-
-  if (!entry) {
-    rateLimitMap.set(key, { lastRequestAt: now, windowStart: now, count: 1 });
-    return { allowed: true };
-  }
-
-  if (now - entry.lastRequestAt < RATE_COOLDOWN_MS) {
-    const waitSec = Math.ceil((RATE_COOLDOWN_MS - (now - entry.lastRequestAt)) / 1000);
-    return {
-      allowed: false,
-      retryAfterSec: waitSec,
-      message: `Tunggu ${waitSec} detik sebelum memindai file berikutnya.`,
-    };
-  }
-
-  if (now - entry.windowStart > RATE_WINDOW_MS) {
-    entry.windowStart = now;
-    entry.count = 1;
-    entry.lastRequestAt = now;
-    return { allowed: true };
-  }
-
-  if (entry.count >= RATE_MAX_PER_WINDOW) {
-    const waitMin = Math.ceil((RATE_WINDOW_MS - (now - entry.windowStart)) / 60000);
-    return {
-      allowed: false,
-      retryAfterSec: waitMin * 60,
-      message: `Batas penggunaan AI sementara tercapai (${RATE_MAX_PER_WINDOW}x/jam). Coba lagi dalam ${waitMin} menit.`,
-    };
-  }
-
-  entry.count += 1;
-  entry.lastRequestAt = now;
-  return { allowed: true };
-}
 
 function parseLooseNumber(val: unknown, fallback = 0): number {
   if (typeof val === "number" && Number.isFinite(val)) {
@@ -159,9 +113,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Rate limit per pengguna terverifikasi (UID)
-    const rateKey = authUser.uid;
-    const rateCheck = checkRateLimit(rateKey);
+    // 3. Distributed rate limit per UID di Firestore (sinkron lintas instance App Hosting)
+    const rateCheck = await checkDistributedRateLimit({
+      bucket: "ai_extract_products",
+      identifier: authUser.uid,
+      cooldownMs: RATE_COOLDOWN_MS,
+      windowMs: RATE_WINDOW_MS,
+      maxPerWindow: RATE_MAX_PER_WINDOW,
+    });
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { error: rateCheck.message },

@@ -39,7 +39,7 @@ export function LevelBadge({ type, level }: LevelBadgeProps) {
 
   return (
     <span
-      className={`text-[9px] px-1.5 py-0.5 rounded-md border inline-block mt-0.5 ${getColors(
+      className={`text-[11px] px-1.5 py-0.5 rounded-md border inline-block mt-0.5 ${getColors(
         type,
         level
       )}`}

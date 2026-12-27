@@ -440,13 +440,13 @@ export function CheckoutModal({
         {/* Ringkasan Biaya (Compact agar keypad & rincian tampil bersamaan di 1 layar) */}
         <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 px-3.5 py-2.5 flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+            <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
               Total Tagihan
             </p>
             <p className="text-xl sm:text-2xl font-black text-emerald-950 leading-tight">
               {formatRupiah(effectiveTotalAmount)}
             </p>
-            <p className="text-[10.5px] text-emerald-700">
+            <p className="text-[11px] text-emerald-700">
               {cart.reduce((a, b) => a + b.quantity, 0)} item
               {pointsEarned > 0 ? ` • +${pointsEarned} Poin` : ""}
             </p>
@@ -455,7 +455,7 @@ export function CheckoutModal({
             <p>Subtotal: {formatRupiah(subtotal)}</p>
             {discount > 0 && <p className="text-emerald-700 font-semibold">Diskon: -{formatRupiah(discount)}</p>}
             {pointsDiscountAmount > 0 && (
-              <p className="text-purple-700 font-semibold">
+              <p className="text-slate-700 font-semibold">
                 Tukar Poin: -{formatRupiah(pointsDiscountAmount)}
               </p>
             )}
@@ -476,7 +476,7 @@ export function CheckoutModal({
                     </span>
                     {activeTier && (
                       <span
-                        className={`inline-flex items-center rounded-full border px-2 py-0.2 text-[10px] font-extrabold ${getTierBadgeClasses(
+                        className={`inline-flex items-center rounded-full border px-2 py-0.2 text-[11px] font-extrabold ${getTierBadgeClasses(
                           activeTier.color
                         )}`}
                       >
@@ -485,8 +485,8 @@ export function CheckoutModal({
                       </span>
                     )}
                     {customerConfig.enableLoyaltyPoints && (
-                      <span className="rounded-full bg-purple-100 text-purple-800 px-2 py-0.2 text-[10px] font-bold">
-                        ✨ {availablePoints} Poin
+                      <span className="rounded-full bg-slate-100 text-slate-800 px-2 py-0.2 text-[11px] font-bold">
+                        {availablePoints} Poin
                       </span>
                     )}
                   </div>
@@ -517,20 +517,20 @@ export function CheckoutModal({
                 )}
 
                 {canRedeemPoints && maxRedeemablePoints > 0 && (
-                  <label className="flex items-center justify-between gap-2 rounded-xl border border-purple-200 bg-white px-3 py-2 cursor-pointer hover:bg-purple-50/40">
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 cursor-pointer hover:bg-slate-50/40">
                     <div className="flex items-center gap-2 text-xs">
                       <input
                         type="checkbox"
                         checked={redeemPointsEnabled}
                         onChange={(e) => setRedeemPointsEnabled(e.target.checked)}
-                        className="h-4 w-4 rounded accent-purple-600 cursor-pointer"
+                        className="h-4 w-4 rounded accent-emerald-600 cursor-pointer"
                       />
-                      <Gift className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                      <Gift className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                       <span className="font-bold text-slate-800">
                         Tukar {maxRedeemablePoints} Poin
                       </span>
                     </div>
-                    <span className="text-xs font-extrabold text-purple-700">
+                    <span className="text-xs font-extrabold text-slate-700">
                       -{formatRupiah(maxRedeemablePoints * customerConfig.pointRedeemValue)}
                     </span>
                   </label>
@@ -628,7 +628,7 @@ export function CheckoutModal({
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 flex items-center justify-between gap-1.5">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                       Uang Diterima
                     </span>
                     <span className="text-base sm:text-lg font-black font-mono text-slate-950 truncate block leading-tight">
@@ -660,7 +660,7 @@ export function CheckoutModal({
                     <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
                   )}
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-wider block opacity-80">
+                    <span className="text-[11px] font-bold uppercase tracking-wider block opacity-80">
                       {isCashInsufficient ? "Kurang" : "Kembalian"}
                     </span>
                     <span className="text-base sm:text-lg font-black font-mono truncate block leading-tight">
@@ -782,7 +782,7 @@ export function CheckoutModal({
                     <ExternalLink className="h-3.5 w-3.5 opacity-80" />
                   </a>
 
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[11px] text-slate-400">
                     *Jika pelanggan sudah scan QRIS pada stiker cetak toko, Anda tetap dapat menekan "Konfirmasi Bayar".
                   </p>
                 </div>
@@ -804,7 +804,7 @@ export function CheckoutModal({
 
                   <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-blue-200">
                     <div>
-                      <p className="text-[10px] text-slate-400">Nomor Rekening:</p>
+                      <p className="text-[11px] text-slate-400">Nomor Rekening:</p>
                       <p className="text-lg font-black text-slate-900 font-mono">
                         {shopProfile.bankAccountNumber}
                       </p>
@@ -888,13 +888,13 @@ export function CheckoutModal({
 
               {isDebtBlockedByTier && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-semibold">
-                  ⚠️ Tier "{activeTier?.name}" tidak diizinkan melakukan Kasbon berdasarkan pengaturan Pelanggan &amp; Loyalty.
+                  Tier "{activeTier?.name}" tidak diizinkan melakukan Kasbon berdasarkan pengaturan Pelanggan &amp; Loyalty.
                 </div>
               )}
 
               {isDebtOverLimit && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-semibold">
-                  ⚠️ Total hutang ({formatRupiah((activeCustomer?.totalDebt || 0) + effectiveTotalAmount)}) melebihi batas limit kasbon {formatRupiah(debtLimit)}.
+                  Total hutang ({formatRupiah((activeCustomer?.totalDebt || 0) + effectiveTotalAmount)}) melebihi batas limit kasbon {formatRupiah(debtLimit)}.
                 </div>
               )}
 
@@ -920,7 +920,7 @@ export function CheckoutModal({
               <select
                 value={selectedStylistId}
                 onChange={(e) => setSelectedStylistId(e.target.value)}
-                className="w-full h-9 rounded-lg border border-purple-200 bg-purple-50/30 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full h-9 rounded-lg border border-slate-200 bg-slate-50/30 px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="">-- Tidak dipilih --</option>
                 {stylists

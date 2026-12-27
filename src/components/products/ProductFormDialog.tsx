@@ -281,14 +281,14 @@ export function ProductFormDialog({
           <div className="flex justify-center mb-6">
             <div className="relative group">
               <div
-                className={`w-28 h-28 sm:w-32 sm:h-32 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center overflow-hidden transition-all bg-slate-50 ${
+                className={`w-28 h-28 sm:w-32 sm:h-32 rounded-xl border-2 border-dashed flex flex-col items-center justify-center overflow-hidden transition-all bg-slate-50 ${
                   imageUrl ? "border-emerald-500" : "border-slate-300 hover:border-emerald-400"
                 }`}
               >
                 {isUploadingImage ? (
                   <div className="flex flex-col items-center text-emerald-600">
                     <Loader2 className="h-6 w-6 animate-spin mb-2" />
-                    <span className="text-[10px] font-bold">Mengunggah...</span>
+                    <span className="text-[11px] font-bold">Mengunggah...</span>
                   </div>
                 ) : imageUrl ? (
                   <div className="w-full h-full relative">
@@ -308,7 +308,7 @@ export function ProductFormDialog({
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <ImageIcon className="h-8 w-8 mb-1" />
-                    <span className="text-[10px] font-semibold">Upload Foto</span>
+                    <span className="text-[11px] font-semibold">Upload Foto</span>
                   </div>
                 )}
               </div>
@@ -326,7 +326,7 @@ export function ProductFormDialog({
             <div className="space-y-1 md:col-span-2">
               <label className="text-xs font-semibold text-slate-700">Nama Produk *</label>
               <Input {...register("name")} placeholder="Contoh: Kopi Gula Aren" className="h-10 text-sm bg-slate-50" />
-              {errors.name && <p className="text-[10px] text-rose-500">{errors.name.message}</p>}
+              {errors.name && <p className="text-[11px] text-rose-500">{errors.name.message}</p>}
             </div>
 
             <div className="space-y-1">
@@ -347,7 +347,7 @@ export function ProductFormDialog({
                 onChange={(val) => setValue("categoryId", val, { shouldValidate: true })}
                 placeholder="Pilih Kategori..."
               />
-              {errors.categoryId && <p className="text-[10px] text-rose-500">{errors.categoryId.message}</p>}
+              {errors.categoryId && <p className="text-[11px] text-rose-500">{errors.categoryId.message}</p>}
             </div>
 
             <div className="space-y-1">
@@ -357,7 +357,7 @@ export function ProductFormDialog({
                 onChange={(val) => setValue("costPrice", val, { shouldValidate: true })}
                 placeholder="Rp 0"
               />
-              {errors.costPrice && <p className="text-[10px] text-rose-500">{errors.costPrice.message}</p>}
+              {errors.costPrice && <p className="text-[11px] text-rose-500">{errors.costPrice.message}</p>}
             </div>
 
             <div className="space-y-1">
@@ -367,7 +367,7 @@ export function ProductFormDialog({
                 onChange={(val) => setValue("sellingPrice", val, { shouldValidate: true })}
                 placeholder="Rp 0"
               />
-              {errors.sellingPrice && <p className="text-[10px] text-rose-500">{errors.sellingPrice.message}</p>}
+              {errors.sellingPrice && <p className="text-[11px] text-rose-500">{errors.sellingPrice.message}</p>}
             </div>
 
             {/* Live Estimasi Laba & Margin */}
@@ -380,7 +380,7 @@ export function ProductFormDialog({
                 }`}
               >
                 <span className="font-semibold">
-                  {profitPerUnit < 0 ? "⚠️ Harga jual di bawah modal" : "Estimasi Laba per Unit"}
+                  {profitPerUnit < 0 ? "Harga jual di bawah modal" : "Estimasi Laba per Unit"}
                 </span>
                 <span className="font-black">
                   {formatRupiah(profitPerUnit)}{" "}
@@ -394,19 +394,19 @@ export function ProductFormDialog({
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Stok Saat Ini</label>
               <Input type="number" min="0" {...register("stock")} className="h-10 text-sm bg-slate-50" />
-              {errors.stock && <p className="text-[10px] text-rose-500">{errors.stock.message}</p>}
+              {errors.stock && <p className="text-[11px] text-rose-500">{errors.stock.message}</p>}
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Batas Peringatan Stok</label>
               <Input type="number" min="0" {...register("minStockAlert")} className="h-10 text-sm bg-slate-50" />
-              {errors.minStockAlert && <p className="text-[10px] text-rose-500">{errors.minStockAlert.message}</p>}
+              {errors.minStockAlert && <p className="text-[11px] text-rose-500">{errors.minStockAlert.message}</p>}
             </div>
 
             <div className="space-y-1 md:col-span-2">
               <label className="text-xs font-semibold text-slate-700">Satuan (Pcs, Cup, Kg, dll) *</label>
               <Input {...register("unit")} placeholder="Contoh: Cup" className="h-10 text-sm bg-slate-50" />
-              {errors.unit && <p className="text-[10px] text-rose-500">{errors.unit.message}</p>}
+              {errors.unit && <p className="text-[11px] text-rose-500">{errors.unit.message}</p>}
             </div>
             
             <div className="space-y-1 md:col-span-2">

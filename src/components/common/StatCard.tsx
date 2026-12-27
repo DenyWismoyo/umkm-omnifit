@@ -39,7 +39,7 @@ export function StatCard({
       )}
     >
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">
+        <span className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">
           {title}
         </span>
         <div
@@ -58,7 +58,7 @@ export function StatCard({
           {value}
         </div>
         {(subtitle || badge) && (
-          <div className="flex items-center justify-between gap-1 mt-1 text-[10px] sm:text-xs text-slate-500">
+          <div className="flex items-center justify-between gap-1 mt-1 text-[11px] sm:text-xs text-slate-500">
             {subtitle && <span className="truncate">{subtitle}</span>}
             {badge && <div className="shrink-0">{badge}</div>}
           </div>

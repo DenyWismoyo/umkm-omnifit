@@ -174,7 +174,7 @@ export function CashDrawerModal({
       `*Ekspektasi Uang Laci: ${formatRupiah(shift.expectedCash)}*\n` +
       `*Uang Fisik Dihitung: ${formatRupiah(shift.actualCash || 0)}*\n` +
       `*Selisih: ${diff >= 0 ? "+" : ""}${formatRupiah(diff)}* ${
-        diff === 0 ? "✅ PAS" : diff > 0 ? "⬆️ LEBIH" : "⚠️ KURANG"
+        diff === 0 ? "PAS" : diff > 0 ? "⬆️ LEBIH" : "KURANG"
       }` +
       (shift.notes ? `\nCatatan: ${shift.notes}` : "");
 
@@ -345,19 +345,19 @@ export function CashDrawerModal({
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
               <div className="rounded-xl border border-slate-200 p-2.5 bg-slate-50/70">
-                <span className="text-[10px] text-slate-500 font-semibold block">Modal Awal</span>
+                <span className="text-[11px] text-slate-500 font-semibold block">Modal Awal</span>
                 <span className="font-black text-slate-900 text-sm">
                   {formatRupiah(activeShift.openingCash)}
                 </span>
               </div>
               <div className="rounded-xl border border-emerald-200 p-2.5 bg-emerald-50/70">
-                <span className="text-[10px] text-emerald-700 font-semibold block">Jual Tunai</span>
+                <span className="text-[11px] text-emerald-700 font-semibold block">Jual Tunai</span>
                 <span className="font-black text-emerald-900 text-sm">
                   {formatRupiah(activeShift.cashSalesTotal)}
                 </span>
               </div>
               <div className="rounded-xl border border-blue-200 p-2.5 bg-blue-50/70">
-                <span className="text-[10px] text-blue-700 font-semibold block">QRIS / Transfer</span>
+                <span className="text-[11px] text-blue-700 font-semibold block">QRIS / Transfer</span>
                 <span className="font-black text-blue-900 text-sm">
                   {formatRupiah(activeShift.nonCashSalesTotal)}
                 </span>
@@ -366,14 +366,14 @@ export function CashDrawerModal({
 
             <div className="rounded-2xl bg-slate-900 text-white p-3.5 flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
+                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">
                   Ekspektasi Uang Tunai di Laci ({activeShift.transactionCount} Trx)
                 </span>
                 <span className="text-xl font-black text-emerald-400">
                   {formatRupiah(expectedNow)}
                 </span>
               </div>
-              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/40 text-[10px]">
+              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/40 text-[11px]">
                 Shift Aktif
               </Badge>
             </div>
@@ -514,7 +514,7 @@ export function CashDrawerModal({
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900">{s.cashierName}</span>
-                    <Badge variant={s.status === "open" ? "default" : "secondary"} className="text-[10px]">
+                    <Badge variant={s.status === "open" ? "default" : "secondary"} className="text-[11px]">
                       {s.status === "open" ? "Aktif" : "Selesai"}
                     </Badge>
                   </div>

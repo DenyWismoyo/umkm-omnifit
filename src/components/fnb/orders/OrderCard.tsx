@@ -51,7 +51,7 @@ export function OrderCard({
         <div className="flex items-center gap-1">
           {(isPending || isCooking) && (
             <span
-              className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md border ${
+              className={`text-[11px] font-bold px-1.5 py-0.2 rounded-md border ${
                 isOverdue
                   ? "bg-rose-100 text-rose-800 border-rose-300 animate-pulse font-black"
                   : isWarning
@@ -63,11 +63,11 @@ export function OrderCard({
             </span>
           )}
           {isReady && (
-            <span className="text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-md">
+            <span className="text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-md">
               Belum Lunas
             </span>
           )}
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[11px] text-slate-400">
             {new Date(order.createdAt).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
@@ -89,7 +89,7 @@ export function OrderCard({
                 {it.quantity}x {it.productName}
               </span>
               {it.notes && (
-                <span className="text-[10px] text-amber-800 block italic">
+                <span className="text-[11px] text-amber-800 block italic">
                   ↳ {it.notes}
                 </span>
               )}
@@ -102,7 +102,7 @@ export function OrderCard({
       </div>
 
       {order.generalNotes && (
-        <p className="text-[10px] text-slate-500 bg-amber-50/80 border border-amber-200 p-1.5 rounded-lg">
+        <p className="text-[11px] text-slate-500 bg-amber-50/80 border border-amber-200 p-1.5 rounded-lg">
           <strong>Catatan:</strong> {order.generalNotes}
         </p>
       )}
@@ -114,7 +114,7 @@ export function OrderCard({
           variant="outline"
           size="sm"
           onClick={() => onPrintTicket(order)}
-          className="touch-press h-7 text-[10px] font-bold border-slate-200 gap-1 px-2"
+          className="touch-press h-7 text-[11px] font-bold border-slate-200 gap-1 px-2"
         >
           <Printer className="h-3 w-3" />
           <span>Tiket</span>
@@ -128,7 +128,7 @@ export function OrderCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => onUpdateStatus(order.id, "CANCELLED")}
-                className="touch-press h-7 text-[10px] font-bold text-rose-600 hover:bg-rose-50 px-2"
+                className="touch-press h-7 text-[11px] font-bold text-rose-600 hover:bg-rose-50 px-2"
               >
                 Tolak
               </Button>
@@ -137,7 +137,7 @@ export function OrderCard({
                 variant="default"
                 size="sm"
                 onClick={() => onUpdateStatus(order.id, "COOKING")}
-                className="touch-press h-7 text-[10px] font-black bg-blue-600 hover:bg-blue-700 text-white gap-1 px-2.5 rounded-xl shadow-xs"
+                className="touch-press h-7 text-[11px] font-black bg-blue-600 hover:bg-blue-700 text-white gap-1 px-2.5 rounded-xl shadow-xs"
               >
                 <ChefHat className="h-3 w-3" />
                 <span>Terima & Masak</span>
@@ -151,7 +151,7 @@ export function OrderCard({
               variant="default"
               size="sm"
               onClick={() => onUpdateStatus(order.id, "READY")}
-              className="touch-press h-7 text-[10px] font-black bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5 rounded-xl shadow-xs"
+              className="touch-press h-7 text-[11px] font-black bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5 rounded-xl shadow-xs"
             >
               <CheckCircle2 className="h-3 w-3" />
               <span>Selesai Dimasak & Antar</span>
@@ -164,7 +164,7 @@ export function OrderCard({
               variant="default"
               size="sm"
               onClick={() => router.push(`/pos?loadOrder=${order.id}`)}
-              className="touch-press h-7 text-[10px] font-black bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5 rounded-xl shadow-xs"
+              className="touch-press h-7 text-[11px] font-black bg-emerald-600 hover:bg-emerald-700 text-white gap-1 px-2.5 rounded-xl shadow-xs"
             >
               <ShoppingCart className="h-3 w-3" />
               <span>Bayar di Kasir</span>

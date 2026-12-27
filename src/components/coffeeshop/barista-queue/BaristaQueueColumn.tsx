@@ -58,7 +58,7 @@ export function BaristaQueueColumn({
             {title} ({count})
           </h3>
         </div>
-        <span className={`text-[10px] font-bold uppercase tracking-wider ${style.subtitle}`}>
+        <span className={`text-[11px] font-bold uppercase tracking-wider ${style.subtitle}`}>
           {subtitle}
         </span>
       </div>

@@ -125,7 +125,7 @@ export function AppModal({
               className={cn(
                 "relative shrink-0 px-4 sm:px-5 pt-3 sm:pt-4 pb-3 border-b",
                 isDarkHeader
-                  ? "bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white border-slate-800"
+                  ? "bg-slate-900 text-white border-slate-800"
                   : "bg-white text-slate-900 border-slate-100",
                 headerClassName
               )}
@@ -292,7 +292,7 @@ export function AppFormModal({
               className={cn(
                 "relative shrink-0 px-4 sm:px-5 pt-3 sm:pt-4 pb-3 border-b",
                 isDarkHeader
-                  ? "bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white border-slate-800"
+                  ? "bg-slate-900 text-white border-slate-800"
                   : "bg-white text-slate-900 border-slate-100",
                 headerClassName
               )}

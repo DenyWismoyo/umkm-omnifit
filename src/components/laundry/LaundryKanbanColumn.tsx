@@ -33,12 +33,12 @@ export function LaundryKanbanColumn({
     },
     washing: {
       bg: "bg-blue-50/60 border-blue-200",
-      dot: "bg-blue-500 animate-pulse",
+      dot: "bg-blue-500",
       title: "text-blue-900",
     },
     ironing: {
       bg: "bg-amber-50/60 border-amber-200",
-      dot: "bg-amber-500 animate-pulse",
+      dot: "bg-amber-500",
       title: "text-amber-900",
     },
     ready: {
@@ -59,7 +59,7 @@ export function LaundryKanbanColumn({
             {title} ({count})
           </h3>
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
           {subtitle}
         </span>
       </div>

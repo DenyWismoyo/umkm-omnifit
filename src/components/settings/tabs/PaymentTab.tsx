@@ -25,7 +25,7 @@ export function PaymentTab({
 
   return (
     <div className="animate-in fade-in duration-200 space-y-6">
-      <Card className="border-teal-200 bg-gradient-to-br from-teal-50/30 to-emerald-50/20 shadow-sm">
+      <Card className="border-teal-200 bg-teal-50/30 shadow-sm">
         <CardHeader className="pb-4 border-b border-teal-100/80">
           <CardTitle className="text-base flex items-center justify-between">
             <div className="flex items-center gap-2 text-teal-950 font-black">
@@ -66,7 +66,7 @@ export function PaymentTab({
                       {formData.qrisMerchantName || formData.shopName || "QRIS Toko"}
                     </p>
                     {formData.qrisNmid && (
-                      <p className="text-[10px] text-slate-400 font-mono">
+                      <p className="text-[11px] text-slate-400 font-mono">
                         NMID: {formData.qrisNmid}
                       </p>
                     )}
@@ -86,7 +86,7 @@ export function PaymentTab({
                 <div className="py-6 px-4 space-y-3">
                   <div className="h-24 w-24 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center mx-auto text-slate-400">
                     <QrCode className="h-10 w-10 text-slate-300 mb-1" />
-                    <span className="text-[10px] font-semibold">Belum ada foto</span>
+                    <span className="text-[11px] font-semibold">Belum ada foto</span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-tight">
                     Upload QR Code barcode QRIS toko Anda agar kasir dapat menampilkan scan bayar.
@@ -124,7 +124,7 @@ export function PaymentTab({
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 mt-1">
                   Tips: Ambil tangkapan layar (screenshot) kode QRIS dari aplikasi merchant Anda, lalu upload di sini.
                 </p>
               </div>
@@ -141,7 +141,7 @@ export function PaymentTab({
                     }
                     placeholder={formData.shopName || "Contoh: KOPI SENJA STORE"}
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  <span className="text-[11px] text-slate-400 mt-0.5 block">
                     Nama pemilik / usaha yang terdaftar di QRIS.
                   </span>
                 </div>
@@ -157,7 +157,7 @@ export function PaymentTab({
                     }
                     placeholder="Contoh: ID1020304050"
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  <span className="text-[11px] text-slate-400 mt-0.5 block">
                     Nomor identitas National Merchant ID.
                   </span>
                 </div>

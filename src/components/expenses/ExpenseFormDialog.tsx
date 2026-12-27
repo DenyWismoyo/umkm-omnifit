@@ -143,7 +143,7 @@ export function ExpenseFormDialog({
             </label>
             <Input type="date" {...register("date")} className="h-10 text-sm bg-slate-50" />
             {errors.date && (
-              <p className="text-[10px] text-rose-500">{errors.date.message}</p>
+              <p className="text-[11px] text-rose-500">{errors.date.message}</p>
             )}
           </div>
 
@@ -162,7 +162,7 @@ export function ExpenseFormDialog({
               ))}
             </select>
             {errors.category && (
-              <p className="text-[10px] text-rose-500">{errors.category.message}</p>
+              <p className="text-[11px] text-rose-500">{errors.category.message}</p>
             )}
           </div>
 
@@ -176,7 +176,7 @@ export function ExpenseFormDialog({
               placeholder="Rp 0"
             />
             {errors.amount && (
-              <p className="text-[10px] text-rose-500">{errors.amount.message}</p>
+              <p className="text-[11px] text-rose-500">{errors.amount.message}</p>
             )}
           </div>
 

@@ -78,38 +78,38 @@ export function LaundryOrderCard({
     <div className="rounded-2xl border p-3 shadow-sm space-y-2.5 text-xs bg-white border-slate-200">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <span className="font-mono font-black text-[11px] bg-indigo-900 text-white px-2 py-0.5 rounded-md">
+          <span className="font-mono font-black text-[11px] bg-emerald-900 text-white px-2 py-0.5 rounded-md">
             #{order.orderNumber}
           </span>
-          <span className="text-[10px] uppercase font-bold text-indigo-700 bg-indigo-100 px-1.5 rounded">
+          <span className="text-[11px] uppercase font-bold text-slate-700 bg-slate-100 px-1.5 rounded">
             {order.serviceType}
           </span>
         </div>
-        <span className="text-[10px] text-slate-400">
+        <span className="text-[11px] text-slate-400">
           {new Date(order.createdAt).toLocaleDateString()}
         </span>
       </div>
 
       <div>
         <p className="text-[11px] font-bold text-slate-800">{order.customerName}</p>
-        <p className="text-[10px] text-slate-500">{order.customerPhone || "-"}</p>
+        <p className="text-[11px] text-slate-500">{order.customerPhone || "-"}</p>
       </div>
 
-      <div className="flex justify-between items-center bg-indigo-50 p-2 rounded-xl border border-indigo-100">
+      <div className="flex justify-between items-center bg-slate-50 p-2 rounded-xl border border-slate-100">
         <div>
-          <span className="text-[10px] text-indigo-900 block">Total Beban</span>
-          <span className="font-black text-indigo-700">
+          <span className="text-[11px] text-slate-900 block">Total Beban</span>
+          <span className="font-black text-slate-700">
             {order.serviceType === "kiloan" ? `${order.weightKg} Kg` : `${order.totalItems} Pcs`}
           </span>
         </div>
         <div className="text-right">
-          <span className="text-[10px] text-indigo-900 block">Tagihan</span>
+          <span className="text-[11px] text-slate-900 block">Tagihan</span>
           <span className="font-black text-slate-800">{formatRupiah(order.totalAmount)}</span>
         </div>
       </div>
 
       {order.notes && (
-        <p className="text-[10px] text-slate-500 bg-amber-50 border border-amber-200 p-1.5 rounded-lg italic">
+        <p className="text-[11px] text-slate-500 bg-amber-50 border border-amber-200 p-1.5 rounded-lg italic">
           "{order.notes}"
         </p>
       )}
@@ -122,7 +122,7 @@ export function LaundryOrderCard({
           variant="outline"
           onClick={handleSendWhatsApp}
           title="Kirim Status & Link Tracking ke WhatsApp Pelanggan"
-          className="h-7 px-2 text-[10px] font-bold border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 rounded-xl gap-1"
+          className="h-7 px-2 text-[11px] font-bold border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100 rounded-xl gap-1"
         >
           <MessageSquare className="h-3 w-3" />
           <span>WA</span>
@@ -134,7 +134,7 @@ export function LaundryOrderCard({
             type="button"
             size="sm"
             onClick={() => onUpdateStatus(order.id, "washing")}
-            className="h-7 text-[10px] font-black bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs"
+            className="h-7 text-[11px] font-black bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs"
           >
             Mulai Cuci
           </Button>
@@ -144,7 +144,7 @@ export function LaundryOrderCard({
             type="button"
             size="sm"
             onClick={() => onUpdateStatus(order.id, "ironing")}
-            className="h-7 text-[10px] font-black bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-xs"
+            className="h-7 text-[11px] font-black bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-xs"
           >
             <Shirt className="h-3 w-3 mr-1" /> Setrika
           </Button>
@@ -154,7 +154,7 @@ export function LaundryOrderCard({
             type="button"
             size="sm"
             onClick={() => onUpdateStatus(order.id, "ready")}
-            className="h-7 text-[10px] font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
+            className="h-7 text-[11px] font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
           >
             <CheckCircle2 className="h-3 w-3 mr-1" /> Selesai & Packing
           </Button>
@@ -164,7 +164,7 @@ export function LaundryOrderCard({
             type="button"
             size="sm"
             onClick={() => router.push(`/pos?loadLaundry=${order.id}`)}
-            className="h-7 text-[10px] font-black bg-slate-900 hover:bg-slate-800 text-white rounded-xl shadow-xs"
+            className="h-7 text-[11px] font-black bg-slate-900 hover:bg-slate-800 text-white rounded-xl shadow-xs"
           >
             <ShoppingCart className="h-3 w-3 mr-1" /> Bayar / Ambil
           </Button>

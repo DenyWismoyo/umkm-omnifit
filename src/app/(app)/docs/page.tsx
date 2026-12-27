@@ -227,7 +227,7 @@ const CATEGORIES = [
   { key: "offer", label: "💼 Penawaran & Bisnis" },
   { key: "industry", label: "🏢 6 Industri" },
   { key: "manual", label: "📖 Panduan Pokok" },
-  { key: "hardware", label: "🖨️ Hardware" },
+  { key: "hardware", label: "Hardware" },
 ];
 
 export default function DocsPage() {
@@ -281,7 +281,7 @@ export default function DocsPage() {
       <div className="space-y-4 sm:space-y-6">
         
         {/* Top Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950 p-5 sm:p-7 text-white shadow-md border border-slate-800">
+        <div className="relative overflow-hidden rounded-2xl sm:rounded-xl bg-slate-900 p-5 sm:p-7 text-white shadow-md border border-slate-800">
           <div className="absolute top-0 right-0 -mt-10 -mr-10 h-44 w-44 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
           
           <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -403,7 +403,7 @@ export default function DocsPage() {
                           {doc.title}
                         </h4>
                         <span
-                          className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded-md shrink-0 ${
+                          className={`text-[11px] font-black uppercase px-1.5 py-0.2 rounded-md shrink-0 ${
                             isActive
                               ? "bg-emerald-200/80 text-emerald-900"
                               : "bg-slate-100 text-slate-600"
@@ -412,7 +412,7 @@ export default function DocsPage() {
                           {doc.badge}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
+                      <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                         {doc.description}
                       </p>
                     </div>
@@ -423,7 +423,7 @@ export default function DocsPage() {
           </div>
 
           {/* Right Reader Area: Rich Rendered Markdown Layout (8 cols) */}
-          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-xs min-h-[600px] text-slate-900">
+          <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-5 sm:p-8 shadow-xs min-h-[600px] text-slate-900">
             
             {/* Top Doc Header */}
             <div className="pb-4 mb-6 border-b border-slate-100 flex items-center justify-between gap-4">
@@ -560,7 +560,7 @@ export default function DocsPage() {
                           <button
                             type="button"
                             onClick={() => handleCopy(String(children))}
-                            className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold px-2 py-1 rounded-md border border-slate-700 flex items-center gap-1 cursor-pointer"
+                            className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold px-2 py-1 rounded-md border border-slate-700 flex items-center gap-1 cursor-pointer"
                           >
                             <Copy className="h-3 w-3" />
                             <span>Salin</span>

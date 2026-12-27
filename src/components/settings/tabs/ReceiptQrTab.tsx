@@ -267,13 +267,13 @@ export function ReceiptQrTab({
                   <Eye className="h-3.5 w-3.5" />
                   <span>Live Preview Struk</span>
                 </span>
-                <span className="font-mono bg-slate-800 px-2 py-0.5 rounded text-[10px] text-slate-300">
+                <span className="font-mono bg-slate-800 px-2 py-0.5 rounded text-[11px] text-slate-300">
                   {formData.paperSize} • {posConfig.receiptCopies}x
                 </span>
               </div>
 
               <div
-                className={`mx-auto bg-white rounded-lg p-4 text-slate-800 font-mono text-[10.5px] leading-relaxed shadow-md transition-all ${
+                className={`mx-auto bg-white rounded-lg p-4 text-slate-800 font-mono text-[11px] leading-relaxed shadow-md transition-all ${
                   formData.paperSize === "80mm" ? "max-w-[300px]" : "max-w-[240px]"
                 }`}
               >
@@ -289,17 +289,17 @@ export function ReceiptQrTab({
                     {formData.shopName || "NAMA TOKO ANDA"}
                   </div>
                   {posConfig.receiptHeaderNote && (
-                    <div className="text-[9.5px] text-slate-600">{posConfig.receiptHeaderNote}</div>
+                    <div className="text-[11px] text-slate-600">{posConfig.receiptHeaderNote}</div>
                   )}
                   {posConfig.receiptShowAddress && formData.address && (
-                    <div className="text-[9.5px] text-slate-500">{formData.address}</div>
+                    <div className="text-[11px] text-slate-500">{formData.address}</div>
                   )}
                   {posConfig.receiptShowPhone && formData.phoneNumber && (
-                    <div className="text-[9.5px] text-slate-500">Telp: {formData.phoneNumber}</div>
+                    <div className="text-[11px] text-slate-500">Telp: {formData.phoneNumber}</div>
                   )}
                 </div>
 
-                <div className="py-1.5 border-b border-dashed border-slate-300 text-[9.5px] space-y-0.5">
+                <div className="py-1.5 border-b border-dashed border-slate-300 text-[11px] space-y-0.5">
                   <div className="flex justify-between">
                     <span>No: {posConfig.invoicePrefix || "INV"}-001</span>
                     <span>12:30</span>
@@ -309,7 +309,7 @@ export function ReceiptQrTab({
                   )}
                 </div>
 
-                <div className="py-2 border-b border-dashed border-slate-300 space-y-1 text-[10px]">
+                <div className="py-2 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
                   <div className="font-bold">Es Kopi Susu Aren</div>
                   <div className="flex justify-between text-slate-600">
                     <span>2 x Rp 18.000</span>
@@ -317,7 +317,7 @@ export function ReceiptQrTab({
                   </div>
                 </div>
 
-                <div className="py-1.5 border-b border-dashed border-slate-300 text-[10px] space-y-0.5">
+                <div className="py-1.5 border-b border-dashed border-slate-300 text-[11px] space-y-0.5">
                   {formData.taxPercentage > 0 && (
                     <div className="flex justify-between text-slate-600">
                       <span>Pajak ({formData.taxPercentage}%)</span>
@@ -340,7 +340,7 @@ export function ReceiptQrTab({
                   </div>
                 </div>
 
-                <div className="pt-2 text-center text-[9.5px] text-slate-500 space-y-1">
+                <div className="pt-2 text-center text-[11px] text-slate-500 space-y-1">
                   {posConfig.receiptWifiName && (
                     <div className="font-semibold text-slate-700">
                       Wi-Fi: {posConfig.receiptWifiName}
@@ -348,7 +348,7 @@ export function ReceiptQrTab({
                     </div>
                   )}
                   {posConfig.receiptShowSocial && (formData.instagram || formData.tiktok) && (
-                    <div className="text-[9px] text-slate-600">
+                    <div className="text-[11px] text-slate-600">
                       {[formData.instagram, formData.tiktok].filter(Boolean).join(" • ")}
                     </div>
                   )}
@@ -366,7 +366,7 @@ export function ReceiptQrTab({
       </Card>
 
       {/* 2. Panel Printer Thermal Bluetooth */}
-      <Card className="border-blue-200/80 bg-gradient-to-br from-blue-50/30 to-white">
+      <Card className="border-blue-200/80 bg-slate-900 to-white">
         <CardHeader className="pb-3 border-b border-blue-100">
           <CardTitle className="text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-slate-900">
@@ -374,17 +374,17 @@ export function ReceiptQrTab({
               <span>Printer Thermal Bluetooth (ESC/POS)</span>
             </div>
             {isBtConnected && printerName ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10.5px] font-bold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[11px] font-bold">
                 <CheckCircle2 className="h-3 w-3" />
                 Siap: {printerName}
               </span>
             ) : btState.lastKnownName ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-[10.5px] font-bold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-[11px] font-bold">
                 <span className="h-2 w-2 rounded-full bg-amber-500" />
                 Siaga: {btState.lastKnownName}
               </span>
             ) : (
-              <span className="text-[10.5px] font-semibold text-slate-500">
+              <span className="text-[11px] font-semibold text-slate-500">
                 Belum terhubung
               </span>
             )}
@@ -490,14 +490,14 @@ export function ReceiptQrTab({
       </Card>
 
       {/* 3. Katalog Online & QR Meja */}
-      <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/40 to-teal-50/30 shadow-sm">
+      <Card className="border-emerald-200 bg-emerald-600 shadow-sm">
         <CardHeader className="pb-3 border-b border-emerald-100/80">
           <CardTitle className="text-sm sm:text-base flex items-center justify-between">
             <div className="flex items-center gap-2 text-emerald-950 font-black">
               <QrCode className="h-4 w-4 text-emerald-600" />
               <span>Katalog Online &amp; QR Meja (Self-Order In-App)</span>
             </div>
-            <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+            <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
               Gratis &amp; Cepat
             </span>
           </CardTitle>

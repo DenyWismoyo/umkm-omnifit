@@ -1,3 +1,34 @@
+export interface Outlet {
+  id: string;
+  name: string;
+  code: string;
+  address?: string;
+  phone?: string;
+  isDefault?: boolean;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface StockTransferItem {
+  productId: string;
+  productName: string;
+  qty: number;
+}
+
+export interface StockTransfer {
+  id: string;
+  fromOutletId: string;
+  fromOutletName: string;
+  toOutletId: string;
+  toOutletName: string;
+  items: StockTransferItem[];
+  notes?: string;
+  createdBy: string;
+  status: "completed";
+  createdAt: string;
+}
+
 export type BrandThemePreset =
   | "emerald"
   | "coffee"
@@ -243,6 +274,7 @@ export interface Product {
   costPrice: number; // Harga Beli / Modal
   sellingPrice: number; // Harga Jual
   stock: number;
+  outletStocks?: Record<string, number>;
   minStockAlert: number; // Batas minimal stok
   unit: string; // Pcs, Porsi, Botol, Kg, dll
   imageUrl?: string;
@@ -308,6 +340,8 @@ export interface Transaction {
   changeAmount: number; // Kembalian
   customerId?: string;
   customerName?: string;
+  outletId?: string;
+  outletName?: string;
   customerTierName?: string;
   memberDiscountAmount?: number;
   pointsEarned?: number;
@@ -435,6 +469,8 @@ export interface Cashier {
   name: string;
   pin: string; // 4-6 digit numeric PIN
   role: UserRole;
+  outletId?: string;
+  outletName?: string;
   isActive: boolean;
   notes?: string;
   createdAt?: string;
@@ -752,6 +788,8 @@ export interface CashierShift {
   id: string;
   cashierName: string;
   role: UserRole;
+  outletId?: string;
+  outletName?: string;
   status: "open" | "closed";
   openedAt: string;
   closedAt?: string;

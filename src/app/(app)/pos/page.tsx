@@ -79,6 +79,7 @@ import {
 import { CheckoutModal } from "@/components/pos/CheckoutModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { PrinterQuickModal } from "@/components/pos/PrinterQuickModal";
+import { PosCatalogHeader } from "@/components/pos/PosCatalogHeader";
 import { CustomerPickerModal } from "@/components/pos/CustomerPickerModal";
 import { IncomingOrdersModal } from "@/components/pos/IncomingOrdersModal";
 import {
@@ -207,7 +208,7 @@ export default function PosPage() {
         playOrderChime();
         const latest = pendingOrders[0];
         toast.info(
-          `🔔 Pesanan Masuk! ${latest?.tableNumber || "Meja Baru"} (${latest?.customerName})`,
+          `Pesanan Masuk: ${latest?.tableNumber || "Meja Baru"} (${latest?.customerName})`,
           {
             duration: 6000,
             action: {
@@ -234,7 +235,7 @@ export default function PosPage() {
 
     if (targetTable) {
       setActiveTableNumber(targetTable);
-      toast.info(`📍 Melayani ${targetTable} di kasir.`, { duration: 3000 });
+      toast.info(`Melayani ${targetTable} di kasir.`, { duration: 3000 });
       window.history.replaceState({}, "", "/pos");
     }
 
@@ -488,7 +489,7 @@ export default function PosPage() {
     }
 
     toast.success(
-      `✨ Pesanan ${order.tableNumber} (#${order.orderNumber}) berhasil dimuat ke kasir!`,
+      `Pesanan ${order.tableNumber} (#${order.orderNumber}) dimuat ke kasir.`,
       { duration: 4000 }
     );
   };
@@ -542,7 +543,7 @@ export default function PosPage() {
       try {
         const custPhone = customers.find((c) => c.id === trxData.customerId)?.phone;
         await addLoyaltyStamp(activeUid, trxData.customerId, trxData.customerName, 1, custPhone);
-        toast.success(`🎁 +1 Stempel Loyalty otomatis ditambahkan untuk ${trxData.customerName}!`, {
+        toast.success(`+1 Stempel Loyalty ditambahkan untuk ${trxData.customerName}.`, {
           duration: 3500,
         });
       } catch (err) {
@@ -580,7 +581,7 @@ export default function PosPage() {
         const names = lowStockAlerts
           .map((l) => `${l.materialName} (sisa ${l.remainingStock})`)
           .join(", ");
-        toast.warning(`⚠️ Bahan Menipis: ${names}`, { duration: 5000 });
+        toast.warning(`Bahan Menipis: ${names}`, { duration: 5000 });
       }
     } catch (err) {
       console.warn("Auto-deduction non-blocking error:", err);
@@ -605,10 +606,10 @@ export default function PosPage() {
             <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">
+            <h3 className="font-semibold text-slate-900 text-sm">
               Keranjang Kasir
             </h3>
-            <p className="text-[10px] sm:text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500 num-tabular">
               {totalCartQty} item dipilih
             </p>
           </div>
@@ -635,18 +636,18 @@ export default function PosPage() {
       {/* Active Table Chip (dari /tables atau QR Meja) */}
       {activeTableNumber && (
         <div className="pt-2 shrink-0">
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
             <Link
               href="/tables"
-              className="flex items-center gap-1.5 min-w-0 font-bold text-indigo-900 hover:underline"
+              className="flex items-center gap-1.5 min-w-0 font-semibold text-slate-800 hover:underline"
             >
-              <MapPin className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+              <MapPin className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
               <span className="truncate">Meja Aktif: {activeTableNumber}</span>
             </Link>
             <button
               type="button"
               onClick={() => setActiveTableNumber(null)}
-              className="text-indigo-400 hover:text-rose-600 p-0.5 cursor-pointer"
+              className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
               title="Lepas meja dari transaksi"
             >
               <X className="h-3.5 w-3.5" />
@@ -672,7 +673,7 @@ export default function PosPage() {
                   </span>
                   {selectedCustomerTier && (
                     <span
-                      className={`inline-flex items-center rounded-full border px-1.5 py-0.2 text-[9px] font-extrabold shrink-0 ${getTierBadgeClasses(
+                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold shrink-0 ${getTierBadgeClasses(
                         selectedCustomerTier.color
                       )}`}
                     >
@@ -686,17 +687,17 @@ export default function PosPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedCustomer(null)}
-                  className="text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                  className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
                   title="Lepas pelanggan"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[10px] text-emerald-800">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-800 num-tabular">
                 {customerConfig.enableLoyaltyPoints && (
-                  <span className="font-bold">
-                    ✨ {selectedCustomer.loyaltyPoints || 0} Poin
+                  <span className="font-semibold">
+                    {selectedCustomer.loyaltyPoints || 0} Poin
                   </span>
                 )}
                 {selectedCustomer.phone && (
@@ -705,7 +706,7 @@ export default function PosPage() {
               </div>
 
               {selectedCustomer.preferences && (
-                <p className="text-[10px] text-amber-900 bg-amber-50/90 border border-amber-200/80 rounded-lg px-2 py-1 leading-snug">
+                <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 leading-snug">
                   <strong>{customerConfig.preferenceLabel}:</strong> {selectedCustomer.preferences}
                 </p>
               )}
@@ -728,7 +729,7 @@ export default function PosPage() {
                     : "Pelanggan Umum"}
                 </span>
               </span>
-              <span className="text-[10.5px] font-bold text-emerald-700 shrink-0">
+              <span className="text-[11px] font-bold text-emerald-700 shrink-0">
                 + Pilih / Daftar
               </span>
             </button>
@@ -768,14 +769,14 @@ export default function PosPage() {
                       ) : null}
                     </h4>
                     {item.modifiers && item.modifiers.length > 0 && (
-                      <p className="text-[10px] text-slate-500 truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         + {item.modifiers.map((m) => m.name).join(", ")}
                       </p>
                     )}
-                    <p className="text-[10px] sm:text-[11px] font-semibold text-emerald-700">
+                    <p className="text-xs font-medium text-emerald-700 num-tabular">
                       {formatRupiah(unitDisplayPrice)}
                       {unitDisplayPrice < item.product.sellingPrice && !item.variantName ? (
-                        <span className="ml-1 rounded bg-blue-100 px-1 text-[9px] font-bold text-blue-700">
+                        <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
                           Grosir
                         </span>
                       ) : null}
@@ -784,35 +785,38 @@ export default function PosPage() {
 
                   <button
                     onClick={() => removeFromCart(itemKey)}
-                    className="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                    className="text-slate-400 hover:text-rose-600 transition-colors p-1.5"
+                    aria-label="Hapus item"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
-                {/* Quantity Controls & Subtotal */}
-                <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/50">
-                  <div className="flex items-center gap-1">
+                {/* Quantity Controls & Subtotal (Fitts's Law >= 36px) */}
+                <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-200/70">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => updateQuantity(itemKey, -1)}
-                      className="touch-press flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 active:scale-95 text-xs font-bold"
+                      aria-label="Kurangi jumlah"
+                      className="touch-press flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 active:scale-95"
                     >
-                      <Minus className="h-3 w-3" />
+                      <Minus className="h-4 w-4" />
                     </button>
-                    <span className="w-7 text-center text-xs font-bold text-slate-900">
+                    <span className="w-8 text-center text-sm font-semibold text-slate-900 num-tabular">
                       {item.quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => updateQuantity(itemKey, 1)}
-                      className="touch-press flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 active:scale-95 text-xs font-bold"
+                      aria-label="Tambah jumlah"
+                      className="touch-press flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 active:scale-95"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <span className="text-xs font-black text-slate-900">
+                  <span className="text-sm font-bold text-slate-900 num-tabular">
                     {formatRupiah(item.subtotal)}
                   </span>
                 </div>
@@ -931,24 +935,23 @@ export default function PosPage() {
             </div>
           )}
 
-          <div className="flex justify-between text-sm sm:text-base font-black text-slate-900 pt-1.5 border-t border-slate-200">
+          <div className="flex justify-between items-baseline text-sm sm:text-base font-bold text-slate-900 pt-2 border-t border-dashed border-slate-300 num-tabular">
             <span>Total Bayar</span>
-            <span className="text-emerald-700 text-base sm:text-lg">
+            <span className="text-emerald-700 text-lg sm:text-xl font-bold">
               {formatRupiah(totalAmount)}
             </span>
           </div>
         </div>
 
-        {/* Pay Button */}
+        {/* Pay Button — Square/Moka Oversized Tactile CTA */}
         <Button
           type="button"
           variant="default"
           disabled={cart.length === 0}
           onClick={openCheckoutWithShiftGuard}
-          className="touch-press w-full h-11 sm:h-12 rounded-xl text-xs sm:text-sm font-extrabold shadow-md bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2"
+          className="touch-press w-full h-12 sm:h-13 rounded-lg text-sm sm:text-base font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-2 num-tabular"
         >
-          <Sparkles className="h-4 w-4" />
-          <span>Bayar Sekarang ({formatRupiah(totalAmount)})</span>
+          <span>Bayar {formatRupiah(totalAmount)}</span>
         </Button>
       </div>
     </div>
@@ -959,193 +962,27 @@ export default function PosPage() {
       <div className="flex flex-col md:flex-row gap-3 sm:gap-4 lg:gap-5 md:h-[calc(100dvh-6.25rem)] pb-28 md:pb-0">
         {/* LEFT COLUMN: Product Catalog & Fast Search */}
         <div className="flex-1 flex flex-col min-w-0 borderless-card p-3 sm:p-4 overflow-hidden">
-          {/* Header Controls — 2-Baris Rapi & Jelas di HP & Tablet */}
-          <div className="space-y-2 pb-2.5 border-b border-slate-100 shrink-0">
-            {/* Row 1: Full-width Search / Barcode + Quick Add Product */}
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 min-w-0">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={handleSearchKeyDown}
-                  placeholder="Cari menu, produk, atau scan barcode..."
-                  className="pl-9 pr-8 h-10 bg-slate-50/90 border-slate-200/80 focus:bg-white text-xs sm:text-[13px] rounded-xl"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="Hapus pencarian"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <Link href="/products" className="shrink-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="touch-press h-10 px-3 gap-1.5 rounded-xl text-xs font-bold border-slate-200 bg-white hover:bg-slate-50"
-                  title="Kelola / Tambah Produk"
-                >
-                  <Plus className="h-4 w-4 text-emerald-600" />
-                  <span className="hidden sm:inline">Produk</span>
-                </Button>
-              </Link>
-            </div>
-
-            {/* Row 2: Action Pill Strip Horizontal (Semua Tombol Punya Label Jelas di HP & Tablet) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {/* Bluetooth Thermal Printer Always-Ready Trigger */}
-              <button
-                type="button"
-                onClick={() => setIsPrinterModalOpen(true)}
-                className={`touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 transition-colors cursor-pointer ${
-                  btPrinterState.status === "connected" || btPrinterState.status === "printing"
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                    : btPrinterState.lastKnownName
-                    ? "border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100"
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
-                title="Atur & Sambungkan Printer Struk Bluetooth"
-              >
-                <span className="relative flex items-center">
-                  <Bluetooth className="h-3.5 w-3.5" />
-                  <span
-                    className={`absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full ring-2 ring-white ${
-                      btPrinterState.status === "connected" || btPrinterState.status === "printing"
-                        ? "bg-emerald-500 animate-pulse"
-                        : btPrinterState.lastKnownName
-                        ? "bg-amber-400"
-                        : "bg-slate-300"
-                    }`}
-                  />
-                </span>
-                <span className="max-w-[88px] truncate">
-                  {btPrinterState.status === "connected"
-                    ? btPrinterState.deviceName || "BT Siap"
-                    : btPrinterState.lastKnownName
-                    ? "BT Siaga"
-                    : "Printer"}
-                </span>
-              </button>
-
-              {/* Laci Shift Kasir Button */}
-              <button
-                type="button"
-                onClick={() => setIsCashDrawerOpen(true)}
-                className={`touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 transition-colors cursor-pointer ${
-                  activeShift
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                    : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                }`}
-                title="Buka / Tutup Laci Shift Kasir"
-              >
-                <Wallet className="h-3.5 w-3.5" />
-                <span>{activeShift ? "Shift Aktif" : "Buka Shift"}</span>
-              </button>
-
-              {/* Open Bill / Split Bill Button */}
-              <button
-                type="button"
-                onClick={() => setIsOpenBillsModalOpen(true)}
-                className="touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[11px] font-bold shrink-0 transition-colors cursor-pointer"
-                title="Simpan Pesanan (Open Bill) & Split Bill"
-              >
-                <ClipboardList className="h-3.5 w-3.5 text-indigo-600" />
-                <span>Open Bill</span>
-                {openBills.length > 0 && (
-                  <span className="bg-indigo-600 text-white text-[9.5px] px-1.5 py-0.2 rounded-full font-black">
-                    {openBills.length}
-                  </span>
-                )}
-              </button>
-
-              {/* Meja & QR Menu Shortcut (FnB / Coffee Shop / Universal) */}
-              {(activeIndustry === "fnb" ||
-                activeIndustry === "coffeeshop" ||
-                activeIndustry === "universal") && (
-                <Link
-                  href="/tables"
-                  className="touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 text-[11px] font-bold shrink-0 transition-colors cursor-pointer"
-                  title="Buka Manajemen Meja, Denah & Cetak QR Menu"
-                >
-                  <QrCode className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Meja &amp; QR</span>
-                </Link>
-              )}
-
-              {/* Live Order Radar Button */}
-              <button
-                type="button"
-                onClick={() => setIsOrdersModalOpen(true)}
-                className={`touch-press inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-[11px] font-bold shrink-0 transition-all cursor-pointer ${
-                  incomingOrders.some((o) => o.status === "PENDING")
-                    ? "border-emerald-600 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm animate-pulse"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <BellRing className="h-3.5 w-3.5" />
-                <span>Pesanan</span>
-                {incomingOrders.filter((o) => o.status === "PENDING").length > 0 && (
-                  <span className="bg-rose-500 text-white text-[9.5px] px-1.5 py-0.2 rounded-full font-black">
-                    {incomingOrders.filter((o) => o.status === "PENDING").length}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Category Filter Pills (Mobile Swipeable) */}
-            <div className="pill-nav">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory("all")}
-                className={`pill-nav-item touch-press ${
-                  selectedCategory === "all"
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                Semua ({products.length})
-              </button>
-              {categories.map((cat) => {
-                const count = products.filter((p) => p.categoryId === cat.id).length;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={`pill-nav-item touch-press ${
-                      selectedCategory === cat.id
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}
-                  >
-                    {cat.name} ({count})
-                  </button>
-                );
-              })}
-
-              {/* Quick Filter: Sembunyikan Habis */}
-              <button
-                type="button"
-                onClick={() => setHideOutOfStock(!hideOutOfStock)}
-                className={`pill-nav-item touch-press transition-all shrink-0 ${
-                  hideOutOfStock
-                    ? "bg-amber-600 text-white shadow-xs font-bold"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {hideOutOfStock ? "✓ Sembunyikan Habis" : "Filter Habis"}
-              </button>
-            </div>
-          </div>
+          <PosCatalogHeader
+            searchInputRef={searchInputRef}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            onSearchKeyDown={handleSearchKeyDown}
+            btPrinterState={btPrinterState}
+            onOpenPrinter={() => setIsPrinterModalOpen(true)}
+            activeShift={activeShift}
+            onOpenShiftDrawer={() => setIsCashDrawerOpen(true)}
+            openBills={openBills}
+            onOpenBills={() => setIsOpenBillsModalOpen(true)}
+            activeIndustry={activeIndustry}
+            incomingOrders={incomingOrders}
+            onOpenOrders={() => setIsOrdersModalOpen(true)}
+            products={products}
+            categories={categories}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            hideOutOfStock={hideOutOfStock}
+            setHideOutOfStock={setHideOutOfStock}
+          />
 
           {/* Product Grid */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-3 pr-0.5 no-scrollbar">
@@ -1266,32 +1103,32 @@ export default function PosPage() {
                             </div>
                           )}
                           {isOutOfStock && (
-                            <span className="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[7px] font-black px-1 rounded-sm shadow-xs">
-                              HABIS
+                            <span className="absolute -bottom-1 -right-1 bg-rose-600 text-white text-[11px] font-semibold px-1.5 py-0.2 rounded">
+                              Habis
                             </span>
                           )}
                         </div>
 
-                        <div className="flex-1 min-w-0 space-y-0.5">
-                          <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 line-clamp-2 leading-snug">
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <h4 className="text-sm font-semibold text-slate-900 line-clamp-2 leading-snug">
                             {product.name}
                           </h4>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             {!isAvailable || product.stock <= 0 ? (
-                              <span className="text-[9.5px] font-bold text-rose-600">
+                              <span className="text-[11px] font-semibold text-rose-600">
                                 {!isAvailable ? "Habis" : "Stok 0"}
                               </span>
                             ) : isLowStock ? (
-                              <span className="text-[9.5px] font-bold text-amber-700">
+                              <span className="text-[11px] font-semibold text-amber-700 num-tabular">
                                 Sisa {product.stock}
                               </span>
                             ) : (
-                              <span className="text-[9.5px] font-medium text-slate-400">
+                              <span className="text-[11px] font-medium text-slate-500 num-tabular">
                                 Stok {product.stock}
                               </span>
                             )}
                             {hasOptions && (
-                              <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 px-1 rounded">
+                              <span className="text-[11px] font-medium text-slate-700 bg-slate-100 border border-slate-200 px-1.5 rounded">
                                 Varian
                               </span>
                             )}
@@ -1299,16 +1136,16 @@ export default function PosPage() {
                         </div>
                       </div>
 
-                      {/* Price & Inline Quick Stepper */}
-                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100/90">
-                        <span className="text-xs sm:text-[13px] font-black text-emerald-800 truncate">
+                      {/* Price & Inline Quick Stepper (Tactile 36px touch target) */}
+                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                        <span className="text-sm font-bold text-slate-900 truncate num-tabular">
                           {formatRupiah(product.sellingPrice)}
                         </span>
 
                         {simpleCartItem ? (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white p-0.5 shadow-xs shrink-0"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white p-0.5 shrink-0"
                           >
                             <button
                               type="button"
@@ -1319,11 +1156,11 @@ export default function PosPage() {
                                 )
                               }
                               aria-label="Kurangi jumlah"
-                              className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-emerald-700 active:scale-90 transition-all cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-emerald-700 active:scale-95 transition-colors cursor-pointer"
                             >
-                              <Minus className="h-3 w-3" />
+                              <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="min-w-[18px] text-center text-[11px] font-black">
+                            <span className="min-w-[20px] text-center text-xs font-bold num-tabular">
                               {simpleCartItem.quantity}
                             </span>
                             <button
@@ -1333,13 +1170,13 @@ export default function PosPage() {
                                 if (posConfig.soundFeedbackEnabled) playPosBeep("add");
                               }}
                               aria-label="Tambah jumlah"
-                              className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-emerald-700 active:scale-90 transition-all cursor-pointer"
+                              className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-emerald-700 active:scale-95 transition-colors cursor-pointer"
                             >
-                              <Plus className="h-3 w-3" />
+                              <Plus className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         ) : totalProductQtyInCart > 0 ? (
-                          <span className="flex h-6 min-w-[24px] px-1.5 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-black text-white shadow-xs shrink-0">
+                          <span className="flex h-7 min-w-[28px] px-2 items-center justify-center rounded-md bg-emerald-600 text-xs font-bold text-white num-tabular shrink-0">
                             {totalProductQtyInCart}
                           </span>
                         ) : null}
@@ -1363,36 +1200,35 @@ export default function PosPage() {
        * ======================================================== */}
       {cart.length > 0 && (
         <div className="md:hidden fixed bottom-[calc(4.35rem+env(safe-area-inset-bottom))] left-0 right-0 z-[35] px-3 max-w-md mx-auto pointer-events-auto">
-          <div className="rounded-2xl bg-slate-950/95 text-white p-2.5 pl-3 shadow-2xl flex items-center justify-between gap-2 border border-slate-800/90 backdrop-blur-md">
+          <div className="rounded-xl bg-slate-900 text-white p-2.5 pl-3 shadow-lg flex items-center justify-between gap-2 border border-slate-800">
             <div
               onClick={() => setMobileCartSheetOpen(true)}
               className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0"
             >
               <div className="relative shrink-0">
-                <div className="h-9 w-9 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black">
+                <div className="h-10 w-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
                   <ShoppingCart className="h-4 w-4" />
                 </div>
-                <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white">
+                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] px-1 items-center justify-center rounded-full bg-rose-600 text-[11px] font-bold text-white num-tabular">
                   {totalCartQty}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] text-slate-400 font-medium block truncate">
-                  {selectedCustomer ? selectedCustomer.name : `${totalCartQty} item`} • Ketuk rincian
+                <span className="text-[11px] text-slate-300 font-medium block truncate">
+                  {selectedCustomer ? selectedCustomer.name : `${totalCartQty} item`} • Rincian
                 </span>
-                <span className="text-sm font-black text-white">
+                <span className="text-base font-bold text-white num-tabular">
                   {formatRupiah(totalAmount)}
                 </span>
               </div>
             </div>
 
             <Button
-              size="sm"
+              size="default"
               onClick={openCheckoutWithShiftGuard}
-              className="touch-press bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs h-9 px-3.5 rounded-xl shadow-xs shrink-0"
+              className="touch-press bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm h-10 px-4 rounded-lg shrink-0"
             >
               <span>Bayar</span>
-              <Sparkles className="h-3.5 w-3.5 ml-1" />
             </Button>
           </div>
         </div>

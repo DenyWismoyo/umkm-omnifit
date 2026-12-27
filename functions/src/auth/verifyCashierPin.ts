@@ -148,13 +148,14 @@ export const verifyCashierPin = onCall<VerifyPinRequest>(async (request) => {
     const cashierData = matchedDoc.data();
     const effectiveRole =
       cashierData.role === "supervisor" ? "supervisor" : "cashier";
+    const assignedOutletId = String(cashierData.outletId || "default");
 
     // Update last active
     await matchedDoc.ref.update({
       lastActiveAt: new Date(nowMs).toISOString(),
     });
 
-    // 3. Terbitkan Firebase Custom Token yang terikat ketat ke tenantOwnerUid & cashierId
+    // 3. Terbitkan Firebase Custom Token yang terikat ketat ke tenantOwnerUid, cashierId & outletId
     const rawSessionUid = `cashier_${ownerUid.slice(0, 20)}_${matchedDoc.id}`;
     const cashierSessionUid = rawSessionUid.slice(0, 128);
 
@@ -163,6 +164,7 @@ export const verifyCashierPin = onCall<VerifyPinRequest>(async (request) => {
       role: effectiveRole,
       tenantOwnerUid: ownerUid,
       cashierId: matchedDoc.id,
+      outletId: assignedOutletId,
       storeCode: cleanCode,
     });
 
@@ -175,6 +177,7 @@ export const verifyCashierPin = onCall<VerifyPinRequest>(async (request) => {
         id: matchedDoc.id,
         name: cashierData.name,
         role: effectiveRole,
+        outletId: assignedOutletId,
         isActive: cashierData.isActive,
       },
     };

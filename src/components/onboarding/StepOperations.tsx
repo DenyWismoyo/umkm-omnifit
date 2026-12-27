@@ -82,7 +82,7 @@ export function StepOperations({
   const preset = INDUSTRY_ONBOARDING_PRESETS[industry] || INDUSTRY_ONBOARDING_PRESETS.universal;
 
   return (
-    <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200">
+    <div className="bg-white rounded-xl p-5 sm:p-7 shadow-sm border border-slate-200/80 space-y-5 animate-in fade-in duration-200">
       {/* Header */}
       <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
         <div className="h-9 w-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
@@ -133,7 +133,7 @@ export function StepOperations({
                   >
                     {opt.title}
                   </span>
-                  <span className="text-[10.5px] text-slate-500">{opt.desc}</span>
+                  <span className="text-[11px] text-slate-500">{opt.desc}</span>
                 </button>
               );
             })}
@@ -182,7 +182,7 @@ export function StepOperations({
                   >
                     {tp.label}
                   </span>
-                  <span className="text-[10px] text-slate-500">{tp.sub}</span>
+                  <span className="text-[11px] text-slate-500">{tp.sub}</span>
                 </button>
               );
             })}
@@ -257,7 +257,7 @@ export function StepOperations({
                 <FolderKanban className="h-3.5 w-3.5 text-emerald-600" />
                 <span>Kategori Khusus {meta.shortName}</span>
               </div>
-              <p className="text-[10.5px] text-slate-500 leading-snug">
+              <p className="text-[11px] text-slate-500 leading-snug">
                 Otomatis buat: {preset.categories.map((c) => c.name).join(", ")}.
               </p>
             </div>
@@ -275,7 +275,7 @@ export function StepOperations({
                 <PackagePlus className="h-3.5 w-3.5 text-emerald-600" />
                 <span>{preset.sampleProducts.length} Contoh Produk Starter</span>
               </div>
-              <p className="text-[10.5px] text-slate-500 leading-snug">
+              <p className="text-[11px] text-slate-500 leading-snug">
                 Isi contoh produk agar langsung bisa tes transaksi POS (bisa edit/hapus kapan saja).
               </p>
             </div>
@@ -304,7 +304,7 @@ export function StepOperations({
               <Landmark className="h-3.5 w-3.5 text-slate-500" />
               <span>Info Rekening Transfer Toko (Opsional — bisa diisi nanti di Pengaturan)</span>
             </span>
-            <span className="text-[10.5px] text-emerald-700 font-semibold group-open:hidden">
+            <span className="text-[11px] text-emerald-700 font-semibold group-open:hidden">
               + Isi Sekarang
             </span>
           </summary>

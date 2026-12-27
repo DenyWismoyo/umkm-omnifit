@@ -272,7 +272,7 @@ export function OpenBillsModal({
                               <span className="font-extrabold text-xs text-slate-900">
                                 {bill.label}
                               </span>
-                              <Badge variant="outline" className="text-[9px] font-mono">
+                              <Badge variant="outline" className="text-[11px] font-mono">
                                 {bill.billNumber}
                               </Badge>
                             </div>

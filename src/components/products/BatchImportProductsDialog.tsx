@@ -222,7 +222,7 @@ export function BatchImportProductsDialog({
 
       setRows(extracted);
       setAiSummary(data.summary || `Berhasil membaca ${extracted.length} produk.`);
-      toast.success(`✨ ${extracted.length} produk berhasil dibaca! Silakan tinjau sebelum disimpan.`, {
+      toast.success(`${extracted.length} produk berhasil dibaca! Silakan tinjau sebelum disimpan.`, {
         id: "ai-extract-products",
       });
     } catch (err: unknown) {
@@ -320,7 +320,7 @@ export function BatchImportProductsDialog({
       });
 
       const savedCount = await createProductsBatch(activeUid, payload);
-      toast.success(`✅ ${savedCount} produk berhasil ditambahkan ke katalog!`, {
+      toast.success(`${savedCount} produk berhasil ditambahkan ke katalog!`, {
         id: "ai-save-batch",
       });
 
@@ -341,7 +341,7 @@ export function BatchImportProductsDialog({
       onOpenChange={handleClose}
       size="full"
       testId="batch-import-products-modal"
-      headerClassName="bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50"
+      headerClassName="bg-emerald-600 via-white to-teal-50/50"
       icon={
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
           <Sparkles className="h-4 w-4" />
@@ -352,7 +352,7 @@ export function BatchImportProductsDialog({
       badge={
         <Badge
           variant="outline"
-          className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10.5px] font-semibold"
+          className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-semibold"
         >
           Gemini 3.5 Flash Lite
         </Badge>
@@ -449,7 +449,7 @@ export function BatchImportProductsDialog({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-900">
-                      🧾 Nota Kulakan / Harga Supplier
+                      Nota Kulakan / Harga Supplier
                     </span>
                     {docMode === "supplier" && (
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -657,7 +657,7 @@ export function BatchImportProductsDialog({
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold text-emerald-900">
-                    ✨ {aiSummary}
+                    {aiSummary}
                   </p>
                   <p className="text-[11px] text-emerald-700">
                     Periksa nama, kategori, harga modal, harga jual, dan stok. Anda bisa edit langsung sebelum disimpan.
@@ -907,7 +907,7 @@ export function BatchImportProductsDialog({
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <span className="text-[10px] font-semibold text-slate-500">
+                          <span className="text-[11px] font-semibold text-slate-500">
                             Harga Modal
                           </span>
                           <Input
@@ -925,7 +925,7 @@ export function BatchImportProductsDialog({
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] font-semibold text-slate-500">
+                          <span className="text-[11px] font-semibold text-slate-500">
                             Harga Jual
                           </span>
                           <Input
@@ -946,7 +946,7 @@ export function BatchImportProductsDialog({
 
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <span className="text-[10px] font-semibold text-slate-500">
+                          <span className="text-[11px] font-semibold text-slate-500">
                             Kategori
                           </span>
                           <select
@@ -965,7 +965,7 @@ export function BatchImportProductsDialog({
                           </select>
                         </div>
                         <div>
-                          <span className="text-[10px] font-semibold text-slate-500">Stok</span>
+                          <span className="text-[11px] font-semibold text-slate-500">Stok</span>
                           <Input
                             type="number"
                             min={0}
@@ -981,7 +981,7 @@ export function BatchImportProductsDialog({
                           />
                         </div>
                         <div>
-                          <span className="text-[10px] font-semibold text-slate-500">
+                          <span className="text-[11px] font-semibold text-slate-500">
                             Satuan
                           </span>
                           <Input

@@ -129,7 +129,7 @@ export function IncomingOrdersModal({
       customHeader={
         <div>
           {/* Modal Header */}
-          <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-4 sm:p-5 pr-12 text-white flex items-center justify-between">
+          <div className="bg-slate-900 p-4 sm:p-5 pr-12 text-white flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 font-black shrink-0 shadow-md">
                 <BellRing className="h-4 w-4" />
@@ -140,7 +140,7 @@ export function IncomingOrdersModal({
                     Radar Pesanan Meja (Self-Order)
                   </DialogTitle>
                   {pendingCount > 0 && (
-                    <span className="bg-rose-500 text-white font-black text-[10px] px-2 py-0.5 rounded-full animate-pulse">
+                    <span className="bg-rose-500 text-white font-black text-[11px] px-2 py-0.5 rounded-full animate-pulse">
                       {pendingCount} Baru
                     </span>
                   )}
@@ -222,7 +222,7 @@ export function IncomingOrdersModal({
 
                     <div className="flex items-center gap-1.5 self-start sm:self-auto">
                       <span
-                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                           isPending
                             ? "bg-amber-100 text-amber-900 border-amber-300"
                             : isCooking
@@ -237,11 +237,11 @@ export function IncomingOrdersModal({
                         {isPending && "⏳ Menunggu Kasir"}
                         {isCooking && "🍳 Sedang Dimasak"}
                         {isReady && "🍽️ Di Meja (Belum Lunas)"}
-                        {isCompleted && "✅ Lunas / Selesai"}
-                        {order.status === "CANCELLED" && "❌ Dibatalkan"}
+                        {isCompleted && "Lunas / Selesai"}
+                        {order.status === "CANCELLED" && "Dibatalkan"}
                       </span>
 
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-slate-400">
                         {new Date(order.createdAt).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -259,7 +259,7 @@ export function IncomingOrdersModal({
                             {it.quantity}x {it.productName}
                           </span>
                           {it.notes && (
-                            <span className="text-[10px] text-amber-800 block italic">
+                            <span className="text-[11px] text-amber-800 block italic">
                               ↳ {it.notes}
                             </span>
                           )}

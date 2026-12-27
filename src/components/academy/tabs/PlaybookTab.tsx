@@ -68,10 +68,10 @@ export function PlaybookTab({
           >
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-100">
+                <span className="text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-md border border-emerald-100">
                   {art.categoryLabel}
                 </span>
-                <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                <span className="text-[11px] text-slate-400 flex items-center gap-1">
                   <Clock className="h-3 w-3" />
                   {art.readTime}
                 </span>

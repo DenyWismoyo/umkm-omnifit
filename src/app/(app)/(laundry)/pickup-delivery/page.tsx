@@ -73,11 +73,11 @@ export default function PickupDeliveryPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "pending": return <span className="px-2 py-1 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full">Menunggu Kurir</span>;
-      case "picking_up": return <span className="px-2 py-1 bg-blue-100 text-blue-800 text-[10px] font-bold rounded-full">Sedang Dijemput</span>;
-      case "at_laundry": return <span className="px-2 py-1 bg-purple-100 text-purple-800 text-[10px] font-bold rounded-full">Di Laundry</span>;
-      case "delivering": return <span className="px-2 py-1 bg-indigo-100 text-indigo-800 text-[10px] font-bold rounded-full">Sedang Diantar</span>;
-      case "completed": return <span className="px-2 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full">Selesai</span>;
+      case "pending": return <span className="px-2 py-1 bg-amber-100 text-amber-800 text-[11px] font-bold rounded-full">Menunggu Kurir</span>;
+      case "picking_up": return <span className="px-2 py-1 bg-blue-100 text-blue-800 text-[11px] font-bold rounded-full">Sedang Dijemput</span>;
+      case "at_laundry": return <span className="px-2 py-1 bg-slate-100 text-slate-800 text-[11px] font-bold rounded-full">Di Laundry</span>;
+      case "delivering": return <span className="px-2 py-1 bg-slate-100 text-slate-800 text-[11px] font-bold rounded-full">Sedang Diantar</span>;
+      case "completed": return <span className="px-2 py-1 bg-emerald-100 text-emerald-800 text-[11px] font-bold rounded-full">Selesai</span>;
       default: return null;
     }
   };
@@ -107,7 +107,7 @@ export default function PickupDeliveryPage() {
                 <div key={i} className="h-48 bg-slate-100 animate-pulse rounded-2xl"></div>
               ))
             ) : deliveries.length === 0 ? (
-              <div className="col-span-full py-16 text-center border-2 border-dashed border-slate-200 rounded-3xl">
+              <div className="col-span-full py-16 text-center border-2 border-dashed border-slate-200 rounded-xl">
                 <Truck className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <h3 className="font-bold text-slate-700">Belum Ada Jadwal</h3>
                 <p className="text-sm text-slate-500 mb-4">Mulai dengan membuat jadwal penjemputan pelanggan.</p>
@@ -135,26 +135,26 @@ export default function PickupDeliveryPage() {
                   </div>
 
                   <div className="mt-auto pt-3 border-t border-slate-100 flex justify-between items-center">
-                    <div className="text-[10px] text-slate-500 font-medium">
+                    <div className="text-[11px] text-slate-500 font-medium">
                       Kurir: <span className="font-bold text-slate-700">{d.driverName}</span>
                     </div>
                     {d.status === "pending" && (
-                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "picking_up")} className="h-7 text-[10px] bg-sky-600 hover:bg-sky-700 text-white rounded-lg px-3">
+                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "picking_up")} className="h-7 text-[11px] bg-sky-600 hover:bg-sky-700 text-white rounded-lg px-3">
                         Mulai Jemput
                       </Button>
                     )}
                     {d.status === "picking_up" && (
-                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "at_laundry")} className="h-7 text-[10px] bg-purple-600 hover:bg-purple-700 text-white rounded-lg px-3">
+                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "at_laundry")} className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3">
                         Tiba di Laundry
                       </Button>
                     )}
                     {d.status === "at_laundry" && (
-                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "delivering")} className="h-7 text-[10px] bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3">
+                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "delivering")} className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3">
                         Antar Kembali
                       </Button>
                     )}
                     {d.status === "delivering" && (
-                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "completed")} className="h-7 text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3">
+                      <Button size="sm" onClick={() => updatePickupDeliveryStatus(activeUid!, d.id, "completed")} className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3">
                         <CheckCircle2 className="w-3 h-3 mr-1" /> Selesai
                       </Button>
                     )}

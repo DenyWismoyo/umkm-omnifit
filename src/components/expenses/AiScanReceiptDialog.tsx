@@ -84,7 +84,7 @@ export function AiScanReceiptDialog({
       setPaymentMethod(exp.paymentMethod || "cash");
       setDetectedItems(exp.items || []);
       setScanned(true);
-      toast.success("✨ Nota belanja berhasil dibaca! Periksa lalu simpan.", { id: "ai-scan-exp" });
+      toast.success("Nota belanja berhasil dibaca! Periksa lalu simpan.", { id: "ai-scan-exp" });
     } catch (err: any) {
       toast.error(err?.message || "Gagal memindai nota.", { id: "ai-scan-exp" });
     } finally {
@@ -109,7 +109,7 @@ export function AiScanReceiptDialog({
         date: new Date(`${date}T12:00:00`).toISOString(),
         paymentMethod,
       });
-      toast.success("✅ Pengeluaran dari nota AI berhasil dicatat!");
+      toast.success("Pengeluaran dari nota AI berhasil dicatat!");
       reset();
       onOpenChange(false);
       await onSaved();
@@ -201,7 +201,7 @@ export function AiScanReceiptDialog({
           <form id="ai-scan-expense-form" onSubmit={handleSave} className="space-y-3.5">
             <div className="flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs">
               <span className="font-bold text-emerald-900">
-                ✨ Nota berhasil diekstrak ({detectedItems.length} baris item terdeteksi)
+                Nota berhasil diekstrak ({detectedItems.length} baris item terdeteksi)
               </span>
               <button
                 type="button"
@@ -263,7 +263,7 @@ export function AiScanReceiptDialog({
 
             {detectedItems.length > 0 && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-1 max-h-28 overflow-y-auto">
-                <p className="text-[10px] font-bold uppercase text-slate-400">
+                <p className="text-[11px] font-bold uppercase text-slate-400">
                   Rincian Barang Terbaca
                 </p>
                 {detectedItems.map((it, idx) => (
@@ -271,7 +271,7 @@ export function AiScanReceiptDialog({
                     <span className="truncate pr-2">
                       {it.name} (x{it.qty})
                     </span>
-                    <Badge variant="outline" className="text-[10px] shrink-0">
+                    <Badge variant="outline" className="text-[11px] shrink-0">
                       Rp {it.totalPrice.toLocaleString("id-ID")}
                     </Badge>
                   </div>

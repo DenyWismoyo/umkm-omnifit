@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RotateCcw, ShoppingBag } from "lucide-react";
+import { reportClientError } from "@/lib/telemetry";
 
 export default function AppSegmentError({
   error,
@@ -14,11 +15,12 @@ export default function AppSegmentError({
 }) {
   useEffect(() => {
     console.error("[AppSegmentError]", error);
+    reportClientError(error, "app-error");
   }, [error]);
 
   return (
     <div className="min-h-[70dvh] flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-lg space-y-4">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 text-center shadow-lg space-y-4">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
           <AlertTriangle className="h-7 w-7" />
         </div>

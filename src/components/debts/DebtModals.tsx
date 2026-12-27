@@ -155,7 +155,7 @@ export function AddCustomerModal({
       <div className="space-y-1">
         <label className="text-xs font-semibold text-slate-700">Nama Pelanggan *</label>
         <Input {...register("name")} placeholder="Contoh: Budi Santoso" className="h-10 text-sm" />
-        {errors.name && <p className="text-[10px] text-rose-500">{errors.name.message}</p>}
+        {errors.name && <p className="text-[11px] text-rose-500">{errors.name.message}</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -346,7 +346,7 @@ export function SettleDebtModal({ isOpen, onClose, customer, onSave }: SettleDeb
           onChange={(v) => setValue("amount", v, { shouldValidate: true })}
           placeholder="Rp 0"
         />
-        {errors.amount && <p className="text-[10px] text-rose-500">{errors.amount.message}</p>}
+        {errors.amount && <p className="text-[11px] text-rose-500">{errors.amount.message}</p>}
       </div>
       <div className="space-y-1">
         <label className="text-xs font-semibold">Metode Pembayaran</label>

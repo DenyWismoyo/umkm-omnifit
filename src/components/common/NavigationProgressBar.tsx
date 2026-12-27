@@ -88,7 +88,7 @@ function NavigationProgressBarInner() {
       className="fixed top-0 left-0 right-0 z-[100] h-[2.5px] pointer-events-none bg-transparent"
     >
       <div
-        className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 shadow-[0_0_8px_rgba(16,185,129,0.6)] transition-all duration-200 ease-out"
+        className="h-full bg-emerald-600 shadow-[0_0_8px_rgba(16,185,129,0.6)] transition-all duration-200 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>

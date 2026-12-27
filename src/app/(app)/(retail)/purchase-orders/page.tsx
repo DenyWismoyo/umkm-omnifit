@@ -145,7 +145,7 @@ export default function PurchaseOrdersPage() {
               <Button
                 type="button"
                 onClick={() => setIsCreateOpen(true)}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
               >
                 <Plus className="mr-2 h-4 w-4" /> Buat PO Baru
               </Button>
@@ -160,7 +160,7 @@ export default function PurchaseOrdersPage() {
                 placeholder="Cari nomor PO atau nama supplier..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9.5 pr-4 h-9 rounded-xl border border-slate-200 bg-slate-50/80 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-9.5 pr-4 h-9 rounded-xl border border-slate-200 bg-slate-50/80 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -248,7 +248,7 @@ export default function PurchaseOrdersPage() {
                   ))}
                   <div className="flex justify-between items-center text-sm font-black text-slate-900 pt-2 border-t border-slate-100">
                     <span>Total Estimasi PO:</span>
-                    <span className="text-indigo-700">
+                    <span className="text-slate-700">
                       {formatRupiah(poItems.reduce((a, b) => a + b.totalCost, 0))}
                     </span>
                   </div>
@@ -257,7 +257,7 @@ export default function PurchaseOrdersPage() {
 
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>Batal</Button>
-                <Button type="submit" disabled={isSubmitting} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                <Button type="submit" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
                   {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Simpan Purchase Order
                 </Button>

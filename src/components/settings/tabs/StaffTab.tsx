@@ -142,7 +142,7 @@ export function StaffTab({
       typeof window !== "undefined" ? `${window.location.origin}/login?tab=cashier` : "/login?tab=cashier";
     const activeList = cashiers.filter((c) => c.isActive !== false);
     const lines = [
-      `🏪 *Akses Login Kasir — ${shopProfile?.shopName || "POS UMKM"}*`,
+      `*Akses Login Kasir — ${shopProfile?.shopName || "POS UMKM"}*`,
       `🔗 Link: ${loginUrl}`,
       `🔑 Kode Toko: *${shopProfile?.storeCode || "-"}*`,
       "",
@@ -161,10 +161,10 @@ export function StaffTab({
   return (
     <div className="animate-in fade-in duration-200 space-y-5">
       {/* 1. PIN Keamanan Pemilik & Kontrol Anti-Kecurangan Kasir */}
-      <Card className="border-indigo-200/80 bg-gradient-to-br from-indigo-50/30 to-white">
-        <CardHeader className="pb-3 border-b border-indigo-100">
-          <CardTitle className="text-sm sm:text-base flex items-center gap-2 text-indigo-950">
-            <ShieldCheck className="h-4 w-4 text-indigo-600" />
+      <Card className="border-slate-200/80 bg-slate-50/30 to-white">
+        <CardHeader className="pb-3 border-b border-slate-100">
+          <CardTitle className="text-sm sm:text-base flex items-center gap-2 text-slate-950">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>PIN Pemilik &amp; Hak Akses Granular Kasir (Anti-Curang)</span>
           </CardTitle>
           <CardDescription className="text-xs">
@@ -173,13 +173,13 @@ export function StaffTab({
         </CardHeader>
         <CardContent className="pt-4 space-y-4 text-xs">
           {/* Owner PIN */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200/70 bg-white p-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5">
             <div className="space-y-0.5">
               <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
+                <KeyRound className="h-3.5 w-3.5 text-emerald-600" />
                 <span>PIN Keamanan Pemilik (Owner PIN)</span>
               </span>
-              <p className="text-[10.5px] text-slate-500">
+              <p className="text-[11px] text-slate-500">
                 4–6 digit angka untuk otorisasi Void transaksi dan kembali dari mode Kasir ke Owner.
               </p>
             </div>
@@ -238,7 +238,7 @@ export function StaffTab({
                   <span className="font-bold text-slate-900 block">
                     Izinkan Kasir Memberi Diskon Manual di Keranjang
                   </span>
-                  <span className="text-[10.5px] text-slate-500">
+                  <span className="text-[11px] text-slate-500">
                     Jika dimatikan, hanya promo/voucher resmi buatan Owner yang bisa digunakan kasir.
                   </span>
                 </div>
@@ -280,7 +280,7 @@ export function StaffTab({
                   <Lock className="h-3.5 w-3.5 text-amber-600" />
                   <span>Aktifkan Mode Blind Close Shift (Anti-Manipulasi Laci Kasir)</span>
                 </span>
-                <span className="text-[10.5px] text-amber-900/80 block mt-0.5">
+                <span className="text-[11px] text-amber-900/80 block mt-0.5">
                   Saat kasir menutup shift, sistem menyembunyikan nominal ekspektasi uang laci sehingga kasir wajib menghitung uang fisik secara jujur. Selisih tetap tercatat untuk audit Owner.
                 </span>
               </div>
@@ -315,7 +315,7 @@ export function StaffTab({
                 <span className="hidden sm:inline">Salin Panduan WA Staf</span>
                 <span className="sm:hidden">WA Staf</span>
               </Button>
-              <span className="text-[10.5px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+              <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
                 {cashiers.length} Akun
               </span>
             </div>
@@ -327,10 +327,10 @@ export function StaffTab({
 
         <CardContent className="space-y-5 pt-4 text-xs">
           {/* Kode Akses Toko */}
-          <div className="rounded-2xl border-2 border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 p-4 space-y-3 shadow-xs">
+          <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-600 p-4 space-y-3 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700 block">
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700 block">
                   KODE AKSES TOKO UNTUK LOGIN KASIR:
                 </span>
                 <div className="flex items-center gap-2 mt-1">
@@ -561,16 +561,16 @@ export function StaffTab({
                           <div className="flex items-center gap-1.5">
                             <p className="font-extrabold text-slate-900 text-xs">{c.name}</p>
                             {!isActive && (
-                              <span className="text-[9px] font-black uppercase bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] font-black uppercase bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">
                                 Nonaktif
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold uppercase">
+                            <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold uppercase">
                               {c.role === "supervisor" ? "Supervisor" : "Kasir"}
                             </span>
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-[11px] text-slate-400">
                               PIN:{" "}
                               <strong className="font-mono text-slate-700">
                                 {c.pin?.startsWith("scrypt$")

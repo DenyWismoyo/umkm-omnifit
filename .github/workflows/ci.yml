@@ -30,6 +30,9 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: Dead code & unused dependencies check (Knip)
+        run: npx --yes knip --no-progress --include files,dependencies,unlisted
+
       - name: Unit tests (Vitest)
         run: npm test
 
@@ -69,3 +72,27 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  security-audit:
+    name: SAST (Semgrep) & Vulnerability Scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy filesystem vulnerability scan
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          severity: "CRITICAL,HIGH"
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Run Semgrep OWASP & Next.js SAST
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/owasp-top-ten
+            p/nextjs
+        continue-on-error: true

@@ -541,7 +541,7 @@ function OnboardingContent() {
   }
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-slate-50 via-emerald-50/20 to-slate-50 flex flex-col items-center py-6 sm:py-10 px-3 sm:px-6">
+    <div className="min-h-dvh bg-slate-50 flex flex-col items-center py-6 sm:py-10 px-3 sm:px-6">
       <div className="w-full max-w-4xl space-y-5 sm:space-y-6">
         {/* Top Utility Bar (untuk guest / trial entry) */}
         {!completedSummary && (
@@ -574,12 +574,12 @@ function OnboardingContent() {
         {/* Header Branding */}
         {!completedSummary && (
           <div className="text-center space-y-2">
-            <div className="inline-flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/20">
+            <div className="inline-flex items-center justify-center h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-500/20">
               <Store className="h-6 w-6 sm:h-7 sm:w-7" />
             </div>
 
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 border border-amber-300 px-3 py-0.5 text-[10.5px] font-black text-amber-900">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/90 border border-amber-300 px-3 py-0.5 text-[11px] font-black text-amber-900">
                 <Crown className="h-3 w-3 text-amber-600" />
                 <span>
                   {isEditMode
@@ -687,7 +687,7 @@ function OnboardingContent() {
         {/* STEP 2: JENIS INDUSTRI */}
         {!completedSummary && currentStep === 2 && (
           <div className="space-y-4 animate-in fade-in duration-200">
-            <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
+            <div className="bg-white rounded-xl p-5 sm:p-7 shadow-sm border border-slate-200/80">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
                 <div>
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900">

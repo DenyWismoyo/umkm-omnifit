@@ -5,7 +5,7 @@ import { Store, ArrowLeft, ShoppingBag } from "lucide-react";
 export default function NotFound() {
   return (
     <div className="min-h-dvh flex items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-5">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-5">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
           <Store className="h-7 w-7" />
         </div>

@@ -209,7 +209,7 @@ export function AccountSecurityTab({ formData, setFormData }: AccountSecurityTab
           {/* Ringkasan Identitas & Link Google */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Identitas Utama Login
               </span>
               <p className="font-extrabold text-slate-900 text-sm">
@@ -219,13 +219,13 @@ export function AccountSecurityTab({ formData, setFormData }: AccountSecurityTab
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {hasPasswordProvider && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
                     <CheckCircle2 className="h-3 w-3" />
                     {isPhoneSynthetic ? "No. HP + Sandi" : "Email + Sandi"}
                   </span>
                 )}
                 {hasGoogleProvider && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-blue-100 text-blue-800 px-2 py-0.5 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-blue-100 text-blue-800 px-2 py-0.5 text-[11px] font-bold">
                     <CheckCircle2 className="h-3 w-3" />
                     Google Tertaut
                   </span>
@@ -291,7 +291,7 @@ export function AccountSecurityTab({ formData, setFormData }: AccountSecurityTab
         <Card className="border-slate-200">
           <CardHeader className="pb-3 border-b border-slate-100">
             <CardTitle className="text-sm sm:text-base flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-indigo-600" />
+              <KeyRound className="h-4 w-4 text-emerald-600" />
               <span>Ganti Kata Sandi Akun</span>
             </CardTitle>
             <CardDescription className="text-xs">
@@ -337,7 +337,7 @@ export function AccountSecurityTab({ formData, setFormData }: AccountSecurityTab
               type="button"
               disabled={isUpdatingPassword}
               onClick={handleChangePassword}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs gap-1.5"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5"
             >
               {isUpdatingPassword ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

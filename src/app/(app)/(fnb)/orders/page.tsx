@@ -79,7 +79,7 @@ export default function OrdersManagementPage() {
 
       if (hasNew && knownOrderIdsRef.current.size > 0) {
         playOrderChime();
-        toast.info("🔔 Pesanan Baru Masuk dari Meja Pelanggan!", { duration: 5000 });
+        toast.info("Pesanan Baru Masuk dari Meja Pelanggan!", { duration: 5000 });
       }
 
       knownOrderIdsRef.current = new Set(orderList.map((o) => o.id));

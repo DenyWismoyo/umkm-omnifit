@@ -99,7 +99,7 @@ export function CustomSelect({
             </span>
           </div>
           {selectedOption?.badge && (
-            <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+            <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
               {selectedOption.badge}
             </span>
           )}
@@ -129,7 +129,7 @@ export function CustomSelect({
 
               return (
                 <div key={group.id} className="mb-2 last:mb-0">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50/80 rounded-lg mb-1">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50/80 rounded-lg mb-1">
                     {group.icon && <span>{group.icon}</span>}
                     <span>{group.label}</span>
                   </div>
@@ -163,7 +163,7 @@ export function CustomSelect({
                             <div className="min-w-0 flex-1">
                               <span className="block truncate">{opt.label}</span>
                               {opt.description && (
-                                <span className="block text-[10px] text-slate-400 truncate">
+                                <span className="block text-[11px] text-slate-400 truncate">
                                   {opt.description}
                                 </span>
                               )}
@@ -174,7 +174,7 @@ export function CustomSelect({
                             {opt.badge && (
                               <span
                                 className={cn(
-                                  "rounded-full px-2 py-0.5 text-[9px] font-extrabold",
+                                  "rounded-full px-2 py-0.5 text-[11px] font-extrabold",
                                   isSelected
                                     ? "bg-emerald-600 text-white"
                                     : "bg-slate-100 text-slate-600"
@@ -226,7 +226,7 @@ export function CustomSelect({
                       <div className="min-w-0 flex-1">
                         <span className="block truncate">{opt.label}</span>
                         {opt.description && (
-                          <span className="block text-[10px] text-slate-400 truncate">
+                          <span className="block text-[11px] text-slate-400 truncate">
                             {opt.description}
                           </span>
                         )}
@@ -237,7 +237,7 @@ export function CustomSelect({
                       {opt.badge && (
                         <span
                           className={cn(
-                            "rounded-full px-2 py-0.5 text-[9px] font-extrabold",
+                            "rounded-full px-2 py-0.5 text-[11px] font-extrabold",
                             isSelected
                               ? "bg-emerald-600 text-white"
                               : "bg-slate-100 text-slate-600"
